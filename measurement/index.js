@@ -19,9 +19,9 @@
       root.NKPDF_ENABLE_MEASUREMENT_LAB = true;
     }
     root.NKPDF_MEASUREMENT_VERSION = {
-      phase: 'C1A',
-      label: 'NKPdf – Measurement C1A',
-      modelsCount: 3
+      phase: 'C1B',
+      label: 'NKPdf – Measurement C1B',
+      modelsCount: 9
     };
     root.NKMeasurementLab = api;
   }
@@ -51,7 +51,15 @@
   function listModels() {
     if (!isEnabled()) return [];
     const map = getModelsMap();
-    return Object.keys(map).map((k) => map[k]).filter(Boolean);
+    const seen = new Set();
+    const out = [];
+    for (const k of Object.keys(map)) {
+      const m = map[k];
+      if (!m || !m.shapeId || seen.has(m.shapeId)) continue;
+      seen.add(m.shapeId);
+      out.push(m);
+    }
+    return out;
   }
 
   function createObject(shapeOrKey, cx, cy, style) {

@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261203.101612').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261203.103303').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -515,6 +515,12 @@
             : false;
           if (stillGoing) anyRunning = true;
           else if (physCtrlTarget && physCtrlTarget.obj === obj) setTimeout(renderPhysCtrlPanel, 0);
+        } else if (obj.isMeasurementLab && obj.isRunning) {
+          const stillGoing = (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.step)
+            ? NKMeasurementLab.step(obj, dt * speed)
+            : false;
+          if (stillGoing) anyRunning = true;
+          else if (physCtrlTarget && physCtrlTarget.obj === obj) setTimeout(renderPhysCtrlPanel, 0);
         } else if (obj.isNewtonLab && obj.isRunning) {
           const stillGoing = (typeof NKInkEngine !== 'undefined' && NKInkEngine.stepNewtonLab)
             ? NKInkEngine.stepNewtonLab(obj, dt * speed)
@@ -675,6 +681,7 @@
     if (obj.isMeasurementLab && typeof NKMeasurementLab !== 'undefined') {
       NKMeasurementLab.renderPanel(body, obj, {
         commitUndo: () => pushUndo(sid),
+        ensureLoop: () => ensureOscillationLoop(sid),
         redraw: () => redrawSurface(sid),
         rerenderPanel: () => renderPhysCtrlPanel()
       });
@@ -4704,20 +4711,40 @@
     const q = (geomToolSearch && geomToolSearch.value ? geomToolSearch.value : '').trim();
     let pool = getNumberedCatalogItems(cat, geomHubCat);
 
-    // Cross-grade measurement reuse when filtering VL11/VL12 specific chapters (e.g. VL11 Ch.IV Điện -> C03)
-    if (geomHubCat === 'ly11' && geomHubChapter !== 'all' && typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled() && typeof NKMeasurementRegistry !== 'undefined') {
-      const extra = NKMeasurementRegistry.getEntriesForSubject('ly11')
-        .filter((e) => !pool.some((p) => p.id === e.id))
-        .map((e, k) => ({
-          id: e.id,
-          label: e.shortLabel || e.title,
-          action: () => insertPresetShape(e.shapeId, e.title),
-          groupLabel: e.groupLabel,
-          tabKey: 'ly11',
-          tabNum: pool.length + k + 1,
-          tabCode: `11.${pool.length + k + 1}`
-        }));
-      pool = pool.concat(extra);
+    // Include all Measurement entries when filtering by specific chapter OR searching by keyword (keeps main list compact per Q1!)
+    const showAllMeasInPool = geomHubChapter !== 'all' || q.length > 0;
+    if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled() && typeof NKMeasurementRegistry !== 'undefined') {
+      if (showAllMeasInPool) {
+        const subjForExtra = geomHubCat === 'all' ? 'all' : geomHubCat;
+        const extra = NKMeasurementRegistry.getEntriesForSubject(subjForExtra)
+          .filter((e) => !pool.some((p) => p.id === e.id))
+          .map((e, k) => ({
+            id: e.id,
+            label: e.shortLabel || e.title,
+            action: () => insertPresetShape(e.shapeId, e.title),
+            groupLabel: e.groupLabel,
+            tabKey: e.subject || geomHubCat,
+            tabNum: pool.length + k + 1,
+            tabCode: `${e.code || (pool.length + k + 1)}`
+          }));
+        pool = pool.concat(extra);
+      } else if (geomHubCat === 'ly10') {
+        const ch1Count = NKMeasurementRegistry.entries.filter((e) => e.chapterId === 'vl10_ch1').length;
+        if (ch1Count > 3) {
+          pool.push({
+            id: 'meas_open_ch1_all',
+            label: `📚 Trọn bộ Chương I (${ch1Count} công cụ)`,
+            action: () => {
+              geomHubChapter = 'vl10_ch1';
+              geomHubLesson = 'all';
+              renderGeomHub();
+            },
+            tabKey: 'ly10',
+            tabNum: pool.length + 1,
+            tabCode: `10.${pool.length + 1}`
+          });
+        }
+      }
     }
 
     const filtered = (typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.matchesFilters)
@@ -4738,6 +4765,13 @@
     }
 
     const showGroupHeaders = geomHubChapter === 'vl10_ch1';
+    if (showGroupHeaders && typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getMetaForTool) {
+      filtered.sort((a, b) => {
+        const ma = NKMeasurementRegistry.getMetaForTool(a.id) || {};
+        const mb = NKMeasurementRegistry.getMetaForTool(b.id) || {};
+        return (ma.order || 999) - (mb.order || 999);
+      });
+    }
     let lastGroup = null;
     filtered.forEach((it) => {
       if (showGroupHeaders) {
@@ -9893,7 +9927,7 @@
         { id: 'dyn_projectile', label: '🚀 Chuyển động ném (4 dạng)', action: () => insertPresetShape('vl10_dyn_projectile', 'Chuyển động ném (Ngang · Xiên · Lên · Xuống)') },
         ...((typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled() && typeof NKMeasurementRegistry !== 'undefined')
           ? NKMeasurementRegistry.entries
-              .filter((e) => e.subject === 'ly10')
+              .filter((e) => e.subject === 'ly10' && e.mainList !== false)
               .map((e) => ({
                 id: e.id,
                 label: e.shortLabel || e.title,
@@ -13949,7 +13983,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261203.101612';
+        rubikFrameEl.src = './rubik/index.html?v=20261203.103303';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

@@ -66,9 +66,11 @@
   }
 
   function fmtClean(val, maxDec = 3) {
-    const r = roundDec(val, maxDec);
+    const dec = clamp(Math.round(maxDec), 0, 8);
+    const r = roundDec(val, dec);
     if (Math.abs(r) < 1e-12) return '0';
-    return r.toFixed(maxDec).replace(/\.?0+$/, '');
+    const s = r.toFixed(dec);
+    return s.includes('.') ? s.replace(/\.?0+$/, '') : s;
   }
 
   /**

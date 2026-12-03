@@ -122,7 +122,8 @@
       ctx.stroke();
 
       if (tk.level === 'major') {
-        const showThis = cfg.showLabels !== false && (majorIdx % stride === 0 || tk.index === spec.count || isZeroCenter);
+        const isFullCircleOverlap = Math.abs(endDeg - startDeg) >= 350 && tk.index === 0;
+        const showThis = !isFullCircleOverlap && cfg.showLabels !== false && (majorIdx % stride === 0 || tk.index === spec.count || isZeroCenter);
         if (showThis && tk.label !== '') {
           const lx = cx + ca * labelRadius;
           const ly = cy + sa * labelRadius;

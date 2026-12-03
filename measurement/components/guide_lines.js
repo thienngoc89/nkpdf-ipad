@@ -135,12 +135,21 @@
   }
 
   function drawReadoutCard(ctx, box, lines, theme, sc, title) {
+    if (typeof box === 'number') {
+      const x = box, y = lines, w = theme, lnArr = sc, opts = title || {};
+      box = { x, y, w };
+      lines = Array.isArray(lnArr) ? lnArr : [];
+      theme = opts.theme || null;
+      sc = opts.sc || 1;
+      title = opts.title || '';
+    }
+    const safeLines = Array.isArray(lines) ? lines : [];
     const s = sc || 1;
     const padX = 9 * s;
     const padY = 6 * s;
     const lineH = 14.5 * s;
     const titleH = title ? 16 * s : 0;
-    const h = padY * 2 + titleH + lines.length * lineH;
+    const h = padY * 2 + titleH + safeLines.length * lineH;
 
     ctx.save();
     drawRoundedRect(ctx, box.x, box.y, box.w, h, 8 * s);
@@ -159,7 +168,7 @@
       ctx.fillText(title, box.x + padX, cy, box.w - padX * 2);
       cy += titleH;
     }
-    for (const ln of lines) {
+    for (const ln of safeLines) {
       const txt = typeof ln === 'string' ? ln : ln.text;
       const col = (typeof ln === 'object' && ln.color) ? ln.color : ((theme && theme.hudText) || '#F8FAFC');
       const bold = typeof ln === 'object' && ln.bold;
