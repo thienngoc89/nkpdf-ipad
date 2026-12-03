@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261203.162951').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261203.164012').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -4673,7 +4673,7 @@
   const geomLessonSel = document.getElementById('geom-lesson-select');
   const geomToolSearch = document.getElementById('geom-tool-search');
   const geomHubGrid = document.getElementById('GeomHubGrid');
-  let geomHubCat = 'all';
+  let geomHubCat = 'ly10';
   let geomHubChapter = 'all';
   let geomHubLesson = 'all';
 
@@ -4751,9 +4751,9 @@
 
   function renderGeomHub() {
     if (!geomHubGrid) return;
+    if (geomHubCat === 'all') geomHubCat = 'ly10';
     const cat = getDungThemCatalog();
     const cats = [
-      { key: 'all', label: '📋 Tất cả' },
       { key: 'toan', label: '📐 Toán' },
       { key: 'ly10', label: '⚡ Vật lí 10' },
       { key: 'ly11', label: '🌊 Vật lí 11' },
@@ -4827,36 +4827,64 @@
           }));
         pool = pool.concat(extra);
       } else if (geomHubCat === 'ly10') {
+        // Sắp xếp lại Tab Vật lí 10 theo đúng thứ tự Chương I -> Chương II -> Chương III:
+        // - Đưa Chương I & Chương II lên đầu
+        // - Bỏ Ném (dyn_projectile) ở ngoài vì đã nằm trong Chương II
+        // - Gom các bài toán ĐL II Newton & Phân tích lực vào Chương III
         const ch1Count = measEnabled ? NKMeasurementRegistry.entries.filter((e) => e.chapterId === 'vl10_ch1').length : 0;
-        if (ch1Count > 3) {
-          pool.push({
+        const ch2Count = kinEnabled ? (NKMeasurementRegistry.entries.filter((e) => e.chapterId === 'vl10_ch2' && e.shapeId && e.shapeId.startsWith('vl10_kin_')).length + 1) : 0;
+        const ch3Items = pool.filter((it) => {
+          const meta = NKMeasurementRegistry.getMetaForTool ? NKMeasurementRegistry.getMetaForTool(it.id) : null;
+          return meta && Array.isArray(meta.chapterIds) && meta.chapterIds.includes('vl10_ch3') && !meta.chapterId;
+        });
+        const ch1Quick = pool
+          .filter((it) => {
+            const meta = NKMeasurementRegistry.getMetaForTool ? NKMeasurementRegistry.getMetaForTool(it.id) : null;
+            return meta && meta.chapterId === 'vl10_ch1';
+          })
+          .map((it) => ({ ...it, groupLabel: 'Chương I: Mở đầu (Bài 1–3)' }));
+        const orderedPool = [];
+        if (ch1Count > 0) {
+          orderedPool.push({
             id: 'meas_open_ch1_all',
-            label: `📚 Trọn bộ Chương I (${ch1Count} công cụ)`,
+            label: `📚 Trọn bộ Chương I – Mở đầu (${ch1Count} công cụ)`,
+            groupLabel: 'Chương I: Mở đầu (Bài 1–3)',
             action: () => {
               geomHubChapter = 'vl10_ch1';
               geomHubLesson = 'all';
               renderGeomHub();
             },
-            tabKey: 'ly10',
-            tabNum: pool.length + 1,
-            tabCode: `10.${pool.length + 1}`
+            tabKey: 'ly10'
           });
         }
-        const ch2Count = kinEnabled ? (NKMeasurementRegistry.entries.filter((e) => e.chapterId === 'vl10_ch2' && e.shapeId && e.shapeId.startsWith('vl10_kin_')).length + 1) : 0;
-        if (ch2Count > 1) {
-          pool.push({
+        orderedPool.push(...ch1Quick);
+        if (ch2Count > 0) {
+          orderedPool.push({
             id: 'kin_open_ch2_all',
             label: `🚗 Trọn bộ Chương II – Động học (${ch2Count} khung)`,
+            groupLabel: 'Chương II: Động học (Bài 4–12)',
             action: () => {
               geomHubChapter = 'vl10_ch2';
               geomHubLesson = 'all';
               renderGeomHub();
             },
-            tabKey: 'ly10',
-            tabNum: pool.length + 1,
-            tabCode: `10.${pool.length + 1}`
+            tabKey: 'ly10'
           });
         }
+        if (ch3Items.length > 0) {
+          orderedPool.push({
+            id: 'dyn_open_ch3_all',
+            label: `⚡ Trọn bộ Chương III – Động lực học (${ch3Items.length} khung)`,
+            groupLabel: 'Chương III: Động lực học (Bài 13–22)',
+            action: () => {
+              geomHubChapter = 'vl10_ch3';
+              geomHubLesson = 'all';
+              renderGeomHub();
+            },
+            tabKey: 'ly10'
+          });
+        }
+        pool = orderedPool.map((it, idx) => ({ ...it, tabNum: idx + 1, tabCode: `10.${idx + 1}` }));
       }
       if (isFavTab) {
         const favIds = NKMeasurementRegistry.getFavorites();
@@ -4894,8 +4922,9 @@
       return;
     }
 
-    const showGroupHeaders = geomHubChapter === 'vl10_ch1' || geomHubChapter === 'vl10_ch2' || geomHubChapter === 'vl11_ch1' || geomHubChapter === 'vl11_ch2' || (typeof geomHubChapter === 'string' && geomHubChapter.startsWith('vl12_ch'));
-    if (showGroupHeaders && typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getMetaForTool) {
+    const isLy10ChapterOverview = geomHubCat === 'ly10' && geomHubChapter === 'all' && !q;
+    const showGroupHeaders = isLy10ChapterOverview || geomHubChapter === 'vl10_ch1' || geomHubChapter === 'vl10_ch2' || geomHubChapter === 'vl10_ch3' || geomHubChapter === 'vl11_ch1' || geomHubChapter === 'vl11_ch2' || (typeof geomHubChapter === 'string' && geomHubChapter.startsWith('vl12_ch'));
+    if (showGroupHeaders && !isLy10ChapterOverview && typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getMetaForTool) {
       filtered.sort((a, b) => {
         const ma = NKMeasurementRegistry.getMetaForTool(a.id) || {};
         const mb = NKMeasurementRegistry.getMetaForTool(b.id) || {};
@@ -4906,13 +4935,15 @@
       });
     }
     let lastGroup = null;
-    filtered.forEach((it) => {
+    filtered.forEach((it, visIdx) => {
       if (showGroupHeaders) {
         const meta = (typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getMetaForTool)
           ? NKMeasurementRegistry.getMetaForTool(it.id)
           : null;
-        const isCrossRef = meta && meta.chapterId && meta.chapterId !== geomHubChapter;
-        const gLbl = isCrossRef ? '📎 Dụng cụ đo liên chương (Chương I)' : ((meta && meta.groupLabel) || it.groupLabel || null);
+        const isCrossRef = geomHubChapter !== 'all' && meta && meta.chapterId && meta.chapterId !== geomHubChapter;
+        const gLbl = isLy10ChapterOverview
+          ? (it.groupLabel || null)
+          : (isCrossRef ? '📎 Dụng cụ đo liên chương (Chương I)' : ((meta && meta.groupLabel) || it.groupLabel || null));
         if (gLbl && gLbl !== lastGroup) {
           lastGroup = gLbl;
           const gh = document.createElement('div');
@@ -4924,9 +4955,10 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'gsub-btn has-idx';
-      const badgeText = (geomHubCat === 'all' || isFavTab || isRecentTab) ? it.tabCode : String(it.tabNum);
+      const isChapterShortcut = it.id === 'meas_open_ch1_all' || it.id === 'kin_open_ch2_all' || it.id === 'dyn_open_ch3_all';
+      const badgeText = (isFavTab || isRecentTab) ? it.tabCode : String(geomHubChapter !== 'all' ? (visIdx + 1) : it.tabNum);
       setNumberedToolBtnContent(b, badgeText, it.label);
-      if (typeof NKMeasurementRegistry !== 'undefined' && it.id && it.id !== 'meas_open_ch1_all' && it.id !== 'kin_open_ch2_all') {
+      if (typeof NKMeasurementRegistry !== 'undefined' && it.id && !isChapterShortcut) {
         const star = document.createElement('span');
         const fav = NKMeasurementRegistry.isFavorite(it.id);
         star.textContent = fav ? '★' : '☆';
@@ -4941,7 +4973,7 @@
       }
       b.title = `[${it.tabCode}] ${it.label}`;
       b.addEventListener('click', () => {
-        if (typeof NKMeasurementRegistry !== 'undefined' && it.id) {
+        if (typeof NKMeasurementRegistry !== 'undefined' && it.id && !isChapterShortcut) {
           NKMeasurementRegistry.recordRecent(it.id);
         }
         it.action();
@@ -10198,8 +10230,7 @@
         { key: 'toan', label: '📐 TOÁN' },
         { key: 'ly10', label: '⚡ LÍ 10' },
         { key: 'ly11', label: '🌊 LÍ 11' },
-        { key: 'ly12', label: '🔥 LÍ 12' },
-        { key: 'all', label: '📋 Tất cả' }
+        { key: 'ly12', label: '🔥 LÍ 12' }
       ];
       tabs.forEach((t) => {
         const tb = document.createElement('button');
@@ -10281,8 +10312,7 @@
       { key: 'toan', label: '📐 TOÁN' },
       { key: 'ly10', label: '⚡ LÍ 10' },
       { key: 'ly11', label: '🌊 LÍ 11' },
-      { key: 'ly12', label: '🔥 LÍ 12' },
-      { key: 'all', label: '📋 Tất cả' }
+      { key: 'ly12', label: '🔥 LÍ 12' }
     ];
     tabs.forEach((t) => {
       const tb = document.createElement('button');
@@ -14154,7 +14184,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261203.162951';
+        rubikFrameEl.src = './rubik/index.html?v=20261203.164012';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

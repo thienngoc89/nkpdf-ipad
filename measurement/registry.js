@@ -159,17 +159,17 @@
 
   // Non-invasive chapter/lesson tagging for existing tools (preserves IDs & ordering 100%)
   const LEGACY_TOOL_META = {
-    // Vật lí 10 (11 existing tools)
-    dyn_s01: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], keywords: ['dong luc hoc', 'dinh luat 2', 'mp ngang', 'ma sat'] },
-    dyn_s02: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], keywords: ['mp nghieng', 'mat phang nghieng', 'dinh luat 2'] },
-    dyn_s03: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], keywords: ['nhieu mat phang', 'doc ngang'] },
-    dyn_s04: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], keywords: ['do thi f-t', 'luc giai doan', 'xung luong'] },
-    dyn_s05: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], keywords: ['he vat noi day', 'luc cang day'] },
-    newton_lab: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B14'], keywords: ['3 dinh luat newton', 'galile', 'quan tinh'] },
-    dong_quy: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B13'], keywords: ['2 luc dong quy', 'tong hop luc'] },
-    mp_nghieng: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], keywords: ['xe mat phang nghieng'] },
-    mp_ngang: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], keywords: ['xe mat phang ngang'] },
-    ptl_smart: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B13'], keywords: ['phan tich luc', 'can bang tinh', 'treo day', 'thanh ngang'] },
+    // Vật lí 10 (11 existing tools — Chương III Động lực học grouped cleanly + dyn_projectile inside Chương II)
+    ptl_smart: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B13', 'VL10-B22'], groupLabel: '1. Tổng hợp & Phân tích lực – Cân bằng tĩnh (Bài 13)', order: 301, keywords: ['phan tich luc', 'can bang tinh', 'treo day', 'thanh ngang', 'tong hop luc'] },
+    dong_quy: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B13', 'VL10-B22'], groupLabel: '1. Tổng hợp & Phân tích lực – Cân bằng tĩnh (Bài 13)', order: 302, keywords: ['2 luc dong quy', 'tong hop luc'] },
+    newton_lab: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B14'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 303, keywords: ['3 dinh luat newton', 'galile', 'quan tinh'] },
+    dyn_s01: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 304, keywords: ['dong luc hoc', 'dinh luat 2', 'mp ngang', 'ma sat'] },
+    dyn_s02: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 305, keywords: ['mp nghieng', 'mat phang nghieng', 'dinh luat 2'] },
+    dyn_s03: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 306, keywords: ['nhieu mat phang', 'doc ngang'] },
+    dyn_s04: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 307, keywords: ['do thi f-t', 'luc giai doan', 'xung luong'] },
+    dyn_s05: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 308, keywords: ['he vat noi day', 'luc cang day'] },
+    mp_nghieng: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 309, keywords: ['xe mat phang nghieng'] },
+    mp_ngang: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 310, keywords: ['xe mat phang ngang'] },
     dyn_projectile: { chapterIds: ['vl10_ch2'], lessonIds: ['VL10-B12', 'VL10-B10'], groupLabel: '5. Rơi tự do & Chuyển động ném', order: 213, keywords: ['kin13', 'chuyen dong nem', 'nem ngang', 'nem xien', 'nem len', 'nem xuong', 'roi tu do'] },
 
     // Vật lí 11 (14 existing tools)
