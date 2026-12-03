@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nkpdf-ipad-v20261203.125848';
-const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261203.125848';
+const CACHE_NAME = 'nkpdf-ipad-v20261203.142328';
+const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261203.142328';
 const ASSETS = [
   './',
   './index.html',
@@ -52,6 +52,30 @@ const ASSETS = [
   './measurement/models/c18_two_body_drop.js',
   './measurement/models/c19_research_flowchart.js',
   './measurement/index.js',
+  './kinematics/core.js',
+  './kinematics/motion_solver.js',
+  './kinematics/event_solver.js',
+  './kinematics/graph_engine.js',
+  './kinematics/relative_velocity.js',
+  './kinematics/time_controller.js',
+  './kinematics/serialization.js',
+  './kinematics/components/vehicle.js',
+  './kinematics/components/lab_apparatus.js',
+  './kinematics/renderer.js',
+  './kinematics/panel.js',
+  './kinematics/models/kin01_displacement.js',
+  './kinematics/models/kin02_avg_speed.js',
+  './kinematics/models/kin03_speed_lab.js',
+  './kinematics/models/kin04_river_boat.js',
+  './kinematics/models/kin05_relative_vel.js',
+  './kinematics/models/kin06_uniform_1d.js',
+  './kinematics/models/kin07_two_cars_uni.js',
+  './kinematics/models/kin08_accel_1d.js',
+  './kinematics/models/kin09_two_cars_acc.js',
+  './kinematics/models/kin10_graphs_brake.js',
+  './kinematics/models/kin11_free_fall.js',
+  './kinematics/models/kin12_gravity_lab.js',
+  './kinematics/index.js',
   './ink_engine.js',
   './app.js',
   './cloud_drive.js',

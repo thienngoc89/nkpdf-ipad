@@ -91,6 +91,7 @@
     { id: 'scrubber', label: 'Thanh tua thời gian t', defaultBasic: true },
     { id: 'toggles_main', label: 'Vectơ v · Chiếu vx,vy · Quỹ đạo · Ẩn đáp số', defaultBasic: true },
     { id: 'compare_trace', label: '📌 Lưu vết quỹ đạo so sánh (30°/45°/60°)', defaultBasic: false },
+    { id: 'kin13_advanced', label: '🧱 Tường chắn · 🎯 Bia mục tiêu · 🚀🚀 2 vật ném (C2H)', defaultBasic: false },
     { id: 'strobe', label: 'Ảnh hoạt nghiệm (Strobe Δt) & Hình chiếu Ox,Oy', defaultBasic: false },
     { id: 'graph_select', label: 'Đồ thị trực tiếp (y–t / vy–t / v–t / x–t)', defaultBasic: false },
     { id: 'gravity', label: 'Gia tốc trọng trường g (9.8 / 9.81 / 10)', defaultBasic: false },
@@ -129,6 +130,15 @@
       darkCard: false,
       colorScheme: 'standard',
       savedTraces: [],
+      // Optional C2H extensions (100% backward-compatible — disabled by default!)
+      enableObstacle: false,
+      wallX: 25,
+      wallH: 10,
+      enableTarget: false,
+      targetX: 40,
+      targetY: 5,
+      enableSecondProj: false,
+      proj2: { x0: 50, h0: 0, v0: 25, alphaDeg: 135, tDelay: 0 },
       labelOffsets: {},
       color: (style && style.color) || '#38BDF8',
       width: Math.max(1.8, (style && style.width) || 2.0),
@@ -169,7 +179,8 @@
       vx0 = v0;
       vy0 = 0;
     } else if (meta.id === 'oblique') {
-      alphaDeg = Core.clamp(Core.safeNum(obj.alphaDeg, 45), meta.alphaMin, meta.alphaMax);
+      const aMin = h0 > 0.1 ? -85 : meta.alphaMin;
+      alphaDeg = Core.clamp(Core.safeNum(obj.alphaDeg, 45), aMin, meta.alphaMax);
       const rad = Core.degToRad(alphaDeg);
       vx0 = v0 * Math.cos(rad);
       vy0 = v0 * Math.sin(rad);
@@ -239,6 +250,86 @@
       : (vy > 0.05 ? 'rising' : (vy < -0.05 ? 'falling' : 'peak'));
 
     return { t, x, y, vx, vy, v, pathS, phase };
+  }
+
+  /** C2H: Exact optimal range angle α_opt = arcsin(v0 / sqrt(2*(v0^2 + g*h0))) */
+  function computeOptimalRangeAngle(v0, h0, g = 10) {
+    const V = Math.max(0.1, Core.safeNum(v0, 20));
+    const H = Math.max(0, Core.safeNum(h0, 0));
+    const G = Math.max(0.1, Core.safeNum(g, 10));
+    const sinOpt = Core.clamp(V / Math.sqrt(2 * (V * V + G * H)), 0, 1);
+    const alphaOptRad = Math.asin(sinOpt);
+    const alphaOptDeg = alphaOptRad * 180 / Math.PI;
+    const vx = V * Math.cos(alphaOptRad);
+    const vy = V * Math.sin(alphaOptRad);
+    const tFlight = (vy + Math.sqrt(vy * vy + 2 * G * H)) / G;
+    return { alphaOptDeg, alphaOptRad, rangeMax: vx * tFlight, tFlight };
+  }
+
+  /** C2H: Obstacle wall (xW, HW) & Target (xM, yM) analytical checker */
+  function checkObstacleAndTarget(phys, cfg) {
+    const o = cfg || {};
+    const wallX = Math.max(0.5, Core.safeNum(o.wallX, 25));
+    const wallH = Math.max(0.5, Core.safeNum(o.wallH, 10));
+    const targetX = Math.max(0.5, Core.safeNum(o.targetX, 40));
+    const targetY = Math.max(0, Core.safeNum(o.targetY, 5));
+    const tol = Math.max(0.1, Core.safeNum(o.tol, 1.2));
+
+    let yAtWall = null, clearsWall = true, tAtWall = null;
+    if (phys.vx0 > 1e-6) {
+      tAtWall = wallX / phys.vx0;
+      if (tAtWall <= phys.tFlight + 1e-6) {
+        yAtWall = phys.h0 + phys.vy0 * tAtWall - 0.5 * phys.g * tAtWall * tAtWall;
+        clearsWall = yAtWall > wallH + 1e-6;
+      } else {
+        yAtWall = 0;
+        clearsWall = true; // lands before reaching wall
+      }
+    }
+
+    let yAtTarget = null, missDist = Infinity, hitsTarget = false;
+    if (phys.vx0 > 1e-6) {
+      const tT = targetX / phys.vx0;
+      if (tT <= phys.tFlight + 1e-6) {
+        yAtTarget = phys.h0 + phys.vy0 * tT - 0.5 * phys.g * tT * tT;
+        missDist = Math.abs(yAtTarget - targetY);
+        hitsTarget = missDist <= tol;
+      }
+    }
+    return { wallX, wallH, tAtWall, yAtWall, clearsWall, targetX, targetY, yAtTarget, missDist, hitsTarget };
+  }
+
+  /** C2H: Two projectiles analytical mid-air meeting solver (gravity cancels when tDelay = 0!) */
+  function solveTwoProjectiles(p1, p2, g = 10, tol = 0.5) {
+    const G = Math.max(0.1, Core.safeNum(g, 10));
+    const a1 = Core.degToRad(Core.safeNum(p1.alphaDeg, 45));
+    const a2 = Core.degToRad(Core.safeNum(p2.alphaDeg, 135));
+    const x01 = Core.safeNum(p1.x0, 0), y01 = Core.safeNum(p1.h0, 0), v01 = Core.safeNum(p1.v0, 20);
+    const x02 = Core.safeNum(p2.x0, 50), y02 = Core.safeNum(p2.h0, 0), v02 = Core.safeNum(p2.v0, 20);
+    const td = Math.max(0, Core.safeNum(p2.tDelay, 0));
+    const vx1 = v01 * Math.cos(a1), vy1 = v01 * Math.sin(a1);
+    const vx2 = v02 * Math.cos(a2), vy2 = v02 * Math.sin(a2);
+    const tF1 = (vy1 + Math.sqrt(Math.max(0, vy1 * vy1 + 2 * G * y01))) / G;
+    const tF2 = td + (vy2 + Math.sqrt(Math.max(0, vy2 * vy2 + 2 * G * y02))) / G;
+
+    // Solve x1(t) = x2(t): x01 + vx1*t = x02 + vx2*(t - td)
+    const dvx = vx1 - vx2;
+    let collision = false, tHit = null, xHit = null, yHit = null, dyAtCross = null;
+    if (Math.abs(dvx) > 1e-6) {
+      const tc = (x02 - vx2 * td - x01) / dvx;
+      if (tc >= td - 1e-6 && tc <= Math.min(tF1, tF2) + 1e-6) {
+        const y1 = y01 + vy1 * tc - 0.5 * G * tc * tc;
+        const y2 = y02 + vy2 * (tc - td) - 0.5 * G * (tc - td) * (tc - td);
+        dyAtCross = Math.abs(y1 - y2);
+        if (y1 >= -1e-4 && y2 >= -1e-4 && dyAtCross <= tol) {
+          collision = true;
+          tHit = tc;
+          xHit = x01 + vx1 * tc;
+          yHit = 0.5 * (y1 + y2);
+        }
+      }
+    }
+    return { collision, tHit, xHit, yHit, dyAtCross, tF1, tF2, vx2, vy2, x02, y02, td };
   }
 
   function rebuildTimeline(obj, physOpt) {
@@ -884,7 +975,7 @@
       ctx.strokeStyle = pal.vel;
       ctx.lineWidth = 1.4 * sc;
       ctx.beginPath();
-      ctx.arc(pStart.x, pStart.y, 26 * sc, -phys.alphaRad, 0);
+      ctx.arc(pStart.x, pStart.y, 26 * sc, Math.min(0, -phys.alphaRad), Math.max(0, -phys.alphaRad));
       ctx.stroke();
       ctx.font = `700 ${Math.round(10.5 * sc)}px "Be Vietnam Pro", sans-serif`;
       ctx.fillStyle = pal.vel;
@@ -892,6 +983,61 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(`${Math.round(phys.alphaDeg)}°`, pStart.x + Math.cos(midA) * 38 * sc, pStart.y + Math.sin(midA) * 38 * sc);
+      ctx.restore();
+    }
+
+    // 6B. Optional C2H Overlays: Obstacle Wall, Target Crosshair & 2nd Projectile
+    if (!phys.isVertical && (obj.enableObstacle || obj.enableTarget || obj.enableSecondProj)) {
+      const chk = checkObstacleAndTarget(phys, { wallX: obj.wallX, wallH: obj.wallH, targetX: obj.targetX, targetY: obj.targetY });
+      ctx.save();
+      if (obj.enableObstacle) {
+        const wBot = toScreen(g, chk.wallX, 0);
+        const wTop = toScreen(g, chk.wallX, chk.wallH);
+        const wallCol = chk.clearsWall ? '#22C55E' : '#EF4444';
+        ctx.fillStyle = chk.clearsWall ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.45)';
+        ctx.strokeStyle = wallCol; ctx.lineWidth = 2 * sc;
+        ctx.fillRect(wBot.x - 4 * sc, wTop.y, 8 * sc, Math.max(4, wBot.y - wTop.y));
+        ctx.strokeRect(wBot.x - 4 * sc, wTop.y, 8 * sc, Math.max(4, wBot.y - wTop.y));
+        if (!obj.hideResults) {
+          ctx.fillStyle = wallCol; ctx.font = `800 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`; ctx.textAlign = 'center';
+          ctx.fillText(chk.clearsWall ? `✓ Qua tường` : `✗ Chạm tường`, wBot.x, wTop.y - 7 * sc);
+        }
+      }
+      if (obj.enableTarget) {
+        const pTgt = toScreen(g, chk.targetX, chk.targetY);
+        const tCol = chk.hitsTarget ? '#22C55E' : '#FACC15';
+        ctx.strokeStyle = tCol; ctx.lineWidth = 2 * sc;
+        ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, 8 * sc, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pTgt.x - 11 * sc, pTgt.y); ctx.lineTo(pTgt.x + 11 * sc, pTgt.y);
+        ctx.moveTo(pTgt.x, pTgt.y - 11 * sc); ctx.lineTo(pTgt.x, pTgt.y + 11 * sc);
+        ctx.stroke();
+      }
+      if (obj.enableSecondProj && obj.proj2) {
+        const p2 = obj.proj2;
+        const two = solveTwoProjectiles({ x0: 0, h0: phys.h0, v0: phys.v0, alphaDeg: phys.alphaDeg }, p2, phys.g);
+        ctx.strokeStyle = '#FB923C'; ctx.lineWidth = 1.9 * sc; ctx.setLineDash([5 * sc, 4 * sc]);
+        ctx.beginPath();
+        const dur2 = Math.max(0.1, two.tF2 - two.td);
+        for (let k = 0; k <= 40; k++) {
+          const tau = (dur2 * k) / 40;
+          const x2 = two.x02 + two.vx2 * tau;
+          const y2 = Math.max(0, two.y02 + two.vy2 * tau - 0.5 * phys.g * tau * tau);
+          const q = toScreen(g, x2, y2);
+          if (k === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+        // Current position of projectile 2 at st.t
+        const tauNow = Core.clamp(st.t - two.td, 0, dur2);
+        const cur2 = toScreen(g, two.x02 + two.vx2 * tauNow, Math.max(0, two.y02 + two.vy2 * tauNow - 0.5 * phys.g * tauNow * tauNow));
+        ctx.fillStyle = '#FB923C'; ctx.beginPath(); ctx.arc(cur2.x, cur2.y, 6.5 * sc, 0, Math.PI * 2); ctx.fill();
+        if (two.collision && !obj.hideResults) {
+          const pHit = toScreen(g, two.xHit, two.yHit);
+          ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(pHit.x, pHit.y, 5.5 * sc, 0, Math.PI * 2); ctx.fill();
+          ctx.font = `800 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`; ctx.textAlign = 'center';
+          ctx.fillText(`★ Gặp nhau (${two.tHit.toFixed(2)}s)`, pHit.x, pHit.y - 10 * sc);
+        }
+      }
       ctx.restore();
     }
 
@@ -1131,15 +1277,21 @@
         onChange: (v) => { obj.h0 = v; onParamEdit(); }
       }));
       if (meta.hasAlpha) {
+        const aMin = phys.h0 > 0.1 ? -85 : meta.alphaMin;
         box.appendChild(createTouchSlider({
-          label: 'Góc ném α',
-          min: meta.alphaMin,
+          label: phys.h0 > 0.1 ? 'Góc ném α (âm = ném xiên xuống)' : 'Góc ném α',
+          min: aMin,
           max: meta.alphaMax,
           step: 1,
           value: Math.round(phys.alphaDeg),
           fmt: (v) => `${Math.round(v)}°`,
           onChange: (v) => { obj.alphaDeg = v; onParamEdit(); }
         }));
+        box.appendChild(createBtn('⚡ Đặt góc tầm xa cực đại α_opt', '#0F766E', () => {
+          const opt = computeOptimalRangeAngle(phys.v0, phys.h0, phys.g);
+          obj.alphaDeg = Math.round(opt.alphaOptDeg * 10) / 10;
+          onParamEdit(); helpers.rerenderPanel();
+        }, { minHeight: 28, fontSize: 10.8 }));
       }
       return box;
     }
@@ -1214,6 +1366,34 @@
         ));
       }
       return row;
+    }
+
+    if (ctrlId === 'kin13_advanced') {
+      const box = document.createElement('div');
+      box.style.cssText = 'display:flex;flex-direction:column;gap:5px;';
+      const row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;';
+      row.appendChild(createBtn(obj.enableObstacle ? '🧱 Tường: Bật' : '🧱 Tường: Tắt', obj.enableObstacle ? '#DC2626' : '#334155', () => {
+        obj.enableObstacle = !obj.enableObstacle; helpers.redraw(); helpers.rerenderPanel();
+      }, { minHeight: 28, fontSize: 10.2 }));
+      row.appendChild(createBtn(obj.enableTarget ? '🎯 Bia: Bật' : '🎯 Bia: Tắt', obj.enableTarget ? '#16A34A' : '#334155', () => {
+        obj.enableTarget = !obj.enableTarget; helpers.redraw(); helpers.rerenderPanel();
+      }, { minHeight: 28, fontSize: 10.2 }));
+      row.appendChild(createBtn(obj.enableSecondProj ? '🚀 2 vật: Bật' : '🚀 2 vật: Tắt', obj.enableSecondProj ? '#D97706' : '#334155', () => {
+        obj.enableSecondProj = !obj.enableSecondProj;
+        if (obj.enableSecondProj && !obj.proj2) obj.proj2 = { x0: Math.max(20, Math.round(phys.rangeL * 0.9)), h0: 0, v0: phys.v0, alphaDeg: 135, tDelay: 0 };
+        helpers.redraw(); helpers.rerenderPanel();
+      }, { minHeight: 28, fontSize: 10.2 }));
+      box.appendChild(row);
+      if (obj.enableObstacle) {
+        box.appendChild(createTouchSlider({ label: 'Vị trí tường x_W', min: 5, max: 120, step: 1, value: obj.wallX || 25, fmt: (v) => `${v} m`, onChange: (v) => { obj.wallX = v; helpers.redraw(); } }));
+        box.appendChild(createTouchSlider({ label: 'Chiều cao tường H_W', min: 2, max: 60, step: 1, value: obj.wallH || 10, fmt: (v) => `${v} m`, onChange: (v) => { obj.wallH = v; helpers.redraw(); } }));
+      }
+      if (obj.enableTarget) {
+        box.appendChild(createTouchSlider({ label: 'Tọa độ bia x_M', min: 5, max: 150, step: 1, value: obj.targetX || 40, fmt: (v) => `${v} m`, onChange: (v) => { obj.targetX = v; helpers.redraw(); } }));
+        box.appendChild(createTouchSlider({ label: 'Độ cao bia y_M', min: 0, max: 60, step: 1, value: obj.targetY || 5, fmt: (v) => `${v} m`, onChange: (v) => { obj.targetY = v; helpers.redraw(); } }));
+      }
+      return box;
     }
 
     if (ctrlId === 'strobe') {
@@ -1321,6 +1501,9 @@
     applyMode,
     solveProjectile,
     stateAt,
+    computeOptimalRangeAngle,
+    checkObstacleAndTarget,
+    solveTwoProjectiles,
     reset,
     onPlayStart,
     step,

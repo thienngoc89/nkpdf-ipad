@@ -124,7 +124,14 @@
 
   function exportSessionJson(annots, meta) {
     const cleanAnnots = Array.isArray(annots)
-      ? annots.map((o) => (o && o.isMeasurementLab ? serialize(o) : stripTransient(o))).filter(Boolean)
+      ? annots.map((o) => {
+        if (!o) return null;
+        if (o.isMeasurementLab) return serialize(o);
+        if ((o.isKinematicsLab || o.type === 'kinematics_lab') && typeof globalThis !== 'undefined' && globalThis.NKKinematicsLab && globalThis.NKKinematicsLab.serialize) {
+          return globalThis.NKKinematicsLab.serialize(o);
+        }
+        return stripTransient(o);
+      }).filter(Boolean)
       : [];
     return JSON.stringify({
       format: 'nkpdf_pwa_session',
@@ -145,6 +152,9 @@
       if (o && (o.isMeasurementLab || o.type === 'measurement_lab')) {
         const m = typeof getModelFn === 'function' ? getModelFn(o.modelKey || o.shapeId) : null;
         return restore(o, m);
+      }
+      if (o && (o.isKinematicsLab || o.type === 'kinematics_lab') && typeof globalThis !== 'undefined' && globalThis.NKKinematicsLab && globalThis.NKKinematicsLab.restore) {
+        return globalThis.NKKinematicsLab.restore(o);
       }
       return o;
     }).filter(Boolean);

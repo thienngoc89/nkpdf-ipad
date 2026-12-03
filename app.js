@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261203.125848').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261203.142328').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -211,6 +211,9 @@
       if (o && (o.isMeasurementLab || o.type === 'measurement_lab') && typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.serialize) {
         return NKMeasurementLab.serialize(o);
       }
+      if (o && (o.isKinematicsLab || o.type === 'kinematics_lab') && typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.serialize) {
+        return NKKinematicsLab.serialize(o);
+      }
       return JSON.parse(JSON.stringify(o));
     });
   }
@@ -219,6 +222,9 @@
     return (list || []).map((o) => {
       if (o && (o.isMeasurementLab || o.type === 'measurement_lab') && typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.restore) {
         return NKMeasurementLab.restore(o);
+      }
+      if (o && (o.isKinematicsLab || o.type === 'kinematics_lab') && typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.restore) {
+        return NKKinematicsLab.restore(o);
       }
       return JSON.parse(JSON.stringify(o));
     });
@@ -297,6 +303,11 @@
     const copies = rawObjs.map((raw) => {
       if (raw && (raw.isMeasurementLab || raw.type === 'measurement_lab') && typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.cloneForDuplicate) {
         const cloned = NKMeasurementLab.cloneForDuplicate(raw, 0, 0);
+        if (raw.id && cloned && cloned.id) idMap.set(raw.id, cloned.id);
+        return cloned;
+      }
+      if (raw && (raw.isKinematicsLab || raw.type === 'kinematics_lab') && typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.cloneForDuplicate) {
+        const cloned = NKKinematicsLab.cloneForDuplicate(raw, 0, 0);
         if (raw.id && cloned && cloned.id) idMap.set(raw.id, cloned.id);
         return cloned;
       }
@@ -521,6 +532,12 @@
             : false;
           if (stillGoing) anyRunning = true;
           else if (physCtrlTarget && physCtrlTarget.obj === obj) setTimeout(renderPhysCtrlPanel, 0);
+        } else if (obj.isKinematicsLab && obj.isRunning) {
+          const stillGoing = (typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.step)
+            ? NKKinematicsLab.step(obj, dt)
+            : false;
+          if (stillGoing && obj.isRunning) anyRunning = true;
+          else if (physCtrlTarget && physCtrlTarget.obj === obj) setTimeout(renderPhysCtrlPanel, 0);
         } else if (obj.isNewtonLab && obj.isRunning) {
           const stillGoing = (typeof NKInkEngine !== 'undefined' && NKInkEngine.stepNewtonLab)
             ? NKInkEngine.stepNewtonLab(obj, dt * speed)
@@ -593,8 +610,10 @@
       return;
     }
     el.style.display = 'block';
-    el.style.width = (obj.isDynamicsLab || obj.isMeasurementLab) ? '296px' : '258px';
-    const title = obj.isMeasurementLab && typeof NKMeasurementLab !== 'undefined'
+    el.style.width = (obj.isDynamicsLab || obj.isMeasurementLab || obj.isKinematicsLab) ? '296px' : '258px';
+    const title = obj.isKinematicsLab && typeof NKKinematicsLab !== 'undefined'
+      ? NKKinematicsLab.getTitle(obj)
+      : obj.isMeasurementLab && typeof NKMeasurementLab !== 'undefined'
       ? NKMeasurementLab.getTitle(obj)
       : obj.isDynamicsLab && typeof NKDynamicsLab !== 'undefined'
       ? NKDynamicsLab.getTitle(obj)
@@ -678,7 +697,15 @@
       return wrap;
     };
 
-    if (obj.isMeasurementLab && typeof NKMeasurementLab !== 'undefined') {
+    if (obj.isKinematicsLab && typeof NKKinematicsLab !== 'undefined') {
+      NKKinematicsLab.renderPanel(body, obj, {
+        commitUndo: () => pushUndo(sid),
+        ensureLoop: () => ensureOscillationLoop(sid),
+        redraw: () => redrawSurface(sid),
+        rerenderPanel: () => renderPhysCtrlPanel(),
+        insertShape: (shapeId, label) => insertPresetShape(shapeId, label)
+      });
+    } else if (obj.isMeasurementLab && typeof NKMeasurementLab !== 'undefined') {
       NKMeasurementLab.renderPanel(body, obj, {
         commitUndo: () => pushUndo(sid),
         ensureLoop: () => ensureOscillationLoop(sid),
@@ -1983,7 +2010,7 @@
         const isSingleSelHit = (state.tool === 'chon' || state.tool === 'chinh_sua') && state.selectedIndices.length === 1;
         const singleHitObj = isSingleSelHit ? list[state.selectedIndices[0]] : null;
         const isSingleHitCurve = Boolean(singleHitObj && singleHitObj.bezierCtrlPts && singleHitObj.bezierCtrlPts.length === 4);
-        const isSingleHitMeas = Boolean(singleHitObj && (singleHitObj.isMeasurementLab || singleHitObj.type === 'measurement_lab'));
+        const isSingleHitMeas = Boolean(singleHitObj && (singleHitObj.isMeasurementLab || singleHitObj.type === 'measurement_lab' || singleHitObj.isKinematicsLab || singleHitObj.type === 'kinematics_lab'));
         const canHitCtrlVerts = state.showPointDots || state.tool === 'chinh_hinh_dong' || isSingleHitCurve || isSingleHitMeas;
         {
           const baseRad = state.tool === 'chon' ? 16 : 22;
@@ -2467,7 +2494,7 @@
       if (act.mode === 'drag_vertex') {
         const obj = list[act.objIdx];
         if (!obj) return;
-        if (state.snapPoint && !obj.isMeasurementLab) {
+        if (state.snapPoint && !obj.isMeasurementLab && !obj.isKinematicsLab) {
           const sp = NKInkEngine.findNearestSnapPoint(list.filter((_, k) => k !== act.objIdx), pos.x, pos.y);
           if (sp) { pos = { x: sp.x, y: sp.y }; surf.snapBadge = sp; }
           else {
@@ -3351,7 +3378,7 @@
             surf.activeVertexHighlight = null;
             redrawActiveLayer(sid);
           }
-          if (obj && obj.isMeasurementLab && physCtrlTarget && physCtrlTarget.obj === obj) {
+          if (obj && (obj.isMeasurementLab || obj.isKinematicsLab) && physCtrlTarget && physCtrlTarget.obj === obj) {
             renderPhysCtrlPanel();
           }
         }
@@ -4719,29 +4746,51 @@
 
     // Include all Measurement entries when filtering by specific chapter, searching, or viewing Favorites/Recent (keeps main list compact per Q1!)
     const showAllMeasInPool = geomHubChapter !== 'all' || q.length > 0 || isFavTab || isRecentTab;
-    if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled() && typeof NKMeasurementRegistry !== 'undefined') {
+    if (typeof NKMeasurementRegistry !== 'undefined') {
+      const measEnabled = typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled();
+      const kinEnabled = typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.isEnabled();
+      const isEntryEnabled = (e) => {
+        if (e.shapeId && e.shapeId.startsWith('vl10_kin_')) return kinEnabled;
+        return measEnabled;
+      };
       if (showAllMeasInPool) {
         const subjForExtra = (geomHubCat === 'all' || isFavTab || isRecentTab) ? 'all' : geomHubCat;
         const extra = NKMeasurementRegistry.getEntriesForSubject(subjForExtra)
-          .filter((e) => !pool.some((p) => p.id === e.id))
+          .filter((e) => isEntryEnabled(e) && !pool.some((p) => p.id === e.id))
           .map((e, k) => ({
             id: e.id,
             label: e.shortLabel || e.title,
             action: () => insertPresetShape(e.shapeId, e.title),
-            groupLabel: e.groupLabel,
+            groupLabel: (geomHubChapter !== 'all' && e.chapterId && e.chapterId !== geomHubChapter) ? '📎 Dụng cụ đo liên chương (Chương I)' : e.groupLabel,
+            primaryChapterId: e.chapterId || null,
             tabKey: e.subject || 'ly10',
             tabNum: pool.length + k + 1,
             tabCode: `${e.code || (pool.length + k + 1)}`
           }));
         pool = pool.concat(extra);
       } else if (geomHubCat === 'ly10') {
-        const ch1Count = NKMeasurementRegistry.entries.filter((e) => e.chapterId === 'vl10_ch1').length;
+        const ch1Count = measEnabled ? NKMeasurementRegistry.entries.filter((e) => e.chapterId === 'vl10_ch1').length : 0;
         if (ch1Count > 3) {
           pool.push({
             id: 'meas_open_ch1_all',
             label: `📚 Trọn bộ Chương I (${ch1Count} công cụ)`,
             action: () => {
               geomHubChapter = 'vl10_ch1';
+              geomHubLesson = 'all';
+              renderGeomHub();
+            },
+            tabKey: 'ly10',
+            tabNum: pool.length + 1,
+            tabCode: `10.${pool.length + 1}`
+          });
+        }
+        const ch2Count = kinEnabled ? (NKMeasurementRegistry.entries.filter((e) => e.chapterId === 'vl10_ch2' && e.shapeId && e.shapeId.startsWith('vl10_kin_')).length + 1) : 0;
+        if (ch2Count > 1) {
+          pool.push({
+            id: 'kin_open_ch2_all',
+            label: `🚗 Trọn bộ Chương II – Động học (${ch2Count} khung)`,
+            action: () => {
+              geomHubChapter = 'vl10_ch2';
               geomHubLesson = 'all';
               renderGeomHub();
             },
@@ -4768,6 +4817,16 @@
         }))
       : (q ? pool.filter((it) => `${it.tabNum} ${it.tabCode} ${it.label || ''}`.toLowerCase().includes(q.toLowerCase())) : pool);
 
+    // Prioritize items whose primary chapter matches the selected chapter over cross-referenced tools from other chapters
+    if (geomHubChapter !== 'all' && filtered.length > 1) {
+      const rankOf = (it) => {
+        if (it.primaryChapterId === geomHubChapter) return 0;
+        if (!it.primaryChapterId) return 1;
+        return 2;
+      };
+      filtered.sort((a, b) => rankOf(a) - rankOf(b));
+    }
+
     geomHubGrid.innerHTML = '';
     if (!filtered.length) {
       const empty = document.createElement('div');
@@ -4777,11 +4836,14 @@
       return;
     }
 
-    const showGroupHeaders = geomHubChapter === 'vl10_ch1';
+    const showGroupHeaders = geomHubChapter === 'vl10_ch1' || geomHubChapter === 'vl10_ch2';
     if (showGroupHeaders && typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getMetaForTool) {
       filtered.sort((a, b) => {
         const ma = NKMeasurementRegistry.getMetaForTool(a.id) || {};
         const mb = NKMeasurementRegistry.getMetaForTool(b.id) || {};
+        const ra = (ma.chapterId === geomHubChapter || (!ma.chapterId && Array.isArray(ma.chapterIds) && ma.chapterIds[0] === geomHubChapter)) ? 0 : 1;
+        const rb = (mb.chapterId === geomHubChapter || (!mb.chapterId && Array.isArray(mb.chapterIds) && mb.chapterIds[0] === geomHubChapter)) ? 0 : 1;
+        if (ra !== rb) return ra - rb;
         return (ma.order || 999) - (mb.order || 999);
       });
     }
@@ -4791,7 +4853,8 @@
         const meta = (typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getMetaForTool)
           ? NKMeasurementRegistry.getMetaForTool(it.id)
           : null;
-        const gLbl = (meta && meta.groupLabel) || it.groupLabel || null;
+        const isCrossRef = meta && meta.chapterId && meta.chapterId !== geomHubChapter;
+        const gLbl = isCrossRef ? '📎 Dụng cụ đo liên chương (Chương I)' : ((meta && meta.groupLabel) || it.groupLabel || null);
         if (gLbl && gLbl !== lastGroup) {
           lastGroup = gLbl;
           const gh = document.createElement('div');
@@ -4805,7 +4868,7 @@
       b.className = 'gsub-btn has-idx';
       const badgeText = (geomHubCat === 'all' || isFavTab || isRecentTab) ? it.tabCode : String(it.tabNum);
       setNumberedToolBtnContent(b, badgeText, it.label);
-      if (typeof NKMeasurementRegistry !== 'undefined' && it.id && it.id !== 'meas_open_ch1_all') {
+      if (typeof NKMeasurementRegistry !== 'undefined' && it.id && it.id !== 'meas_open_ch1_all' && it.id !== 'kin_open_ch2_all') {
         const star = document.createElement('span');
         const fav = NKMeasurementRegistry.isFavorite(it.id);
         star.textContent = fav ? '★' : '☆';
@@ -7886,7 +7949,7 @@
       b.addEventListener('click', () => createShapeCenterPoint(sid, singleSelObj));
       selQuickBar.insertBefore(b, selBtnDashed || selQuickBar.firstChild);
     }
-    if (singleSelObj && !singleSelObj.hidden && (singleSelObj.isSpringOscillator || singleSelObj.isPendulum || singleSelObj.isSinCosGraph || singleSelObj.isNewtonLab || singleSelObj.isProjectileLab || singleSelObj.isDynamicsLab || singleSelObj.isMeasurementLab)) {
+    if (singleSelObj && !singleSelObj.hidden && (singleSelObj.isSpringOscillator || singleSelObj.isPendulum || singleSelObj.isSinCosGraph || singleSelObj.isNewtonLab || singleSelObj.isProjectileLab || singleSelObj.isDynamicsLab || singleSelObj.isMeasurementLab || singleSelObj.isKinematicsLab)) {
       const bCtrl = document.createElement('button');
       bCtrl.type = 'button';
       bCtrl.className = 'sel-qbtn sel-force-action';
@@ -9852,15 +9915,16 @@
     if (typeof syncLinkedEndpoints === 'function') syncLinkedEndpoints(state.annots[sid]);
     const isDynCreated = Boolean(objs[0] && objs[0].isDynamicsLab);
     const isMeasCreated = Boolean(objs[0] && objs[0].isMeasurementLab);
-    state.selectedIndices = (shapeId === 'duong_tron_luong_giac_ddh' || shapeId === 'vat_mat_phang_nghieng' || shapeId === 'vat_mat_phang_ngang' || shapeId === 'nua_duong_tron' || shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated) ? [] : objs.map((_, k) => startIdx + k);
+    const isKinCreated = Boolean(objs[0] && objs[0].isKinematicsLab);
+    state.selectedIndices = (shapeId === 'duong_tron_luong_giac_ddh' || shapeId === 'vat_mat_phang_nghieng' || shapeId === 'vat_mat_phang_ngang' || shapeId === 'nua_duong_tron' || shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated || isKinCreated) ? [] : objs.map((_, k) => startIdx + k);
     setTool('chinh_hinh_dong');
     redrawSurface(sid);
     geomSubmenu.classList.add('hidden');
-    if ((shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated) && objs[0] && typeof openPhysCtrlPanel === 'function') {
+    if ((shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated || isKinCreated) && objs[0] && typeof openPhysCtrlPanel === 'function') {
       openPhysCtrlPanel(sid, objs[0]);
       notify(shapeId === 'vl10_newton_lab'
         ? '⚡ Đã mở Khung dựng 3 Định luật Newton & Động lực học!'
-        : (isMeasCreated ? `📏 Đã chèn dụng cụ đo: ${label}` : `🎯 Đã mở mô phỏng ${label}!`));
+        : (isKinCreated ? `🚗 Đã mở khung Động học: ${label}` : (isMeasCreated ? `📏 Đã chèn dụng cụ đo: ${label}` : `🎯 Đã mở mô phỏng ${label}!`)));
       return;
     }
     notify(`📐 Đã dựng ${label} (Kéo các đỉnh để biến dạng giữ nguyên tính chất hình học!).`);
@@ -14012,7 +14076,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261203.125848';
+        rubikFrameEl.src = './rubik/index.html?v=20261203.142328';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
