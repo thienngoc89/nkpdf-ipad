@@ -63,7 +63,7 @@
     p.stepDiv = spec.stepDiv;
 
     p.kSpring = Core.clamp(Core.safeNum(p.kSpring, 50), 5, 500);
-    p.g = (Math.abs(Core.safeNum(p.g, 10) - 9.8) < 0.05) ? 9.8 : 10;
+    p.g = Core.clamp(Core.safeNum(p.g, 10), 1.6, 25);
     p.hangingMassKg = Core.clamp(Core.safeNum(p.hangingMassKg, 0.24), 0, 20);
     p.forceN = Core.clamp(Core.safeNum(p.forceN, 2.4), 0, p.maxN * 1.5);
     p.zeroOffset = Core.clamp(Core.safeNum(p.zeroOffset, 0), -p.maxN * 0.1, p.maxN * 0.1);

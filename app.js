@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261203.125213').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261203.125848').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -4676,7 +4676,11 @@
       { key: 'toan', label: '📐 Toán' },
       { key: 'ly10', label: '⚡ Vật lí 10' },
       { key: 'ly11', label: '🌊 Vật lí 11' },
-      { key: 'ly12', label: '🔥 Vật lí 12' }
+      { key: 'ly12', label: '🔥 Vật lí 12' },
+      ...(typeof NKMeasurementRegistry !== 'undefined' ? [
+        { key: 'favs', label: '⭐ Yêu thích' },
+        { key: 'recent', label: '🕘 Gần đây' }
+      ] : [])
     ];
     if (geomSubjectTabsEl) {
       geomSubjectTabsEl.innerHTML = '';
@@ -4709,13 +4713,15 @@
     populateGeomLessonSelect();
 
     const q = (geomToolSearch && geomToolSearch.value ? geomToolSearch.value : '').trim();
-    let pool = getNumberedCatalogItems(cat, geomHubCat);
+    const isFavTab = geomHubCat === 'favs';
+    const isRecentTab = geomHubCat === 'recent';
+    let pool = getNumberedCatalogItems(cat, (isFavTab || isRecentTab) ? 'all' : geomHubCat);
 
-    // Include all Measurement entries when filtering by specific chapter OR searching by keyword (keeps main list compact per Q1!)
-    const showAllMeasInPool = geomHubChapter !== 'all' || q.length > 0;
+    // Include all Measurement entries when filtering by specific chapter, searching, or viewing Favorites/Recent (keeps main list compact per Q1!)
+    const showAllMeasInPool = geomHubChapter !== 'all' || q.length > 0 || isFavTab || isRecentTab;
     if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled() && typeof NKMeasurementRegistry !== 'undefined') {
       if (showAllMeasInPool) {
-        const subjForExtra = geomHubCat === 'all' ? 'all' : geomHubCat;
+        const subjForExtra = (geomHubCat === 'all' || isFavTab || isRecentTab) ? 'all' : geomHubCat;
         const extra = NKMeasurementRegistry.getEntriesForSubject(subjForExtra)
           .filter((e) => !pool.some((p) => p.id === e.id))
           .map((e, k) => ({
@@ -4723,7 +4729,7 @@
             label: e.shortLabel || e.title,
             action: () => insertPresetShape(e.shapeId, e.title),
             groupLabel: e.groupLabel,
-            tabKey: e.subject || geomHubCat,
+            tabKey: e.subject || 'ly10',
             tabNum: pool.length + k + 1,
             tabCode: `${e.code || (pool.length + k + 1)}`
           }));
@@ -4744,6 +4750,13 @@
             tabCode: `10.${pool.length + 1}`
           });
         }
+      }
+      if (isFavTab) {
+        const favIds = NKMeasurementRegistry.getFavorites();
+        pool = favIds.map((id) => pool.find((x) => x.id === id)).filter(Boolean);
+      } else if (isRecentTab) {
+        const recIds = NKMeasurementRegistry.getRecent();
+        pool = recIds.map((id) => pool.find((x) => x.id === id)).filter(Boolean);
       }
     }
 
@@ -4790,10 +4803,26 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'gsub-btn has-idx';
-      const badgeText = geomHubCat === 'all' ? it.tabCode : String(it.tabNum);
+      const badgeText = (geomHubCat === 'all' || isFavTab || isRecentTab) ? it.tabCode : String(it.tabNum);
       setNumberedToolBtnContent(b, badgeText, it.label);
+      if (typeof NKMeasurementRegistry !== 'undefined' && it.id && it.id !== 'meas_open_ch1_all') {
+        const star = document.createElement('span');
+        const fav = NKMeasurementRegistry.isFavorite(it.id);
+        star.textContent = fav ? '★' : '☆';
+        star.title = fav ? 'Bỏ khỏi Yêu thích' : 'Thêm vào Yêu thích';
+        star.style.cssText = `margin-left:auto;padding:0 3px;font-size:13px;color:${fav ? '#F59E0B' : '#94A3B8'};flex:none;`;
+        star.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          NKMeasurementRegistry.toggleFavorite(it.id);
+          renderGeomHub();
+        });
+        b.appendChild(star);
+      }
       b.title = `[${it.tabCode}] ${it.label}`;
       b.addEventListener('click', () => {
+        if (typeof NKMeasurementRegistry !== 'undefined' && it.id) {
+          NKMeasurementRegistry.recordRecent(it.id);
+        }
         it.action();
       });
       geomHubGrid.appendChild(b);
@@ -13983,7 +14012,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261203.125213';
+        rubikFrameEl.src = './rubik/index.html?v=20261203.125848';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
@@ -14087,4 +14116,61 @@
     redrawSurface(targetSid);
     return state.annots[targetSid].length;
   };
+
+  // Phase C1E: Controlled IndexedDB Session Autosave for Bảng xanh (non-blocking, safe fallback)
+  let _idbSaveTimer = null;
+  function scheduleBoardAutosave() {
+    if (typeof NKMeasurementSerialization === 'undefined' || !NKMeasurementSerialization.saveBoardSessionIDB) return;
+    if (_idbSaveTimer) clearTimeout(_idbSaveTimer);
+    _idbSaveTimer = setTimeout(() => {
+      _idbSaveTimer = null;
+      const list = state.annots && state.annots.board ? state.annots.board : [];
+      NKMeasurementSerialization.saveBoardSessionIDB(serializeAnnotList(list), { mode: 'board', sid: 'board' });
+    }, 1200);
+  }
+  window.nkSaveSessionIDB = async function (sid = 'board') {
+    if (typeof NKMeasurementSerialization === 'undefined') return false;
+    const list = (state.annots && state.annots[sid]) || [];
+    return NKMeasurementSerialization.saveBoardSessionIDB(serializeAnnotList(list), { mode: sid === 'board' ? 'board' : 'pdf', sid });
+  };
+  window.nkLoadSessionIDB = async function (sid = 'board') {
+    if (typeof NKMeasurementSerialization === 'undefined') return null;
+    const sess = await NKMeasurementSerialization.loadBoardSessionIDB(
+      (k) => (typeof NKMeasurementLab !== 'undefined' ? NKMeasurementLab.getModel(k) : null)
+    );
+    if (sess && Array.isArray(sess.annots) && sess.annots.length > 0) {
+      ensureStacks(sid);
+      state.annots[sid] = restoreAnnotList(sess.annots);
+      if (surfaces[sid]) redrawSurface(sid);
+    }
+    return sess;
+  };
+  window.addEventListener('pagehide', () => {
+    try {
+      const list = state.annots && state.annots.board ? state.annots.board : [];
+      if (list.length > 0 && typeof NKMeasurementSerialization !== 'undefined') {
+        NKMeasurementSerialization.saveBoardSessionIDB(serializeAnnotList(list), { mode: 'board', sid: 'board' });
+      }
+    } catch (_) {}
+  });
+  // Hook board edits gently when user commits undo on board
+  const _origPushUndoForIdb = pushUndo;
+  pushUndo = function (sid) {
+    _origPushUndoForIdb(sid);
+    if (sid === 'board') scheduleBoardAutosave();
+  };
+  // Non-destructive initial restore if board is empty and a previous autosave exists
+  setTimeout(async () => {
+    try {
+      if (state.annots && (!state.annots.board || state.annots.board.length === 0)) {
+        const sess = await NKMeasurementSerialization?.loadBoardSessionIDB(
+          (k) => (typeof NKMeasurementLab !== 'undefined' ? NKMeasurementLab.getModel(k) : null)
+        );
+        if (sess && Array.isArray(sess.annots) && sess.annots.length > 0 && (!state.annots.board || state.annots.board.length === 0)) {
+          state.annots.board = restoreAnnotList(sess.annots);
+          if (surfaces.board) redrawSurface('board');
+        }
+      }
+    } catch (_) {}
+  }, 400);
 })();

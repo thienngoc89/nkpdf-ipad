@@ -118,14 +118,145 @@
     return restore(snap, model);
   }
 
+  const IDB_NAME = 'nkpdf_pwa_session_v1';
+  const IDB_STORE = 'sessions';
+  const IDB_BOARD_KEY = 'board_autosave';
+
+  function exportSessionJson(annots, meta) {
+    const cleanAnnots = Array.isArray(annots)
+      ? annots.map((o) => (o && o.isMeasurementLab ? serialize(o) : stripTransient(o))).filter(Boolean)
+      : [];
+    return JSON.stringify({
+      format: 'nkpdf_pwa_session',
+      version: CURRENT_SCHEMA_VERSION,
+      savedAt: new Date().toISOString(),
+      mode: (meta && meta.mode) || 'board',
+      sid: (meta && meta.sid) || 'board',
+      annots: cleanAnnots
+    });
+  }
+
+  function importSessionJson(jsonInput, getModelFn) {
+    const parsed = typeof jsonInput === 'string' ? JSON.parse(jsonInput) : jsonInput;
+    if (!parsed || parsed.format !== 'nkpdf_pwa_session' || !Array.isArray(parsed.annots)) {
+      return null;
+    }
+    const restored = parsed.annots.map((o) => {
+      if (o && (o.isMeasurementLab || o.type === 'measurement_lab')) {
+        const m = typeof getModelFn === 'function' ? getModelFn(o.modelKey || o.shapeId) : null;
+        return restore(o, m);
+      }
+      return o;
+    }).filter(Boolean);
+    return {
+      format: 'nkpdf_pwa_session',
+      version: parsed.version || 1,
+      savedAt: parsed.savedAt || null,
+      mode: parsed.mode || 'board',
+      sid: parsed.sid || 'board',
+      annots: restored
+    };
+  }
+
+  function openSessionDB() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        resolve(null);
+        return;
+      }
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function saveBoardSessionIDB(annots, meta) {
+    try {
+      const db = await openSessionDB();
+      if (!db) return false;
+      const jsonStr = exportSessionJson(annots, meta);
+      return await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(jsonStr, IDB_BOARD_KEY);
+          tx.oncomplete = () => { try { db.close(); } catch (_) {} resolve(true); };
+          tx.onerror = () => { try { db.close(); } catch (_) {} resolve(false); };
+        } catch (_) {
+          try { db.close(); } catch (__) {}
+          resolve(false);
+        }
+      });
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function loadBoardSessionIDB(getModelFn) {
+    try {
+      const db = await openSessionDB();
+      if (!db) return null;
+      const raw = await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(IDB_BOARD_KEY);
+          req.onsuccess = () => { try { db.close(); } catch (_) {} resolve(req.result || null); };
+          req.onerror = () => { try { db.close(); } catch (_) {} resolve(null); };
+        } catch (_) {
+          try { db.close(); } catch (__) {}
+          resolve(null);
+        }
+      });
+      if (!raw) return null;
+      return importSessionJson(raw, getModelFn);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function clearBoardSessionIDB() {
+    try {
+      const db = await openSessionDB();
+      if (!db) return false;
+      return await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).delete(IDB_BOARD_KEY);
+          tx.oncomplete = () => { try { db.close(); } catch (_) {} resolve(true); };
+          tx.onerror = () => { try { db.close(); } catch (_) {} resolve(false); };
+        } catch (_) {
+          try { db.close(); } catch (__) {}
+          resolve(false);
+        }
+      });
+    } catch (_) {
+      return false;
+    }
+  }
+
   return {
     CURRENT_SCHEMA_VERSION,
+    IDB_NAME,
     stripTransient,
     makeId,
     defaultLayersForMode,
     migrate,
     serialize,
     restore,
-    cloneForDuplicate
+    cloneForDuplicate,
+    exportSessionJson,
+    importSessionJson,
+    saveBoardSessionIDB,
+    loadBoardSessionIDB,
+    clearBoardSessionIDB
   };
 });

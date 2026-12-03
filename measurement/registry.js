@@ -619,6 +619,73 @@
     return true;
   }
 
+  const FAVS_KEY = 'nkpdf_meas_favs_v1';
+  const RECENT_KEY = 'nkpdf_meas_recent_v1';
+  let memFavs = [];
+  let memRecent = [];
+
+  function readStorageList(key, fallback) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed.filter((x) => typeof x === 'string');
+        }
+      }
+    } catch (_) {}
+    return fallback.slice();
+  }
+
+  function writeStorageList(key, list) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, JSON.stringify(list));
+      }
+    } catch (_) {}
+  }
+
+  function getFavorites() {
+    memFavs = readStorageList(FAVS_KEY, memFavs);
+    return memFavs.slice();
+  }
+
+  function isFavorite(id) {
+    return getFavorites().includes(id);
+  }
+
+  function toggleFavorite(id) {
+    if (!id) return false;
+    const list = getFavorites();
+    const idx = list.indexOf(id);
+    let nowFav = false;
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      nowFav = false;
+    } else {
+      list.unshift(id);
+      nowFav = true;
+    }
+    memFavs = list;
+    writeStorageList(FAVS_KEY, list);
+    return nowFav;
+  }
+
+  function getRecent() {
+    memRecent = readStorageList(RECENT_KEY, memRecent);
+    return memRecent.slice();
+  }
+
+  function recordRecent(id) {
+    if (!id || id === 'meas_open_ch1_all') return getRecent();
+    const list = getRecent().filter((x) => x !== id);
+    list.unshift(id);
+    if (list.length > 8) list.length = 8;
+    memRecent = list;
+    writeStorageList(RECENT_KEY, list);
+    return list.slice();
+  }
+
   return {
     CHAPTERS_BY_SUBJECT,
     LEGACY_TOOL_META,
@@ -629,6 +696,11 @@
     getLessons,
     getMetaForTool,
     matchesFilters,
+    getFavorites,
+    isFavorite,
+    toggleFavorite,
+    getRecent,
+    recordRecent,
     stripDiacritics: strip
   };
 });
