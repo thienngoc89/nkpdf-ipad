@@ -37,15 +37,20 @@
     } catch (_) {}
   }
 
+  function resolveModelId(model) {
+    return (model && (model.id || model.modelKey || model.shapeId)) || 'unknown';
+  }
+
   function getBasicIdsForModel(model) {
     const all = loadAllPrefs();
-    const saved = all[model.id];
-    const validIds = new Set(model.controlSchema.map((c) => c.id));
+    const saved = all[resolveModelId(model)];
+    const schema = Array.isArray(model && model.controlSchema) ? model.controlSchema : [];
+    const validIds = new Set(schema.map((c) => c.id));
     if (Array.isArray(saved)) {
       const filtered = saved.filter((id) => validIds.has(id));
       if (filtered.length > 0) return filtered;
     }
-    return model.controlSchema.filter((c) => c.defaultBasic).map((c) => c.id);
+    return schema.filter((c) => c.defaultBasic).map((c) => c.id);
   }
 
   function setBasicIdsForModel(modelId, ids) {
@@ -56,9 +61,19 @@
 
   function resetBasicIdsForModel(model) {
     const all = loadAllPrefs();
-    delete all[model.id];
+    delete all[resolveModelId(model)];
     saveAllPrefs(all);
-    return model.controlSchema.filter((c) => c.defaultBasic).map((c) => c.id);
+    const schema = Array.isArray(model && model.controlSchema) ? model.controlSchema : [];
+    return schema.filter((c) => c.defaultBasic).map((c) => c.id);
+  }
+
+  function createToggleBtn(label, active, onClick, activeBg) {
+    return createBtn(
+      label,
+      active ? (activeBg || '#16A34A') : '#334155',
+      onClick,
+      { minHeight: 30, fontSize: 10.8 }
+    );
   }
 
   function createBtn(label, bg, onClick, opts) {
@@ -340,7 +355,7 @@
           const cur = getBasicIdsForModel(model);
           let next = cb.checked ? (cur.includes(ctrl.id) ? cur : [...cur, ctrl.id]) : cur.filter((x) => x !== ctrl.id);
           if (!next.length) next = [ctrl.id];
-          setBasicIdsForModel(model.id, next);
+          setBasicIdsForModel(resolveModelId(model), next);
           helpers.rerenderPanel();
         });
         const sp = document.createElement('span');
@@ -367,15 +382,28 @@
       return;
     }
 
-    // 5. Render Model Controls
+    // 5. Render Model Controls (supports BOTH renderControl(ctrlId,...) and renderControls(body, obj, visibleIds,...))
+    const schema = Array.isArray(model && model.controlSchema) ? model.controlSchema : [];
     const idsToRender = obj._uiTab === 'basic'
       ? getBasicIdsForModel(model)
-      : model.controlSchema.map((c) => c.id);
+      : schema.map((c) => c.id);
 
-    const uiKit = { createBtn, createTouchSlider, createNumberField, createSelectChips, commitUndo };
-    for (const ctrlId of idsToRender) {
-      const node = model.renderControl(ctrlId, obj, helpers, uiKit);
-      if (node) body.appendChild(node);
+    const uiKit = {
+      createBtn,
+      createToggleBtn,
+      createTouchSlider,
+      createSlider: createTouchSlider,
+      createNumberField,
+      createSelectChips,
+      commitUndo
+    };
+    if (typeof model.renderControls === 'function') {
+      model.renderControls(body, obj, new Set(idsToRender), helpers, uiKit);
+    } else if (typeof model.renderControl === 'function') {
+      for (const ctrlId of idsToRender) {
+        const node = model.renderControl(ctrlId, obj, helpers, uiKit);
+        if (node) body.appendChild(node);
+      }
     }
   }
 
@@ -385,7 +413,9 @@
     setBasicIdsForModel,
     resetBasicIdsForModel,
     createBtn,
+    createToggleBtn,
     createTouchSlider,
+    createSlider: createTouchSlider,
     createNumberField,
     createSelectChips,
     renderPanel
