@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nkpdf-ipad-v20261203.124117';
-const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261203.124117';
+const CACHE_NAME = 'nkpdf-ipad-v20261203.125213';
+const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261203.125213';
 const ASSETS = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const ASSETS = [
   './measurement/components/digital_display.js',
   './measurement/components/liquid_column.js',
   './measurement/components/coord_axes.js',
+  './measurement/components/safety_icons.js',
   './measurement/models/c01_ruler.js',
   './measurement/models/c02_caliper_micrometer.js',
   './measurement/models/c03_analog_meter.js',
@@ -40,11 +41,16 @@ const ASSETS = [
   './measurement/models/c07_dynamometer.js',
   './measurement/models/c08_stopwatch.js',
   './measurement/models/c09_graduated_cylinder.js',
+  './measurement/models/c10_power_supply.js',
+  './measurement/models/c11_water_heating.js',
   './measurement/models/c12_parallax_zero.js',
   './measurement/models/c13_accuracy_precision.js',
   './measurement/models/c14_interval_axis.js',
   './measurement/models/c15_experimental_graph.js',
   './measurement/models/c16_error_calculator.js',
+  './measurement/models/c17_safety_symbols.js',
+  './measurement/models/c18_two_body_drop.js',
+  './measurement/models/c19_research_flowchart.js',
   './measurement/index.js',
   './ink_engine.js',
   './app.js',
