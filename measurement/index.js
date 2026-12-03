@@ -19,9 +19,9 @@
       root.NKPDF_ENABLE_MEASUREMENT_LAB = true;
     }
     root.NKPDF_MEASUREMENT_VERSION = {
-      phase: 'C1B',
-      label: 'NKPdf – Measurement C1B',
-      modelsCount: 9
+      phase: 'C1C',
+      label: 'NKPdf – Measurement C1C',
+      modelsCount: 14
     };
     root.NKMeasurementLab = api;
   }
