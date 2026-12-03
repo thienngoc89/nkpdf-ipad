@@ -1,0 +1,130 @@
+{
+  "builtAt": "2026-12-02T01:38:16.418Z",
+  "cubingVersion": "0.66.1",
+  "outputs": [
+    {
+      "file": "dist/search-dynamic-solve-kilominx-EHAUQJXS-RAYU43Y6.js",
+      "bytes": 8012
+    },
+    {
+      "file": "dist/search-dynamic-solve-master_tetraminx-ZQ25QK7E-VJNHIXNG.js",
+      "bytes": 8132
+    },
+    {
+      "file": "dist/inside-UWSZBO4Y-OTCGO3BO.js",
+      "bytes": 8047
+    },
+    {
+      "file": "dist/search-worker-entry-JW52WLU7.js",
+      "bytes": 355
+    },
+    {
+      "file": "dist/twisty-dynamic-3d-HSYJR5CM-4ME6BBND.js",
+      "bytes": 510962
+    },
+    {
+      "file": "dist/search-dynamic-solve-3x3x3-6UMZH4WB-DY2FAM6M.js",
+      "bytes": 23831
+    },
+    {
+      "file": "dist/twips_wasm_bg-TJNYGA2C-4JIZWC6Q-QWGIHCDO.js",
+      "bytes": 670642
+    },
+    {
+      "file": "dist/twips-IMF5RNH5-GM3C6TXK.js",
+      "bytes": 7006
+    },
+    {
+      "file": "dist/chunk-S6E5BKDP.js",
+      "bytes": 371
+    },
+    {
+      "file": "dist/search-dynamic-sgs-side-events-5GQDHSJR-SIYP4QIF.js",
+      "bytes": 31433
+    },
+    {
+      "file": "dist/search-dynamic-solve-4x4x4-KNSBAM7Q-PB6OJMGB.js",
+      "bytes": 27733
+    },
+    {
+      "file": "dist/search-dynamic-solve-fto-CSXJYISF-BDVMRIGP.js",
+      "bytes": 19087
+    },
+    {
+      "file": "dist/search-dynamic-sgs-unofficial-YM23KVCN-OGRRWVAQ.js",
+      "bytes": 27617
+    },
+    {
+      "file": "dist/chunk-W3ILMWYB.js",
+      "bytes": 1519
+    },
+    {
+      "file": "dist/cubing-vendor.js",
+      "bytes": 103922
+    },
+    {
+      "file": "dist/chunk-TXKF4YVB.js",
+      "bytes": 4128
+    },
+    {
+      "file": "dist/chunk-SHZU33KZ.js",
+      "bytes": 18357
+    },
+    {
+      "file": "dist/chunk-NS7WM7BV.js",
+      "bytes": 2612
+    },
+    {
+      "file": "dist/chunk-ZRDN4WKC.js",
+      "bytes": 11732
+    },
+    {
+      "file": "dist/chunk-6C3IN4OW.js",
+      "bytes": 34
+    },
+    {
+      "file": "dist/chunk-QDMXJ4KB.js",
+      "bytes": 45596
+    },
+    {
+      "file": "dist/chunk-REJGHR4C.js",
+      "bytes": 578
+    },
+    {
+      "file": "dist/puzzle-geometry-2IT2AHHF.js",
+      "bytes": 73887
+    },
+    {
+      "file": "dist/big-puzzle-orientation-KJL4OFV2-PZIFKFHJ.js",
+      "bytes": 856
+    },
+    {
+      "file": "dist/chunk-U56JBMCS.js",
+      "bytes": 23105
+    },
+    {
+      "file": "dist/puzzles-dynamic-3x3x3-CMH2HHH5-5SIBVJBF.js",
+      "bytes": 23654
+    },
+    {
+      "file": "dist/puzzles-dynamic-side-events-KF3PEOJN-IX6ZAT4K.js",
+      "bytes": 136947
+    },
+    {
+      "file": "dist/puzzles-dynamic-4x4x4-UFAQS3QG-F37S7H34.js",
+      "bytes": 8281
+    },
+    {
+      "file": "dist/puzzles-dynamic-unofficial-6BF3EWTI-EEOZADJX.js",
+      "bytes": 40644
+    },
+    {
+      "file": "dist/puzzles-dynamic-megaminx-EFR4GQFA-JHMP4E2E.js",
+      "bytes": 16765
+    },
+    {
+      "file": "dist/chunk-DC7S76ZX.js",
+      "bytes": 655
+    }
+  ]
+}

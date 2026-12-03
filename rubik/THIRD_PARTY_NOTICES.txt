@@ -1,0 +1,6 @@
+THIRD-PARTY NOTICES FOR NKPDF RUBIK MODULE
+
+1. cubing.js (npm package: cubing@0.66.1)
+   Repository: https://github.com/cubing/cubing.js
+   License: MPL-2.0 / GPL-3.0+ (see cubing package LICENSE in node_modules/cubing)
+   Used for: 3D TwistyPlayer rendering, Alg notation parsing, KPuzzle/KPattern state transitions, and scramble generation.

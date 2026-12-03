@@ -1,0 +1,19 @@
+{
+  "contentVersion": "1.0.0",
+  "verifiedAt": "2026-12-02",
+  "counts": {
+    "lessons": 25,
+    "f2l": 41,
+    "oll": 57,
+    "oll_2look": 10,
+    "pll": 21,
+    "pll_2look": 6
+  },
+  "files": [
+    "./content/lessons.vi.json",
+    "./content/f2l.json",
+    "./content/oll.json",
+    "./content/pll.json",
+    "./content/sources.json"
+  ]
+}

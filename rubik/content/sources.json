@@ -1,0 +1,25 @@
+{
+  "sources": [
+    {
+      "id": "wca-notation",
+      "name": "WCA Regulations — Article 12 Notation",
+      "url": "https://www.worldcubeassociation.org/regulations/#article-12-notation",
+      "checkedAt": "2026-12-02",
+      "usage": "Chuẩn ký hiệu U/D/R/L/F/B, wide moves, slice M/E/S và rotations x/y/z"
+    },
+    {
+      "id": "cubeskills-cfop",
+      "name": "CubeSkills CFOP (F2L, 4-Look Last Layer, OLL 57, PLL 21)",
+      "url": "https://www.cubeskills.com/tutorials/f2l",
+      "checkedAt": "2026-12-02",
+      "usage": "Tham chiếu danh mục thuật toán 41 F2L, 2-Look OLL/PLL, 57 OLL, 21 PLL"
+    },
+    {
+      "id": "cubefreak-cfop",
+      "name": "CubeFreak CFOP & Notation",
+      "url": "https://cubefreak.net/speed/cfop/",
+      "checkedAt": "2026-12-02",
+      "usage": "Đối chiếu phân nhóm OLL/PLL và quy ước chiều quay"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+import{a as e}from"./chunk-6C3IN4OW.js";import"./chunk-DC7S76ZX.js";e.expose&&import("./inside-UWSZBO4Y-OTCGO3BO.js").then(()=>{globalThis.postMessage?globalThis.postMessage("comlink-exposed"):globalThis.process.getBuiltinModule("node:worker_threads").parentPort?.postMessage("comlink-exposed")});var s=import.meta.url;export{s as WORKER_ENTRY_FILE_URL};

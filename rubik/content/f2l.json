@@ -1,0 +1,1154 @@
+{
+  "contentVersion": "1.0.0",
+  "count": 41,
+  "cases": [
+    {
+      "caseId": "F2L-01",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-01: Cặp ghép sẵn, chèn phải",
+      "standardName": "F2L-01",
+      "group": "Cơ bản (Chèn thẳng)",
+      "difficulty": 2,
+      "setupAlg": "R U R' U'",
+      "alg": "U R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cặp ghép sẵn, chèn phải).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-02",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-02: Cặp ghép sẵn, chèn trước",
+      "standardName": "F2L-02",
+      "group": "Cơ bản (Chèn thẳng)",
+      "difficulty": 2,
+      "setupAlg": "F' U' F U",
+      "alg": "U' F' U F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cặp ghép sẵn, chèn trước).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' F' U F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-03",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-03: Góc và cạnh đối diện, chèn trước",
+      "standardName": "F2L-03",
+      "group": "Cơ bản (Chèn thẳng)",
+      "difficulty": 2,
+      "setupAlg": "F' U F",
+      "alg": "F' U' F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc và cạnh đối diện, chèn trước).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi F' U' F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-04",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-04: Góc và cạnh đối diện, chèn phải",
+      "standardName": "F2L-04",
+      "group": "Cơ bản (Chèn thẳng)",
+      "difficulty": 2,
+      "setupAlg": "R U' R'",
+      "alg": "R U R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc và cạnh đối diện, chèn phải).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-05",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-05: Cùng màu trên, trắng hướng phải",
+      "standardName": "F2L-05",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "R U R' U2' R U' R' U",
+      "alg": "U' R U R' U2 R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cùng màu trên, trắng hướng phải).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' R U R' U2 R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-06",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-06: Cùng màu trên, trắng hướng trước",
+      "standardName": "F2L-06",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "F' U' F U2' F' U F U'",
+      "alg": "U F' U' F U2 F' U F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cùng màu trên, trắng hướng trước).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U F' U' F U2 F' U F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-07",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-07: Cùng màu trên, trắng phải, cạnh xa",
+      "standardName": "F2L-07",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "R U R' U2' R U2' R' U",
+      "alg": "U' R U2 R' U2 R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cùng màu trên, trắng phải, cạnh xa).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' R U2 R' U2 R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-08",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-08: Cùng màu trên, trắng trước, cạnh xa",
+      "standardName": "F2L-08",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "F' U' F U2' F' U2' F U'",
+      "alg": "U F' U2 F U2 F' U F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cùng màu trên, trắng trước, cạnh xa).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U F' U2 F U2 F' U F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-09",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-09: Cùng màu trên, trắng trước, cạnh ở UR",
+      "standardName": "F2L-09",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "F' U F U' R U R' U",
+      "alg": "U' R U' R' U F' U' F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cùng màu trên, trắng trước, cạnh ở UR).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' R U' R' U F' U' F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-10",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-10: Cùng màu trên, trắng phải, cạnh ở UB",
+      "standardName": "F2L-10",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "R U' R' U' R U' R' U",
+      "alg": "U' R U R' U R U R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cùng màu trên, trắng phải, cạnh ở UB).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' R U R' U R U R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-11",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-11: Khác màu trên, trắng trước, cạnh kề",
+      "standardName": "F2L-11",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "F' U F U' R U2' R' U",
+      "alg": "U' R U2 R' U F' U' F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Khác màu trên, trắng trước, cạnh kề).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' R U2 R' U F' U' F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-12",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-12: Khác màu trên, tách cặp dính ngược",
+      "standardName": "F2L-12",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "R U R' U2' R U R' U' R U R'",
+      "alg": "R U' R' U R U' R' U2 R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Khác màu trên, tách cặp dính ngược).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U' R' U R U' R' U2 R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-13",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-13: Khác màu trên, chèn qua khe sau",
+      "standardName": "F2L-13",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "y' R' U R U R' U' R U' y",
+      "alg": "y' U R' U R U' R' U' R y",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Khác màu trên, chèn qua khe sau).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi y' U R' U R U' R' U' R y để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-14",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-14: Khác màu trên, trắng phải, ghép nhanh",
+      "standardName": "F2L-14",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "R U' R' U' R U R' U",
+      "alg": "U' R U' R' U R U R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Khác màu trên, trắng phải, ghép nhanh).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' R U' R' U R U R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-15",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-15: Góc và cạnh kề nhau, ghép qua R2",
+      "standardName": "F2L-15",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "R' U' R2' U' R2' U2' R",
+      "alg": "R' U2 R2 U R2 U R",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc và cạnh kề nhau, ghép qua R2).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R' U2 R2 U R2 U R để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-16",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-16: Dính ngược mặt trước, tách chèn trước",
+      "standardName": "F2L-16",
+      "group": "Hai viên ở tầng U (Trắng ngang)",
+      "difficulty": 2,
+      "setupAlg": "F' U F U2' R U R'",
+      "alg": "R U' R' U2 F' U' F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Dính ngược mặt trước, tách chèn trước).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U' R' U2 F' U' F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-17",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-17: Trắng lên U, cạnh khớp tâm trước",
+      "standardName": "F2L-17",
+      "group": "Trắng hướng lên (U)",
+      "difficulty": 2,
+      "setupAlg": "R U' R' U R U2' R'",
+      "alg": "R U2 R' U' R U R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Trắng lên U, cạnh khớp tâm trước).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U2 R' U' R U R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-18",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-18: Trắng lên U, cạnh khớp tâm phải",
+      "standardName": "F2L-18",
+      "group": "Trắng hướng lên (U)",
+      "difficulty": 2,
+      "setupAlg": "F' U F U' F' U2' F",
+      "alg": "F' U2 F U F' U' F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Trắng lên U, cạnh khớp tâm phải).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi F' U2 F U F' U' F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-19",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-19: Trắng lên U, ghép cặp về phải",
+      "standardName": "F2L-19",
+      "group": "Trắng hướng lên (U)",
+      "difficulty": 2,
+      "setupAlg": "R U R' U' R U2' R' U'",
+      "alg": "U R U2 R' U R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Trắng lên U, ghép cặp về phải).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U R U2 R' U R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-20",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-20: Trắng lên U, ghép cặp về trước",
+      "standardName": "F2L-20",
+      "group": "Trắng hướng lên (U)",
+      "difficulty": 2,
+      "setupAlg": "F' U' F U F' U2' F U",
+      "alg": "U' F' U2 F U' F' U F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Trắng lên U, ghép cặp về trước).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' F' U2 F U' F' U F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-21",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-21: Trắng lên U, cạnh đối diện, ghép phải",
+      "standardName": "F2L-21",
+      "group": "Trắng hướng lên (U)",
+      "difficulty": 2,
+      "setupAlg": "R U R' U' R U' R' U2'",
+      "alg": "U2 R U R' U R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Trắng lên U, cạnh đối diện, ghép phải).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U2 R U R' U R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-22",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-22: Trắng lên U, cạnh đối diện, ghép trước",
+      "standardName": "F2L-22",
+      "group": "Trắng hướng lên (U)",
+      "difficulty": 2,
+      "setupAlg": "F' U' F U F' U F U2'",
+      "alg": "U2 F' U' F U' F' U F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Trắng lên U, cạnh đối diện, ghép trước).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U2 F' U' F U' F' U F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-23",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-23: Trắng lên U, dính sai tại UFR-UR",
+      "standardName": "F2L-23",
+      "group": "Trắng hướng lên (U)",
+      "difficulty": 2,
+      "setupAlg": "R U R' U' R U R' U R U R' U'",
+      "alg": "U R U' R' U' R U' R' U R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Trắng lên U, dính sai tại UFR-UR).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U R U' R' U' R U' R' U R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-24",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-24: Trắng lên U, dính sai qua F",
+      "standardName": "F2L-24",
+      "group": "Trắng hướng lên (U)",
+      "difficulty": 2,
+      "setupAlg": "R U R' F R U R' U' F'",
+      "alg": "F U R U' R' F' R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Trắng lên U, dính sai qua F).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi F U R U' R' F' R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-25",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-25: Cạnh đúng trong khe, trắng hướng trước",
+      "standardName": "F2L-25",
+      "group": "Cạnh trong khe, góc ở U",
+      "difficulty": 2,
+      "setupAlg": "R U R' U' F' U' F U",
+      "alg": "U' F' U F U R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cạnh đúng trong khe, trắng hướng trước).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' F' U F U R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-26",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-26: Cạnh đúng trong khe, trắng hướng phải",
+      "standardName": "F2L-26",
+      "group": "Cạnh trong khe, góc ở U",
+      "difficulty": 2,
+      "setupAlg": "F' U' F U R U R' U'",
+      "alg": "U R U' R' U' F' U F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cạnh đúng trong khe, trắng hướng phải).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U R U' R' U' F' U F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-27",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-27: Cạnh đúng trong khe, trắng hướng lên",
+      "standardName": "F2L-27",
+      "group": "Cạnh trong khe, góc ở U",
+      "difficulty": 2,
+      "setupAlg": "R U R' U' R U R'",
+      "alg": "R U' R' U R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cạnh đúng trong khe, trắng hướng lên).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U' R' U R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-28",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-28: Cạnh lật sai trong khe, trắng hướng lên",
+      "standardName": "F2L-28",
+      "group": "Cạnh trong khe, góc ở U",
+      "difficulty": 2,
+      "setupAlg": "R' F R F' U R U' R'",
+      "alg": "R U R' U' F R' F' R",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cạnh lật sai trong khe, trắng hướng lên).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U R' U' F R' F' R để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-29",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-29: Cạnh lật sai trong khe, trắng hướng phải",
+      "standardName": "F2L-29",
+      "group": "Cạnh trong khe, góc ở U",
+      "difficulty": 2,
+      "setupAlg": "F R' F' R F R' F' R",
+      "alg": "R' F R F' R' F R F'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cạnh lật sai trong khe, trắng hướng phải).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R' F R F' R' F R F' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-30",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-30: Cạnh đúng trong khe, góc ở UFL",
+      "standardName": "F2L-30",
+      "group": "Cạnh trong khe, góc ở U",
+      "difficulty": 2,
+      "setupAlg": "R U R' U' R U R' U'",
+      "alg": "U R U' R' U R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Cạnh đúng trong khe, góc ở UFL).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U R U' R' U R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-31",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-31: Góc đúng vị trí (trắng đáy), cạnh ở U",
+      "standardName": "F2L-31",
+      "group": "Góc trong khe, cạnh ở U",
+      "difficulty": 2,
+      "setupAlg": "R U R' F R' F' R U",
+      "alg": "U' R' F R F' R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc đúng vị trí (trắng đáy), cạnh ở U).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' R' F R F' R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-32",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-32: Góc đúng đáy, lặp Sexy 3 lần",
+      "standardName": "F2L-32",
+      "group": "Góc trong khe, cạnh ở U",
+      "difficulty": 2,
+      "setupAlg": "R U' R' U R U' R' U R U' R'",
+      "alg": "R U R' U' R U R' U' R U R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc đúng đáy, lặp Sexy 3 lần).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U R' U' R U R' U' R U R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-33",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-33: Góc lật phải trong khe, cạnh ở UL",
+      "standardName": "F2L-33",
+      "group": "Góc trong khe, cạnh ở U",
+      "difficulty": 2,
+      "setupAlg": "R U R' U2' R U R' U",
+      "alg": "U' R U' R' U2 R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc lật phải trong khe, cạnh ở UL).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' R U' R' U2 R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-34",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-34: Góc lật trước trong khe, cạnh ở UB",
+      "standardName": "F2L-34",
+      "group": "Góc trong khe, cạnh ở U",
+      "difficulty": 2,
+      "setupAlg": "R U' R' U2' R U' R' U'",
+      "alg": "U R U R' U2 R U R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc lật trước trong khe, cạnh ở UB).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U R U R' U2 R U R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-35",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-35: Góc lật phải trong khe, ghép chèn trước",
+      "standardName": "F2L-35",
+      "group": "Góc trong khe, cạnh ở U",
+      "difficulty": 2,
+      "setupAlg": "F' U F U' R U' R' U",
+      "alg": "U' R U R' U F' U' F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc lật phải trong khe, ghép chèn trước).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U' R U R' U F' U' F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-36",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-36: Góc lật trước trong khe, ghép chèn phải",
+      "standardName": "F2L-36",
+      "group": "Góc trong khe, cạnh ở U",
+      "difficulty": 2,
+      "setupAlg": "R U' R' U F' U F U'",
+      "alg": "U F' U' F U' R U R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc lật trước trong khe, ghép chèn phải).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi U F' U' F U' R U R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-37",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-37: Góc đúng đáy, cạnh bị lật ngược tại chỗ",
+      "standardName": "F2L-37",
+      "group": "Cả hai viên trong khe",
+      "difficulty": 2,
+      "setupAlg": "R U R' U2' R U' R' U R U R'",
+      "alg": "R U' R' U' R U R' U2 R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc đúng đáy, cạnh bị lật ngược tại chỗ).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U' R' U' R U R' U2 R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-38",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-38: Góc lật phải, cạnh đúng trong khe",
+      "standardName": "F2L-38",
+      "group": "Cả hai viên trong khe",
+      "difficulty": 2,
+      "setupAlg": "R U R' U' R U2' R' U' R U R'",
+      "alg": "R U' R' U R U2 R' U R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc lật phải, cạnh đúng trong khe).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U' R' U R U2 R' U R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-39",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-39: Góc lật trước, cạnh đúng trong khe",
+      "standardName": "F2L-39",
+      "group": "Cả hai viên trong khe",
+      "difficulty": 2,
+      "setupAlg": "F' U F U' R U R' U R U R'",
+      "alg": "R U' R' U' R U' R' U F' U' F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc lật trước, cạnh đúng trong khe).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U' R' U' R U' R' U F' U' F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-40",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-40: Góc lật phải, cạnh cũng bị lật",
+      "standardName": "F2L-40",
+      "group": "Cả hai viên trong khe",
+      "difficulty": 2,
+      "setupAlg": "F' U F U2' R U R' U R U' R'",
+      "alg": "R U R' U' R U' R' U2 F' U' F",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc lật phải, cạnh cũng bị lật).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U R' U' R U' R' U2 F' U' F để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    },
+    {
+      "caseId": "F2L-41",
+      "puzzle": "3x3x3",
+      "stage": "f2l",
+      "subStage": "slot_fr",
+      "titleVi": "F2L-41: Góc lật trước, cạnh cũng bị lật",
+      "standardName": "F2L-41",
+      "group": "Cả hai viên trong khe",
+      "difficulty": 2,
+      "setupAlg": "R U R' U' F' U2' F R U R'",
+      "alg": "R U' R' F' U2 F U R U' R'",
+      "goalSpec": {
+        "type": "f2l_slot",
+        "targetSlot": "FR",
+        "protectedSlots": [
+          "FL",
+          "BL",
+          "BR"
+        ]
+      },
+      "holdVi": "Trắng ở dưới (D), Xanh lá ở trước (F), khe đích Trước–Phải (FR).",
+      "recognitionVi": "Quan sát góc Trắng–Xanh lá–Cam và cạnh Xanh lá–Cam (Góc lật trước, cạnh cũng bị lật).",
+      "goalSummaryVi": "Đưa cặp góc–cạnh vào khe FR và bảo toàn Cross cùng 3 khe còn lại.",
+      "explanationVi": "Thực hiện chuỗi R U' R' F' U2 F U R U' R' để ghép và chèn cặp vào khe FR.",
+      "commonMistakesVi": "Không kiểm tra hướng mặt Trắng của góc trước khi chèn.",
+      "validationStatus": "verified",
+      "sourceRef": "CubeSkills / CubeFreak F2L 41"
+    }
+  ]
+}

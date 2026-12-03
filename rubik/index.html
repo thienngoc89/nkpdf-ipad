@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Học Rubik 3×3 — NKPdf</title>
+  <link rel="stylesheet" href="./styles/rubik.css" />
+</head>
+<body class="theme-dark">
+  <div id="rubik-app" class="rubik-app">
+    <!-- Top Header -->
+    <header class="rk-header">
+      <div class="rk-header-left">
+        <button type="button" id="btn-back-nkpdf" class="rk-btn rk-btn-back hidden" title="Quay về tài liệu PDF / Bảng xanh">
+          ← Về PDF/Bảng
+        </button>
+        <div class="rk-brand">
+          <div class="rk-logo" aria-hidden="true">
+            <span style="background:#facc15"></span><span style="background:#22c55e"></span><span style="background:#ef4444"></span>
+            <span style="background:#f97316"></span><span style="background:#f8fafc"></span><span style="background:#2563eb"></span>
+            <span style="background:#22c55e"></span><span style="background:#facc15"></span><span style="background:#f97316"></span>
+          </div>
+          <div>
+            <div class="rk-title">Học Rubik 3×3</div>
+            <div class="rk-subtitle" id="rk-authors-label">Lê Triệu Bá Vương<br>Trần Văn Thiện Ngọc</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="rk-header-actions" aria-label="Điều hướng chính">
+        <button type="button" id="nav-home" class="rk-btn rk-nav-btn active">Tổng quan</button>
+        <button type="button" id="nav-free" class="rk-btn rk-nav-btn">Tự xoay</button>
+        <button type="button" id="nav-recog" class="rk-btn rk-nav-btn">Nhận diện</button>
+        <button type="button" id="nav-profile" class="rk-btn">Hồ sơ</button>
+        <button type="button" id="nav-present" class="rk-btn" title="Chế độ trình chiếu lớp học">Trình chiếu</button>
+        <button type="button" id="nav-theme" class="rk-btn rk-btn-theme" title="Đổi giao diện Sáng / Tối">🌓</button>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="rk-main">
+      <!-- View 1: Overview / Home -->
+      <section id="view-home" class="rk-view">
+        <div class="rk-hero">
+          <div>
+            <h1 class="rk-h1">Lộ trình học Rubik 3×3</h1>
+            <p class="rk-muted">Từ làm quen ký hiệu, giải cơ bản LBL 7 bước đến CFOP (Cross → F2L → OLL → PLL).</p>
+          </div>
+          <button type="button" id="btn-continue-learning" class="rk-btn rk-btn-primary">▶ Học tiếp</button>
+        </div>
+
+        <div id="home-cards" class="rk-cards-grid">
+          <!-- Populated dynamically by main.js -->
+        </div>
+      </section>
+
+      <!-- View 2: Workspace (Lesson / Free / Practice) -->
+      <section id="view-workspace" class="rk-view hidden">
+        <div class="rk-ws-layout">
+          <!-- Left Sidebar: Curriculum / Case List -->
+          <aside id="ws-sidebar" class="rk-sidebar">
+            <div class="rk-sidebar-head">
+              <span id="sidebar-title" class="rk-sidebar-title">Danh sách bài</span>
+              <button type="button" id="btn-toggle-sidebar" class="rk-btn rk-btn-sm" title="Thu gọn danh sách">◀</button>
+            </div>
+            <div id="sidebar-filters" class="rk-sidebar-filters hidden">
+              <input type="search" id="case-search" class="rk-input" placeholder="Tìm mã / tên case..." />
+            </div>
+            <div id="sidebar-list" class="rk-sidebar-list"></div>
+          </aside>
+
+          <!-- Center: 3D Cube + 2D Side Views + Timeline + Move Pad -->
+          <section class="rk-stage">
+            <div class="rk-stage-topbar">
+              <button type="button" id="btn-open-sidebar" class="rk-btn rk-btn-sm hidden">☰</button>
+              <div class="rk-mode-pills" role="tablist" aria-label="Chế độ giả lập">
+                <button type="button" class="rk-pill active" data-mode="lesson" title="Xem bài">📖 Xem</button>
+                <button type="button" class="rk-pill" data-mode="free" title="Tự xoay">🧊 Xoay</button>
+                <button type="button" class="rk-pill" data-mode="practice" title="Luyện tập">🎯 Luyện</button>
+              </div>
+              <div class="rk-stage-toggles">
+                <button type="button" id="btn-std-cam" class="rk-btn rk-btn-sm" title="Đưa camera về góc nhìn chuẩn">🎯 Chuẩn</button>
+                <button type="button" id="btn-toggle-net" class="rk-btn rk-btn-sm" title="Hiện sơ đồ 6 mặt">🗺 6 mặt</button>
+              </div>
+            </div>
+
+            <!-- Cube Viewport -->
+            <div class="rk-cube-arena">
+              <div class="rk-side-view" id="side-view-left">
+                <div class="rk-side-label">Trái (L)</div>
+                <div id="svg-face-L"></div>
+              </div>
+
+              <div class="rk-player-wrap">
+                <div id="cube-3d-host" class="rk-3d-host"></div>
+                <div id="cube-2d-fallback" class="rk-2d-fallback hidden"></div>
+                <div class="rk-axis-hint" id="rk-axis-hint">U: Vàng · F: Xanh lá · D: Trắng</div>
+              </div>
+
+              <div class="rk-side-view" id="side-view-back">
+                <div class="rk-side-label">Sau (B)</div>
+                <div id="svg-face-B"></div>
+              </div>
+            </div>
+
+            <div id="six-face-net-box" class="rk-net-box hidden"></div>
+
+            <!-- Timeline & Tokens -->
+            <div id="timeline-panel" class="rk-timeline-panel">
+              <div id="alg-tokens" class="rk-tokens-row" aria-label="Danh sách nước xoay"></div>
+              <div class="rk-controls-row">
+                <button type="button" id="btn-reset-lesson" class="rk-btn rk-btn-icon" title="Làm lại bài (về thế ban đầu)">↺</button>
+                <button type="button" id="btn-step-back" class="rk-btn rk-btn-icon" title="Lùi 1 nước">⏮</button>
+                <button type="button" id="btn-play-pause" class="rk-btn rk-btn-play" title="Chạy / Dừng">▶ Chạy</button>
+                <button type="button" id="btn-step-fwd" class="rk-btn rk-btn-icon" title="Tiến 1 nước">⏭</button>
+              </div>
+              <div class="rk-subcontrols-row">
+                <label class="rk-inline-label">
+                  Tốc độ:
+                  <select id="sel-speed" class="rk-select">
+                    <option value="0.25">0.25×</option>
+                    <option value="0.5">0.5×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="1.5">1.5×</option>
+                    <option value="2">2×</option>
+                  </select>
+                </label>
+                <button type="button" id="btn-loop" class="rk-btn rk-btn-sm" title="Lặp lại thuật toán">🔁 Lặp: Tắt</button>
+                <button type="button" id="btn-backview" class="rk-btn rk-btn-sm" title="Chiếu mặt sau 3D">👁 Chiếu mặt sau</button>
+              </div>
+            </div>
+
+            <!-- Manual Move Pad (Free & Practice) -->
+            <div id="manual-pad-panel" class="rk-manual-panel">
+              <div class="rk-manual-head">
+                <div class="rk-manual-actions">
+                  <button type="button" id="btn-free-undo" class="rk-btn rk-btn-sm" title="Hoàn tác" aria-label="Hoàn tác" disabled>↩</button>
+                  <button type="button" id="btn-free-redo" class="rk-btn rk-btn-sm" title="Làm lại" aria-label="Làm lại" disabled>↪</button>
+                  <button type="button" id="btn-free-scramble" class="rk-btn rk-btn-sm" title="Xáo trộn luyện tập">🔀 Xáo</button>
+                  <button type="button" id="btn-free-solved" class="rk-btn rk-btn-sm" title="Về khối đã giải">✅ Giải</button>
+                  <button type="button" id="btn-toggle-adv-moves" class="rk-btn rk-btn-sm" title="Mở rộng M/E/S và x/y/z">+ M/E/S</button>
+                </div>
+                <label class="rk-inline-label rk-desktop-only">
+                  <input type="checkbox" id="chk-shortcuts" checked /> Phím tắt (U/D/R/L/F/B)
+                </label>
+              </div>
+              <div id="move-buttons-basic" class="rk-move-grid"></div>
+              <div id="move-buttons-adv" class="rk-move-grid hidden"></div>
+              <div class="rk-alg-input-row">
+                <input type="text" id="inp-custom-alg" class="rk-input" placeholder="Nhập công thức (VD: R U R' U')..." />
+                <button type="button" id="btn-run-custom-alg" class="rk-btn rk-btn-primary">Chạy chuỗi</button>
+              </div>
+              <div id="alg-input-feedback" class="rk-feedback hidden"></div>
+            </div>
+          </section>
+
+          <!-- Right Panel: Pedagogical Content & Feedback -->
+          <aside class="rk-info-panel" id="info-panel">
+            <div class="rk-case-header">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <span class="rk-badge" id="case-badge">F2L</span>
+                <button type="button" id="btn-bookmark" class="rk-btn rk-btn-sm" title="Đánh dấu cần ôn">☆ Đánh dấu</button>
+              </div>
+              <h2 id="case-title" class="rk-h2">Chọn một bài học</h2>
+              <p id="case-goal" class="rk-muted"></p>
+            </div>
+
+            <div class="rk-alg-box">
+              <code id="case-alg-text" class="rk-alg-code">—</code>
+              <button type="button" id="btn-copy-alg" class="rk-btn rk-btn-sm" title="Sao chép công thức">📋</button>
+            </div>
+
+            <div id="practice-status-banner" class="rk-status-banner hidden"></div>
+
+            <div id="practice-actions-bar" class="rk-practice-bar hidden">
+              <button type="button" id="btn-hint-next" class="rk-btn rk-btn-sm">💡 Gợi ý</button>
+              <button type="button" id="btn-reveal-sol" class="rk-btn rk-btn-sm">👁 Xem lời giải</button>
+              <button type="button" id="btn-retry-practice" class="rk-btn rk-btn-sm">↺ Làm lại bài</button>
+            </div>
+
+            <div id="notation-quiz-box" class="rk-card-block hidden">
+              <h3>🎯 Thực hành đọc ký hiệu</h3>
+              <p id="quiz-prompt" class="rk-alg-code" style="margin:6px 0">—</p>
+              <div id="quiz-options" class="rk-quiz-options"></div>
+              <div id="quiz-feedback" class="rk-muted" style="margin-top:6px"></div>
+            </div>
+
+            <div id="recognition-drill-box" class="rk-card-block hidden">
+              <h3>🕵️ Kiểm tra nhận diện (Ẩn đáp án)</h3>
+              <p class="rk-muted" id="recog-hint">Quan sát khối 3D và chọn đúng tên case (có thể có AUF ngẫu nhiên).</p>
+              <div id="recog-options" class="rk-quiz-options" style="margin-top:8px"></div>
+              <div id="recog-feedback" class="rk-muted" style="margin-top:8px"></div>
+              <button type="button" id="btn-next-recog" class="rk-btn rk-btn-sm rk-btn-primary" style="margin-top:8px">Câu tiếp theo →</button>
+            </div>
+
+            <div class="rk-info-sections">
+              <div class="rk-card-block">
+                <h3>👁 Cách nhận biết &amp; cầm khối</h3>
+                <p id="case-hold">—</p>
+                <p id="case-recognition">—</p>
+              </div>
+              <div class="rk-card-block">
+                <h3>💡 Giải thích từng nhóm nước</h3>
+                <div id="case-explanation">—</div>
+              </div>
+              <div class="rk-card-block">
+                <h3>⚠️ Lỗi thường gặp</h3>
+                <p id="case-mistakes">—</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Profile & Backup Modal -->
+  <div id="modal-profile" class="rk-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-prof-title">
+    <div class="rk-modal-card">
+      <div class="rk-modal-head">
+        <h2 id="modal-prof-title" class="rk-h2">👤 Hồ sơ cục bộ &amp; Sao lưu</h2>
+        <button type="button" id="btn-close-profile" class="rk-btn rk-btn-sm">✕</button>
+      </div>
+      <p class="rk-muted">Tiến độ được lưu riêng theo từng người học trên thiết bị này. Xóa dữ liệu trình duyệt sẽ xóa tiến độ, hãy xuất JSON để sao lưu.</p>
+      <div class="rk-modal-section">
+        <label class="rk-inline-label">Chọn hồ sơ:
+          <select id="sel-profile" class="rk-select"></select>
+        </label>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input type="text" id="inp-new-profile" class="rk-input" placeholder="Tên hồ sơ mới (VD: Minh Anh)..." />
+          <button type="button" id="btn-create-profile" class="rk-btn rk-btn-sm rk-btn-primary">Tạo</button>
+        </div>
+      </div>
+      <div class="rk-modal-section" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btn-export-json" class="rk-btn rk-btn-sm">⬇ Xuất JSON tiến độ</button>
+        <label class="rk-btn rk-btn-sm" style="cursor:pointer">
+          ⬆ Nhập JSON
+          <input type="file" id="inp-import-json" accept=".json,application/json" style="display:none" />
+        </label>
+      </div>
+      <div id="import-preview-box" class="rk-card-block hidden">
+        <div id="import-preview-text"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="button" id="btn-confirm-import-merge" class="rk-btn rk-btn-sm rk-btn-primary">Gộp vào dữ liệu hiện tại</button>
+          <button type="button" id="btn-cancel-import" class="rk-btn rk-btn-sm">Hủy</button>
+        </div>
+      </div>
+      <div class="rk-modal-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <button type="button" id="btn-download-offline" class="rk-btn rk-btn-sm rk-btn-primary">📥 Tải gói Offline</button>
+          <span id="offline-status-text" class="rk-muted">Chưa kiểm tra</span>
+        </div>
+      </div>
+      <div id="storage-error-banner" class="rk-feedback hidden"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
