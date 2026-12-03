@@ -100,10 +100,55 @@
       { id: 'vl11_ch4', label: 'Chương IV: Dòng điện & Mạch điện', lessons: [] }
     ],
     ly12: [
-      { id: 'vl12_ch1', label: 'Chương I: Vật lí nhiệt', lessons: [] },
-      { id: 'vl12_ch2', label: 'Chương II: Khí lí tưởng', lessons: [] },
-      { id: 'vl12_ch3', label: 'Chương III: Từ trường', lessons: [] },
-      { id: 'vl12_ch4', label: 'Chương IV: Vật lí hạt nhân', lessons: [] }
+      {
+        id: 'vl12_ch1',
+        label: 'Chương I: Vật lí nhiệt',
+        lessons: [
+          { id: 'VL12-B01', label: 'Bài 1: Cấu trúc của chất. Sự chuyển thể' },
+          { id: 'VL12-B02', label: 'Bài 2: Nội năng. Định luật I của nhiệt động lực học' },
+          { id: 'VL12-B03', label: 'Bài 3: Nhiệt độ. Thang nhiệt độ – Nhiệt kế' },
+          { id: 'VL12-B04', label: 'Bài 4: Nhiệt dung riêng' },
+          { id: 'VL12-B05', label: 'Bài 5: Nhiệt nóng chảy riêng' },
+          { id: 'VL12-B06', label: 'Bài 6: Nhiệt hóa hơi riêng' },
+          { id: 'VL12-B07', label: 'Bài 7: Bài tập về Vật lí nhiệt' }
+        ]
+      },
+      {
+        id: 'vl12_ch2',
+        label: 'Chương II: Khí lí tưởng',
+        lessons: [
+          { id: 'VL12-B08', label: 'Bài 8: Mô hình động học phân tử chất khí' },
+          { id: 'VL12-B09', label: 'Bài 9: Định luật Boyle' },
+          { id: 'VL12-B10', label: 'Bài 10: Định luật Charles' },
+          { id: 'VL12-B11', label: 'Bài 11: Phương trình trạng thái của khí lí tưởng' },
+          { id: 'VL12-B12', label: 'Bài 12: Áp suất khí theo mô hình động học phân tử' },
+          { id: 'VL12-B13', label: 'Bài 13: Bài tập về Khí lí tưởng' }
+        ]
+      },
+      {
+        id: 'vl12_ch3',
+        label: 'Chương III: Từ trường',
+        lessons: [
+          { id: 'VL12-B14', label: 'Bài 14: Từ trường' },
+          { id: 'VL12-B15', label: 'Bài 15: Lực từ tác dụng lên dây dẫn mang dòng điện' },
+          { id: 'VL12-B16', label: 'Bài 16: Từ thông. Hiện tượng cảm ứng điện từ' },
+          { id: 'VL12-B17', label: 'Bài 17: Máy phát điện xoay chiều' },
+          { id: 'VL12-B18', label: 'Bài 18: Ứng dụng hiện tượng cảm ứng điện từ' },
+          { id: 'VL12-B19', label: 'Bài 19: Điện từ trường. Mô hình sóng điện từ' },
+          { id: 'VL12-B20', label: 'Bài 20: Thực hành đo độ lớn cảm ứng từ' }
+        ]
+      },
+      {
+        id: 'vl12_ch4',
+        label: 'Chương IV: Vật lí hạt nhân',
+        lessons: [
+          { id: 'VL12-B21', label: 'Bài 21: Cấu trúc hạt nhân' },
+          { id: 'VL12-B22', label: 'Bài 22: Phản ứng hạt nhân và năng lượng liên kết' },
+          { id: 'VL12-B23', label: 'Bài 23: Hiện tượng phóng xạ' },
+          { id: 'VL12-B24', label: 'Bài 24: Công nghiệp hạt nhân' },
+          { id: 'VL12-B25', label: 'Bài 25: Bài tập về Vật lí hạt nhân' }
+        ]
+      }
     ],
     toan: [
       { id: 'toan_hhp', label: 'Hình học phẳng & Dựng hình', lessons: [] },
@@ -1131,6 +1176,211 @@
       mainList: true,
       schemaVersion: 1,
       isSgkCore: true
+    },
+
+    // =========================================================================
+    // VẬT LÍ 12 — CHƯƠNG I: VẬT LÍ NHIỆT (Bài 1–7 SGK KNTT) — THM01–THM05
+    // =========================================================================
+    {
+      id: 'vl12_thm01', code: 'THM01', shapeId: 'vl12_thm_01_matter_phases', modelKey: 'thm01_matter_phases',
+      title: 'Cấu trúc của chất (Rắn–Lỏng–Khí) & Quá trình chuyển thể',
+      shortLabel: '🧊 THM01: Cấu trúc chất & Chuyển thể (Bài 1)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch1', chapterIds: ['vl12_ch1'], lessonIds: ['VL12-B01'],
+      groupId: 'grp_vl12_thm', groupLabel: 'Chương I: Vật lí nhiệt (Bài 1–7)',
+      keywords: ['thm01', 'cau truc chat', 'ran long khi', 'chuyen the', 'nong chay', 'dong dac', 'hoa hoi', 'ngung tu', 'mang tinh the', 'bai 1'],
+      icon: '🧊', order: 501, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_thm02', code: 'THM02', shapeId: 'vl12_thm_02_first_law_joule', modelKey: 'thm02_first_law_joule',
+      title: 'Nội năng, Định luật I NĐLH (ΔU = A + Q) & Thí nghiệm Joule',
+      shortLabel: '🔥 THM02: Định luật I NĐLH & TN Joule (Bài 2)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch1', chapterIds: ['vl12_ch1'], lessonIds: ['VL12-B02', 'VL12-B07'],
+      groupId: 'grp_vl12_thm', groupLabel: 'Chương I: Vật lí nhiệt (Bài 1–7)',
+      keywords: ['thm02', 'noi nang', 'dinh luat 1', 'delta u', 'a cong q', 'joule', 'cong', 'truyen nhiet', 'pit tong', 'bai 2'],
+      icon: '🔥', order: 502, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_thm03', code: 'THM03', shapeId: 'vl12_thm_03_temp_scales', modelKey: 'thm03_temp_scales',
+      title: 'Thang nhiệt độ Celsius – Kelvin – Fahrenheit & Nhiệt kế thang X',
+      shortLabel: '🌡 THM03: Thang đo °C – K – °F & Thang X (Bài 3)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch1', chapterIds: ['vl12_ch1'], lessonIds: ['VL12-B03'],
+      groupId: 'grp_vl12_thm', groupLabel: 'Chương I: Vật lí nhiệt (Bài 1–7)',
+      keywords: ['thm03', 'nhiet do', 'thang nhiet do', 'celsius', 'kelvin', 'fahrenheit', 'nhiet ke', 'thang x', 'bai 3'],
+      icon: '🌡', order: 503, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_thm04', code: 'THM04', shapeId: 'vl12_thm_04_calorimetry_labs', modelKey: 'thm04_calorimetry_labs',
+      title: 'Thực hành đo Nhiệt dung riêng (c), Nhiệt nóng chảy (λ) & Hóa hơi (L)',
+      shortLabel: '🧪 THM04: Đo c, λ, L bằng nhiệt lượng kế (Bài 4–6)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch1', chapterIds: ['vl12_ch1'], lessonIds: ['VL12-B04', 'VL12-B05', 'VL12-B06'],
+      groupId: 'grp_vl12_thm', groupLabel: 'Chương I: Vật lí nhiệt (Bài 1–7)',
+      keywords: ['thm04', 'nhiet dung rieng', 'nhiet nong chay rieng', 'nhiet hoa hoi rieng', 'nhiet luong ke', 'oat ke', 'thuc hanh', 'bai 4', 'bai 5', 'bai 6'],
+      icon: '🧪', order: 504, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_thm05', code: 'THM05', shapeId: 'vl12_thm_05_phase_curve_balance', modelKey: 'thm05_phase_curve_balance',
+      title: 'Đồ thị chuyển thể 5 giai đoạn & Bài toán Cân bằng nhiệt (Đá + Nước)',
+      shortLabel: '📈 THM05: Đồ thị 5 GĐ & Cân bằng nhiệt (Bài 7)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch1', chapterIds: ['vl12_ch1'], lessonIds: ['VL12-B05', 'VL12-B06', 'VL12-B07'],
+      groupId: 'grp_vl12_thm', groupLabel: 'Chương I: Vật lí nhiệt (Bài 1–7)',
+      keywords: ['thm05', 'do thi chuyen the', '5 giai doan', 'can bang nhiet', 'nuoc da', 'tan het', 'tan mot phan', 'q toa q thu', 'bai 7'],
+      icon: '📈', order: 505, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+
+    // =========================================================================
+    // VẬT LÍ 12 — CHƯƠNG II: KHÍ LÍ TƯỞNG (Bài 8–13 SGK KNTT) — GAS01–GAS05
+    // =========================================================================
+    {
+      id: 'vl12_gas01', code: 'GAS01', shapeId: 'vl12_gas_01_kinetic_theory', modelKey: 'gas01_kinetic_theory',
+      title: 'Mô hình động học phân tử khí & Áp suất khí (p = 2/3 μ E_đ)',
+      shortLabel: '💨 GAS01: Động học phân tử & Áp suất khí (Bài 8 & 12)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch2', chapterIds: ['vl12_ch2'], lessonIds: ['VL12-B08', 'VL12-B12'],
+      groupId: 'grp_vl12_gas', groupLabel: 'Chương II: Khí lí tưởng (Bài 8–13)',
+      keywords: ['gas01', 'dong hoc phan tu', 'ap suat khi', 'v_rms', 'toc do can quan phuong', 'dong nang tinh tien', 'boltzmann', 'bai 8', 'bai 12'],
+      icon: '💨', order: 601, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_gas02', code: 'GAS02', shapeId: 'vl12_gas_02_boyle_isotherm', modelKey: 'gas02_boyle_isotherm',
+      title: 'Định luật Boyle — Quá trình đẳng nhiệt (pV = const, p–V & p–1/V)',
+      shortLabel: '📉 GAS02: Định luật Boyle – Đẳng nhiệt (Bài 9)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch2', chapterIds: ['vl12_ch2'], lessonIds: ['VL12-B09'],
+      groupId: 'grp_vl12_gas', groupLabel: 'Chương II: Khí lí tưởng (Bài 8–13)',
+      keywords: ['gas02', 'boyle', 'dang nhiet', 'hypebol', 'xi lanh', 'ap ke', 'p v', 'p 1/v', 'bai 9'],
+      icon: '📉', order: 602, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_gas03', code: 'GAS03', shapeId: 'vl12_gas_03_charles_isobar', modelKey: 'gas03_charles_isobar',
+      title: 'Định luật Charles — Quá trình đẳng áp (V/T = const, −273 °C)',
+      shortLabel: '🌡 GAS03: Định luật Charles – Đẳng áp (Bài 10)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch2', chapterIds: ['vl12_ch2'], lessonIds: ['VL12-B10'],
+      groupId: 'grp_vl12_gas', groupLabel: 'Chương II: Khí lí tưởng (Bài 8–13)',
+      keywords: ['gas03', 'charles', 'dang ap', 'do khong tuyet doi', '-273', 'v t', 'bai 10'],
+      icon: '🌡', order: 603, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_gas04', code: 'GAS04', shapeId: 'vl12_gas_04_state_cycles_3axes', modelKey: 'gas04_state_cycles_3axes',
+      title: 'Chu trình trạng thái khí trên ĐỒNG THỜI 3 hệ tọa độ (p–V, V–T, p–T)',
+      shortLabel: '🔄 GAS04: Chu trình khí 3 hệ tọa độ (Bài 11 & 13)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch2', chapterIds: ['vl12_ch2'], lessonIds: ['VL12-B11', 'VL12-B13'],
+      groupId: 'grp_vl12_gas', groupLabel: 'Chương II: Khí lí tưởng (Bài 8–13)',
+      keywords: ['gas04', 'chu trinh khi', '3 he toa do', 'p v', 'v t', 'p t', 'clapeyron', 'phuong trinh trang thai', 'cong', 'hieu suat', 'bai 11', 'bai 13'],
+      icon: '🔄', order: 604, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_gas05', code: 'GAS05', shapeId: 'vl12_gas_05_mercury_tube_bubble', modelKey: 'gas05_mercury_tube_bubble',
+      title: 'Bài toán thực tiễn: Ống thủy ngân Hg, Bọt khí đáy hồ & Khinh khí cầu',
+      shortLabel: '🧪 GAS05: Ống Hg, Bọt khí & Khinh khí cầu (Bài 9–13)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch2', chapterIds: ['vl12_ch2'], lessonIds: ['VL12-B09', 'VL12-B11', 'VL12-B13'],
+      groupId: 'grp_vl12_gas', groupLabel: 'Chương II: Khí lí tưởng (Bài 8–13)',
+      keywords: ['gas05', 'ong thuy ngan', 'bot khi', 'khinh khi cau', 'doc nguoc', 'nghieng ong', 'khoi luong rieng', 'bai 13'],
+      icon: '🧪', order: 605, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+
+    // =========================================================================
+    // VẬT LÍ 12 — CHƯƠNG III: TỪ TRƯỜNG (Bài 14–20 SGK KNTT) — MAG01–MAG07
+    // =========================================================================
+    {
+      id: 'vl12_mag01', code: 'MAG01', shapeId: 'vl12_mag_01_field_lines_rhr', modelKey: 'mag01_field_lines_rhr',
+      title: 'Từ trường, Đường sức từ (4 nguồn) & Quy tắc nắm tay phải',
+      shortLabel: '🧭 MAG01: Đường sức từ & Nắm tay phải (Bài 14)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch3', chapterIds: ['vl12_ch3'], lessonIds: ['VL12-B14'],
+      groupId: 'grp_vl12_mag', groupLabel: 'Chương III: Từ trường & Cảm ứng điện từ (Bài 14–20)',
+      keywords: ['mag01', 'tu truong', 'duong suc tu', 'nam tay phai', 'nam cham', 'day thang', 'khung tron', 'ong day', 'solenoid', 'kim nam cham', 'bai 14'],
+      icon: '🧭', order: 701, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_mag02', code: 'MAG02', shapeId: 'vl12_mag_02_lorentz_balance_rails', modelKey: 'mag02_lorentz_balance_rails',
+      title: 'Lực từ F = BIl·sinα: Cân dòng điện (H.15.2), Thanh ray, Dây treo & Lorentz',
+      shortLabel: '⚖ MAG02: Cân dòng điện, Ray, Dây treo & Lorentz (Bài 15)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch3', chapterIds: ['vl12_ch3'], lessonIds: ['VL12-B15', 'VL12-B20'],
+      groupId: 'grp_vl12_mag', groupLabel: 'Chương III: Từ trường & Cảm ứng điện từ (Bài 14–20)',
+      keywords: ['mag02', 'luc tu', 'can dong dien', 'ban tay trai', 'thanh truot', 'ray nghieng', 'day treo', 'lorentz', 'do b', 'bai 15', 'bai 20'],
+      icon: '⚖', order: 702, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_mag03', code: 'MAG03', shapeId: 'vl12_mag_03_flux_cases', modelKey: 'mag03_flux_cases',
+      title: '8 Tình huống CÓ / KHÔNG Biến thiên Từ thông & Suất điện động cảm ứng',
+      shortLabel: '⚡ MAG03: 8 TH CÓ/KHÔNG Biến thiên Từ thông (Bài 16 ★)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch3', chapterIds: ['vl12_ch3'], lessonIds: ['VL12-B16'],
+      groupId: 'grp_vl12_mag', groupLabel: 'Chương III: Từ trường & Cảm ứng điện từ (Bài 14–20)',
+      keywords: ['mag03', 'tu thong', 'bien thien tu thong', 'quay khung', 'truc vuong goc', 'truc song song', 'tinh tien', 'nam cham lai gan ra xa', 'dien ke g', 'suat dien dong cam ung', 'bai 16'],
+      icon: '⚡', order: 703, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_mag04', code: 'MAG04', shapeId: 'vl12_mag_04_faraday_lenz_rod', modelKey: 'mag04_faraday_lenz_rod',
+      title: 'Định luật Lenz (4 bước), Thanh trượt MN (e_c = Bℓv) & Đồ thị B(t)→e_c(t)',
+      shortLabel: '🧲 MAG04: Lenz, Thanh trượt & Đồ thị B(t) (Bài 16)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch3', chapterIds: ['vl12_ch3'], lessonIds: ['VL12-B16'],
+      groupId: 'grp_vl12_mag', groupLabel: 'Chương III: Từ trường & Cảm ứng điện từ (Bài 14–20)',
+      keywords: ['mag04', 'lenz', 'faraday', 'chieu dong dien cam ung', 'thanh dan mn', 'do thi b t', 'xung vuong', 'bai 16'],
+      icon: '🧲', order: 704, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_mag05', code: 'MAG05', shapeId: 'vl12_mag_05_ac_generator', modelKey: 'mag05_ac_generator',
+      title: 'Máy phát điện xoay chiều, Đồ thị Φ(t)–e(t) vuông pha & Giá trị hiệu dụng',
+      shortLabel: '⚡ MAG05: Máy phát điện AC & Hiệu dụng (Bài 17)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch3', chapterIds: ['vl12_ch3'], lessonIds: ['VL12-B17'],
+      groupId: 'grp_vl12_mag', groupLabel: 'Chương III: Từ trường & Cảm ứng điện từ (Bài 14–20)',
+      keywords: ['mag05', 'may phat dien', 'xoay chieu', 'gia tri hieu dung', 'vuong pha', 'vanh khuyen', 'e0', 'i0', 'bai 17'],
+      icon: '⚡', order: 705, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_mag06', code: 'MAG06', shapeId: 'vl12_mag_06_transformer_grid_apps', modelKey: 'mag06_transformer_grid_apps',
+      title: 'Máy biến áp, Truyền tải điện năng 500 kV, Bếp từ & Đàn ghi-ta điện',
+      shortLabel: '🔌 MAG06: Máy biến áp, Lưới 500 kV & Bếp từ (Bài 18)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch3', chapterIds: ['vl12_ch3'], lessonIds: ['VL12-B18'],
+      groupId: 'grp_vl12_mag', groupLabel: 'Chương III: Từ trường & Cảm ứng điện từ (Bài 14–20)',
+      keywords: ['mag06', 'may bien ap', 'tang ap', 'ha ap', 'truyen tai dien', 'hao phi', '500 kv', 'bep tu', 'foucault', 'ghita dien', 'bai 18'],
+      icon: '🔌', order: 706, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_mag07', code: 'MAG07', shapeId: 'vl12_mag_07_em_field_maxwell', modelKey: 'mag07_em_field_maxwell',
+      title: 'Hai luận điểm Điện từ trường Maxwell & Sóng điện từ (E ⊥ B ⊥ v)',
+      shortLabel: '📡 MAG07: Điện từ trường & Sóng điện từ (Bài 19)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch3', chapterIds: ['vl12_ch3'], lessonIds: ['VL12-B19'],
+      groupId: 'grp_vl12_mag', groupLabel: 'Chương III: Từ trường & Cảm ứng điện từ (Bài 14–20)',
+      keywords: ['mag07', 'dien tu truong', 'maxwell', 'song dien tu', 'tam dien thuan', 'dien truong xoay', 'tu truong xoay', 'bai 19'],
+      icon: '📡', order: 707, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+
+    // =========================================================================
+    // VẬT LÍ 12 — CHƯƠNG IV: VẬT LÍ HẠT NHÂN (Bài 21–25 SGK KNTT) — NUC01–NUC04
+    // =========================================================================
+    {
+      id: 'vl12_nuc01', code: 'NUC01', shapeId: 'vl12_nuc_01_rutherford_nucleus', modelKey: 'nuc01_rutherford_nucleus',
+      title: 'Thí nghiệm tán xạ hạt α Rutherford & Xây dựng Cấu tạo hạt nhân ᴬ_Z X',
+      shortLabel: '⚛ NUC01: Tán xạ Rutherford & Cấu tạo ᴬ_Z X (Bài 21)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch4', chapterIds: ['vl12_ch4'], lessonIds: ['VL12-B21'],
+      groupId: 'grp_vl12_nuc', groupLabel: 'Chương IV: Vật lí hạt nhân (Bài 21–25)',
+      keywords: ['nuc01', 'rutherford', 'tan xa alpha', 'hat nhan', 'proton', 'neutron', 'dong vi', 'ban kinh hat nhan', 'bai 21'],
+      icon: '⚛', order: 801, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_nuc02', code: 'NUC02', shapeId: 'vl12_nuc_02_binding_energy_rxn', modelKey: 'nuc02_binding_energy_rxn',
+      title: 'Độ hụt khối Δm, Đường cong E_lkr(A) (đỉnh ⁵⁶Fe) & Phản ứng hạt nhân',
+      shortLabel: '⚖ NUC02: Độ hụt khối, E_lkr(A) & Phản ứng (Bài 22)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch4', chapterIds: ['vl12_ch4'], lessonIds: ['VL12-B22', 'VL12-B25'],
+      groupId: 'grp_vl12_nuc', groupLabel: 'Chương IV: Vật lí hạt nhân (Bài 21–25)',
+      keywords: ['nuc02', 'do hut khoi', 'nang luong lien ket', 'e lkr', 'fe 56', 'phan ung hat nhan', 'toa nang luong', 'thu nang luong', '931.5', 'bai 22'],
+      icon: '⚖', order: 802, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_nuc03', code: 'NUC03', shapeId: 'vl12_nuc_03_radioactivity_rays', modelKey: 'nuc03_radioactivity_rays',
+      title: 'Phóng xạ: Độ lệch & Đâm xuyên tia α, β, γ + Định luật N(t) & C-14',
+      shortLabel: '☢ NUC03: Tia α, β, γ & Định luật phóng xạ (Bài 23)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch4', chapterIds: ['vl12_ch4'], lessonIds: ['VL12-B23', 'VL12-B25'],
+      groupId: 'grp_vl12_nuc', groupLabel: 'Chương IV: Vật lí hạt nhân (Bài 21–25)',
+      keywords: ['nuc03', 'phong xa', 'tia alpha', 'tia beta', 'tia gamma', 'dam xuyen', 'chu ki ban ra', 'cacbon 14', 'dinh tuoi', 'y hoc hat nhan', 'bai 23'],
+      icon: '☢', order: 803, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl12_nuc04', code: 'NUC04', shapeId: 'vl12_nuc_04_fission_fusion_reactor', modelKey: 'nuc04_fission_fusion_reactor',
+      title: 'Phân hạch dây chuyền (k), Thanh điều khiển lò, Nhiệt hạch & Điện hạt nhân',
+      shortLabel: '🏭 NUC04: Dây chuyền k & Nhà máy điện HN (Bài 24)',
+      subject: 'ly12', grades: [12], chapterId: 'vl12_ch4', chapterIds: ['vl12_ch4'], lessonIds: ['VL12-B24', 'VL12-B25'],
+      groupId: 'grp_vl12_nuc', groupLabel: 'Chương IV: Vật lí hạt nhân (Bài 21–25)',
+      keywords: ['nuc04', 'phan hach', 'nhiet hach', 'day chuyen', 'he so nhan neutron', 'thanh dieu khien', 'lo phan ung', 'dien hat nhan', 'u235', 'bai 24'],
+      icon: '🏭', order: 804, mainList: true, schemaVersion: 1, isSgkCore: true
     }
   ];
 
