@@ -172,7 +172,8 @@
     mp_ngang: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 310, keywords: ['xe mat phang ngang'] },
     dyn_projectile: { chapterIds: ['vl10_ch2'], lessonIds: ['VL10-B12', 'VL10-B10'], groupLabel: '5. Rơi tự do & Chuyển động ném', order: 213, keywords: ['kin13', 'chuyen dong nem', 'nem ngang', 'nem xien', 'nem len', 'nem xuong', 'roi tu do'] },
 
-    // Vật lí 11 (14 existing quick-draw shapes grouped cleanly underneath dynamic OSC01–07 & WAV01–07)
+    // Vật lí 11 (15 existing quick-draw shapes grouped cleanly underneath dynamic OSC01–07 & WAV01–07)
+    dtlg: { chapterIds: ['vl11_ch1'], lessonIds: ['VL11-B02', 'VL11-B03'], groupLabel: '4. Khung vẽ nhanh trên bảng (ĐTLG · Trục t · Con lắc)', order: 350, keywords: ['duong tron luong giac', 'dtlg', 'vong tron luong giac', 'dao dong dieu hoa'] },
     dtlg_ddh: { chapterIds: ['vl11_ch1'], lessonIds: ['VL11-B02', 'VL11-B03'], groupLabel: '4. Khung vẽ nhanh trên bảng (ĐTLG · Trục t · Con lắc)', order: 351, keywords: ['duong tron luong giac', 'dao dong dieu hoa'] },
     truc_tg_ddh: { chapterIds: ['vl11_ch1'], lessonIds: ['VL11-B02', 'VL11-B03'], groupLabel: '4. Khung vẽ nhanh trên bảng (ĐTLG · Trục t · Con lắc)', order: 352, keywords: ['truc thoi gian', 'dao dong'] },
     cung_quet_11: { chapterIds: ['vl11_ch1'], lessonIds: ['VL11-B02', 'VL11-B03'], groupLabel: '4. Khung vẽ nhanh trên bảng (ĐTLG · Trục t · Con lắc)', order: 353, keywords: ['cung quet', 'pha dao dong'] },
@@ -201,7 +202,7 @@
     goc_nhon: { chapterIds: ['toan_hhp'] }, chan_vg: { chapterIds: ['toan_hhp'] },
     giao_diem: { chapterIds: ['toan_hhp'] }, noi_tiep: { chapterIds: ['toan_hhp'] },
     ngoai_tiep: { chapterIds: ['toan_hhp'] }, tiep_tuyen: { chapterIds: ['toan_lg', 'toan_hhp'] },
-    dtlg: { chapterIds: ['toan_lg'] }, nua_dt: { chapterIds: ['toan_lg'] },
+    nua_dt: { chapterIds: ['toan_lg'] },
     cung_quet: { chapterIds: ['toan_lg'] }, hinh_chop: { chapterIds: ['toan_hhkg'] }
   };
 

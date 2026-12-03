@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261203.165010').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261203.165641').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -10111,7 +10111,6 @@
         { id: 'noi_tiep', label: '⭕ ĐT nội tiếp Δ', action: () => startGeomConstruction('tron_noi_tiep') },
         { id: 'ngoai_tiep', label: '⭕ ĐT ngoại tiếp Δ', action: () => startGeomConstruction('tron_ngoai_tiep') },
         { id: 'tiep_tuyen', label: '📐 Tiếp tuyến ĐT', action: () => startGeomConstruction('tiep_tuyen') },
-        { id: 'dtlg', label: '⭕ Đường tròn LG', action: () => insertPresetShape('duong_tron_luong_giac', 'Đường tròn lượng giác') },
         { id: 'nua_dt', label: '🌓 Nửa đường tròn (O, AB)', action: () => insertPresetShape('nua_duong_tron', 'Nửa đường tròn tâm O, đường kính AB') },
         { id: 'cung_quet', label: '↪ Cung quét ngoài ĐT', action: () => startGeomConstruction('cung_quet_tron') },
         { id: 'hinh_chop', label: '🔺 Hình chóp S.ABCD', action: () => insertPresetShape('hinh_chop', 'Hình chóp S.ABCD') }
@@ -10139,6 +10138,7 @@
           : [])
       ],
       ly11: [
+        { id: 'dtlg', label: '⭕ Đường tròn LG', action: () => insertPresetShape('duong_tron_luong_giac', 'Đường tròn lượng giác') },
         { id: 'dtlg_ddh', label: '⭕ ĐTLG Dao động ĐH', action: () => insertPresetShape('duong_tron_luong_giac_ddh', 'ĐTLG Dao động điều hòa') },
         { id: 'truc_tg_ddh', label: '📏 Trục thời gian (-A..+A)', action: () => insertPresetShape('truc_thoi_gian_ddh', 'Trục thời gian Dao động điều hòa') },
         { id: 'cung_quet_11', label: '↪ Cung quét (ĐTLG)', action: () => startGeomConstruction('cung_quet_tron') },
@@ -14202,7 +14202,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261203.165010';
+        rubikFrameEl.src = './rubik/index.html?v=20261203.165641';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
