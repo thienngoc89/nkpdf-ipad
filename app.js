@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261203.144043').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261203.154102').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -214,6 +214,9 @@
       if (o && (o.isKinematicsLab || o.type === 'kinematics_lab') && typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.serialize) {
         return NKKinematicsLab.serialize(o);
       }
+      if (o && (o.isOscWaveLab || o.type === 'osc_wave_lab') && typeof NKOscWaveLab !== 'undefined' && NKOscWaveLab.serialize) {
+        return NKOscWaveLab.serialize(o);
+      }
       return JSON.parse(JSON.stringify(o));
     });
   }
@@ -225,6 +228,9 @@
       }
       if (o && (o.isKinematicsLab || o.type === 'kinematics_lab') && typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.restore) {
         return NKKinematicsLab.restore(o);
+      }
+      if (o && (o.isOscWaveLab || o.type === 'osc_wave_lab') && typeof NKOscWaveLab !== 'undefined' && NKOscWaveLab.restore) {
+        return NKOscWaveLab.restore(o);
       }
       return JSON.parse(JSON.stringify(o));
     });
@@ -308,6 +314,11 @@
       }
       if (raw && (raw.isKinematicsLab || raw.type === 'kinematics_lab') && typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.cloneForDuplicate) {
         const cloned = NKKinematicsLab.cloneForDuplicate(raw, 0, 0);
+        if (raw.id && cloned && cloned.id) idMap.set(raw.id, cloned.id);
+        return cloned;
+      }
+      if (raw && (raw.isOscWaveLab || raw.type === 'osc_wave_lab') && typeof NKOscWaveLab !== 'undefined' && NKOscWaveLab.cloneForDuplicate) {
+        const cloned = NKOscWaveLab.cloneForDuplicate(raw, 0, 0);
         if (raw.id && cloned && cloned.id) idMap.set(raw.id, cloned.id);
         return cloned;
       }
@@ -538,6 +549,12 @@
             : false;
           if (stillGoing && obj.isRunning) anyRunning = true;
           else if (physCtrlTarget && physCtrlTarget.obj === obj) setTimeout(renderPhysCtrlPanel, 0);
+        } else if (obj.isOscWaveLab && obj.isRunning) {
+          const stillGoing = (typeof NKOscWaveLab !== 'undefined' && NKOscWaveLab.step)
+            ? NKOscWaveLab.step(obj, dt)
+            : false;
+          if (stillGoing && obj.isRunning) anyRunning = true;
+          else if (physCtrlTarget && physCtrlTarget.obj === obj) setTimeout(renderPhysCtrlPanel, 0);
         } else if (obj.isNewtonLab && obj.isRunning) {
           const stillGoing = (typeof NKInkEngine !== 'undefined' && NKInkEngine.stepNewtonLab)
             ? NKInkEngine.stepNewtonLab(obj, dt * speed)
@@ -610,8 +627,10 @@
       return;
     }
     el.style.display = 'block';
-    el.style.width = (obj.isDynamicsLab || obj.isMeasurementLab || obj.isKinematicsLab) ? '296px' : '258px';
-    const title = obj.isKinematicsLab && typeof NKKinematicsLab !== 'undefined'
+    el.style.width = (obj.isDynamicsLab || obj.isMeasurementLab || obj.isKinematicsLab || obj.isOscWaveLab) ? '296px' : '258px';
+    const title = obj.isOscWaveLab && typeof NKOscWaveLab !== 'undefined'
+      ? NKOscWaveLab.getTitle(obj)
+      : obj.isKinematicsLab && typeof NKKinematicsLab !== 'undefined'
       ? NKKinematicsLab.getTitle(obj)
       : obj.isMeasurementLab && typeof NKMeasurementLab !== 'undefined'
       ? NKMeasurementLab.getTitle(obj)
@@ -697,7 +716,15 @@
       return wrap;
     };
 
-    if (obj.isKinematicsLab && typeof NKKinematicsLab !== 'undefined') {
+    if (obj.isOscWaveLab && typeof NKOscWaveLab !== 'undefined') {
+      NKOscWaveLab.renderPanel(body, obj, {
+        commitUndo: () => pushUndo(sid),
+        ensureLoop: () => ensureOscillationLoop(sid),
+        redraw: () => redrawSurface(sid),
+        rerenderPanel: () => renderPhysCtrlPanel(),
+        insertShape: (shapeId, label) => insertPresetShape(shapeId, label)
+      });
+    } else if (obj.isKinematicsLab && typeof NKKinematicsLab !== 'undefined') {
       NKKinematicsLab.renderPanel(body, obj, {
         commitUndo: () => pushUndo(sid),
         ensureLoop: () => ensureOscillationLoop(sid),
@@ -2010,7 +2037,7 @@
         const isSingleSelHit = (state.tool === 'chon' || state.tool === 'chinh_sua') && state.selectedIndices.length === 1;
         const singleHitObj = isSingleSelHit ? list[state.selectedIndices[0]] : null;
         const isSingleHitCurve = Boolean(singleHitObj && singleHitObj.bezierCtrlPts && singleHitObj.bezierCtrlPts.length === 4);
-        const isSingleHitMeas = Boolean(singleHitObj && (singleHitObj.isMeasurementLab || singleHitObj.type === 'measurement_lab' || singleHitObj.isKinematicsLab || singleHitObj.type === 'kinematics_lab'));
+        const isSingleHitMeas = Boolean(singleHitObj && (singleHitObj.isMeasurementLab || singleHitObj.type === 'measurement_lab' || singleHitObj.isKinematicsLab || singleHitObj.type === 'kinematics_lab' || singleHitObj.isOscWaveLab || singleHitObj.type === 'osc_wave_lab'));
         const canHitCtrlVerts = state.showPointDots || state.tool === 'chinh_hinh_dong' || isSingleHitCurve || isSingleHitMeas;
         {
           const baseRad = state.tool === 'chon' ? 16 : 22;
@@ -2494,7 +2521,7 @@
       if (act.mode === 'drag_vertex') {
         const obj = list[act.objIdx];
         if (!obj) return;
-        if (state.snapPoint && !obj.isMeasurementLab && !obj.isKinematicsLab) {
+        if (state.snapPoint && !obj.isMeasurementLab && !obj.isKinematicsLab && !obj.isOscWaveLab) {
           const sp = NKInkEngine.findNearestSnapPoint(list.filter((_, k) => k !== act.objIdx), pos.x, pos.y);
           if (sp) { pos = { x: sp.x, y: sp.y }; surf.snapBadge = sp; }
           else {
@@ -3378,7 +3405,7 @@
             surf.activeVertexHighlight = null;
             redrawActiveLayer(sid);
           }
-          if (obj && (obj.isMeasurementLab || obj.isKinematicsLab) && physCtrlTarget && physCtrlTarget.obj === obj) {
+          if (obj && (obj.isMeasurementLab || obj.isKinematicsLab || obj.isOscWaveLab) && physCtrlTarget && physCtrlTarget.obj === obj) {
             renderPhysCtrlPanel();
           }
         }
@@ -4749,8 +4776,10 @@
     if (typeof NKMeasurementRegistry !== 'undefined') {
       const measEnabled = typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled();
       const kinEnabled = typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.isEnabled();
+      const owEnabled = typeof NKOscWaveLab !== 'undefined' && NKOscWaveLab.isEnabled();
       const isEntryEnabled = (e) => {
         if (e.shapeId && e.shapeId.startsWith('vl10_kin_')) return kinEnabled;
+        if (e.shapeId && (e.shapeId.startsWith('vl11_osc_') || e.shapeId.startsWith('vl11_wav_'))) return owEnabled;
         return measEnabled;
       };
       if (showAllMeasInPool) {
@@ -4836,7 +4865,7 @@
       return;
     }
 
-    const showGroupHeaders = geomHubChapter === 'vl10_ch1' || geomHubChapter === 'vl10_ch2';
+    const showGroupHeaders = geomHubChapter === 'vl10_ch1' || geomHubChapter === 'vl10_ch2' || geomHubChapter === 'vl11_ch1' || geomHubChapter === 'vl11_ch2';
     if (showGroupHeaders && typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getMetaForTool) {
       filtered.sort((a, b) => {
         const ma = NKMeasurementRegistry.getMetaForTool(a.id) || {};
@@ -7949,7 +7978,7 @@
       b.addEventListener('click', () => createShapeCenterPoint(sid, singleSelObj));
       selQuickBar.insertBefore(b, selBtnDashed || selQuickBar.firstChild);
     }
-    if (singleSelObj && !singleSelObj.hidden && (singleSelObj.isSpringOscillator || singleSelObj.isPendulum || singleSelObj.isSinCosGraph || singleSelObj.isNewtonLab || singleSelObj.isProjectileLab || singleSelObj.isDynamicsLab || singleSelObj.isMeasurementLab || singleSelObj.isKinematicsLab)) {
+    if (singleSelObj && !singleSelObj.hidden && (singleSelObj.isSpringOscillator || singleSelObj.isPendulum || singleSelObj.isSinCosGraph || singleSelObj.isNewtonLab || singleSelObj.isProjectileLab || singleSelObj.isDynamicsLab || singleSelObj.isMeasurementLab || singleSelObj.isKinematicsLab || singleSelObj.isOscWaveLab)) {
       const bCtrl = document.createElement('button');
       bCtrl.type = 'button';
       bCtrl.className = 'sel-qbtn sel-force-action';
@@ -9916,15 +9945,16 @@
     const isDynCreated = Boolean(objs[0] && objs[0].isDynamicsLab);
     const isMeasCreated = Boolean(objs[0] && objs[0].isMeasurementLab);
     const isKinCreated = Boolean(objs[0] && objs[0].isKinematicsLab);
-    state.selectedIndices = (shapeId === 'duong_tron_luong_giac_ddh' || shapeId === 'vat_mat_phang_nghieng' || shapeId === 'vat_mat_phang_ngang' || shapeId === 'nua_duong_tron' || shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated || isKinCreated) ? [] : objs.map((_, k) => startIdx + k);
+    const isOwCreated = Boolean(objs[0] && objs[0].isOscWaveLab);
+    state.selectedIndices = (shapeId === 'duong_tron_luong_giac_ddh' || shapeId === 'vat_mat_phang_nghieng' || shapeId === 'vat_mat_phang_ngang' || shapeId === 'nua_duong_tron' || shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated || isKinCreated || isOwCreated) ? [] : objs.map((_, k) => startIdx + k);
     setTool('chinh_hinh_dong');
     redrawSurface(sid);
     geomSubmenu.classList.add('hidden');
-    if ((shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated || isKinCreated) && objs[0] && typeof openPhysCtrlPanel === 'function') {
+    if ((shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated || isKinCreated || isOwCreated) && objs[0] && typeof openPhysCtrlPanel === 'function') {
       openPhysCtrlPanel(sid, objs[0]);
       notify(shapeId === 'vl10_newton_lab'
         ? '⚡ Đã mở Khung dựng 3 Định luật Newton & Động lực học!'
-        : (isKinCreated ? `🚗 Đã mở khung Động học: ${label}` : (isMeasCreated ? `📏 Đã chèn dụng cụ đo: ${label}` : `🎯 Đã mở mô phỏng ${label}!`)));
+        : (isOwCreated ? `🌊 Đã mở khung Dao động & Sóng: ${label}` : (isKinCreated ? `🚗 Đã mở khung Động học: ${label}` : (isMeasCreated ? `📏 Đã chèn dụng cụ đo: ${label}` : `🎯 Đã mở mô phỏng ${label}!`))));
       return;
     }
     notify(`📐 Đã dựng ${label} (Kéo các đỉnh để biến dạng giữ nguyên tính chất hình học!).`);
@@ -10042,7 +10072,16 @@
         { id: 'song_sin', label: '〰️ Sóng hình Sin/Cos', action: () => insertPresetShape('song_sin', 'Đồ thị sóng hình Sin') },
         { id: 'cllx', label: '🌀 Con lắc lò xo ngang', action: () => insertPresetShape('con_lac_lo_xo', 'Con lắc lò xo nằm ngang') },
         { id: 'cllx_dung', label: '🌀 Con lắc lò xo đứng', action: () => insertPresetShape('con_lac_lo_xo_dung', 'Con lắc lò xo thẳng đứng') },
-        { id: 'cld', label: '⏱️ Con lắc đơn', action: () => insertPresetShape('con_lac_don', 'Con lắc đơn') }
+        { id: 'cld', label: '⏱️ Con lắc đơn', action: () => insertPresetShape('con_lac_don', 'Con lắc đơn') },
+        ...((typeof NKOscWaveLab !== 'undefined' && NKOscWaveLab.isEnabled() && typeof NKMeasurementRegistry !== 'undefined')
+          ? NKMeasurementRegistry.entries
+              .filter((e) => e.subject === 'ly11' && e.mainList !== false)
+              .map((e) => ({
+                id: e.id,
+                label: e.shortLabel || e.title,
+                action: () => insertPresetShape(e.shapeId, e.title)
+              }))
+          : [])
       ],
       ly12: [
         { id: 'vl12_chuyen_the', label: '🌡️ Đồ thị chuyển thể', action: () => insertPresetShape('vl12_chuyen_the', 'Đồ thị chuyển thể t-τ') },
@@ -14076,7 +14115,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261203.144043';
+        rubikFrameEl.src = './rubik/index.html?v=20261203.154102';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

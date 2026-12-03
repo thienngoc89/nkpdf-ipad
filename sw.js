@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nkpdf-ipad-v20261203.144043';
-const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261203.144043';
+const CACHE_NAME = 'nkpdf-ipad-v20261203.154102';
+const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261203.154102';
 const ASSETS = [
   './',
   './index.html',
@@ -76,6 +76,27 @@ const ASSETS = [
   './kinematics/models/kin11_free_fall.js',
   './kinematics/models/kin12_gravity_lab.js',
   './kinematics/index.js',
+  './oscillation_waves/core.js',
+  './oscillation_waves/harmonic_solver.js',
+  './oscillation_waves/wave_solver.js',
+  './oscillation_waves/serialization.js',
+  './oscillation_waves/renderer.js',
+  './oscillation_waves/panel.js',
+  './oscillation_waves/models/osc01_circle_shm.js',
+  './oscillation_waves/models/osc02_xva_graphs.js',
+  './oscillation_waves/models/osc03_spring_pendulum.js',
+  './oscillation_waves/models/osc04_simple_pendulum.js',
+  './oscillation_waves/models/osc05_energy_shm.js',
+  './oscillation_waves/models/osc06_damped_resonance.js',
+  './oscillation_waves/models/osc07_superposition.js',
+  './oscillation_waves/models/wav01_wave_motion.js',
+  './oscillation_waves/models/wav02_sound_oscilloscope.js',
+  './oscillation_waves/models/wav03_em_wave.js',
+  './oscillation_waves/models/wav04_water_interference.js',
+  './oscillation_waves/models/wav05_young_light.js',
+  './oscillation_waves/models/wav06_standing_wave.js',
+  './oscillation_waves/models/wav07_resonance_tube.js',
+  './oscillation_waves/index.js',
   './ink_engine.js',
   './app.js',
   './cloud_drive.js',
