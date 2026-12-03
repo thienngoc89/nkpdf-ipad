@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261203.164635').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261203.165010').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -4872,6 +4872,40 @@
           });
         }
         pool = orderedPool.map((it, idx) => ({ ...it, tabNum: idx + 1, tabCode: `10.${idx + 1}` }));
+      } else if (geomHubCat === 'ly11') {
+        // Tab Vật lí 11 (Tất cả chương): gom gọn thành đúng 2 thẻ Chương I (Dao động) & Chương II (Sóng)
+        const countByChap = (chapId) => pool.filter((it) => {
+          const meta = NKMeasurementRegistry.getMetaForTool ? NKMeasurementRegistry.getMetaForTool(it.id) : null;
+          return meta && (meta.chapterId === chapId || (Array.isArray(meta.chapterIds) && meta.chapterIds.includes(chapId)));
+        }).length;
+        const ch1Count = countByChap('vl11_ch1');
+        const ch2Count = countByChap('vl11_ch2');
+        const orderedPool = [];
+        if (ch1Count > 0) {
+          orderedPool.push({
+            id: 'vl11_open_ch1_all',
+            label: `⭕ Chương I: Dao động (${ch1Count} khung)`,
+            action: () => {
+              geomHubChapter = 'vl11_ch1';
+              geomHubLesson = 'all';
+              renderGeomHub();
+            },
+            tabKey: 'ly11'
+          });
+        }
+        if (ch2Count > 0) {
+          orderedPool.push({
+            id: 'vl11_open_ch2_all',
+            label: `🌊 Chương II: Sóng (${ch2Count} khung)`,
+            action: () => {
+              geomHubChapter = 'vl11_ch2';
+              geomHubLesson = 'all';
+              renderGeomHub();
+            },
+            tabKey: 'ly11'
+          });
+        }
+        pool = orderedPool.map((it, idx) => ({ ...it, tabNum: idx + 1, tabCode: `11.${idx + 1}` }));
       }
       if (isFavTab) {
         const favIds = NKMeasurementRegistry.getFavorites();
@@ -4939,7 +4973,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'gsub-btn has-idx';
-      const isChapterShortcut = it.id === 'meas_open_ch1_all' || it.id === 'kin_open_ch2_all' || it.id === 'dyn_open_ch3_all';
+      const isChapterShortcut = it.id === 'meas_open_ch1_all' || it.id === 'kin_open_ch2_all' || it.id === 'dyn_open_ch3_all' || it.id === 'vl11_open_ch1_all' || it.id === 'vl11_open_ch2_all';
       const badgeText = (isFavTab || isRecentTab) ? it.tabCode : String(geomHubChapter !== 'all' ? (visIdx + 1) : it.tabNum);
       setNumberedToolBtnContent(b, badgeText, it.label);
       if (typeof NKMeasurementRegistry !== 'undefined' && it.id && !isChapterShortcut) {
@@ -14168,7 +14202,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261203.164635';
+        rubikFrameEl.src = './rubik/index.html?v=20261203.165010';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
