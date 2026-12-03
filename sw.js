@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nkpdf-ipad-v20261203.085921';
-const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261203.085921';
+const CACHE_NAME = 'nkpdf-ipad-v20261203.101612';
+const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261203.101612';
 const ASSETS = [
   './',
   './index.html',
@@ -17,6 +17,21 @@ const ASSETS = [
   './dynamics/models/ptl_force_analysis.js',
   './dynamics/models/projectile_motion.js',
   './dynamics/index.js',
+  './measurement/core.js',
+  './measurement/transform.js',
+  './measurement/theme.js',
+  './measurement/serialization.js',
+  './measurement/registry.js',
+  './measurement/panel.js',
+  './measurement/components/linear_scale.js',
+  './measurement/components/arc_dial.js',
+  './measurement/components/needle.js',
+  './measurement/components/guide_lines.js',
+  './measurement/components/spring_coil.js',
+  './measurement/models/c01_ruler.js',
+  './measurement/models/c03_analog_meter.js',
+  './measurement/models/c07_dynamometer.js',
+  './measurement/index.js',
   './ink_engine.js',
   './app.js',
   './cloud_drive.js',

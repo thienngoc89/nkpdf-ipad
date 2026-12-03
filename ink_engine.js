@@ -2186,6 +2186,12 @@ window.NKInkEngine = (function () {
   }
 
   function getObjectBBox(obj) {
+    if (obj.isMeasurementLab || obj.type === 'measurement_lab') {
+      if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.getBBox) {
+        return NKMeasurementLab.getBBox(obj);
+      }
+      return { x0: obj.x || 0, y0: obj.y || 0, x1: (obj.x || 0) + (obj.w || 320), y1: (obj.y || 0) + (obj.h || 200) };
+    }
     if (obj.type === 'shape3d') {
       return computeShape3DGeometry(obj).bbox;
     }
@@ -3094,6 +3100,13 @@ window.NKInkEngine = (function () {
   }
 
   function hitDistanceToObject(obj, px, py) {
+    if (obj.isMeasurementLab || obj.type === 'measurement_lab') {
+      if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.hitTest) {
+        return NKMeasurementLab.hitTest(obj, px, py);
+      }
+      const x0 = obj.x || 0, y0 = obj.y || 0, x1 = x0 + (obj.w || 320), y1 = y0 + (obj.h || 200);
+      return (px >= x0 && px <= x1 && py >= y0 && py <= y1) ? 0 : Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(y0 - py, 0, py - y1));
+    }
     if (obj.type === 'diem') return Math.hypot(px - obj.x, py - obj.y);
     if (obj.type === 'but' || obj.type === 'to_sang' || obj.type === 'gach_chan' || obj.type === 'gach_ngang') {
       const pts = obj.points || [];
@@ -3253,6 +3266,15 @@ window.NKInkEngine = (function () {
       p.x = cx + rx * cosA - ry * sinA;
       p.y = cy + rx * sinA + ry * cosA;
     };
+    if (obj.isMeasurementLab || obj.type === 'measurement_lab') {
+      if (obj.allowRotate === false) return;
+      const c = { x: (obj.x || 0) + (obj.w || 0) * 0.5, y: (obj.y || 0) + (obj.h || 0) * 0.5 };
+      rotPt(c);
+      obj.x = c.x - (obj.w || 0) * 0.5;
+      obj.y = c.y - (obj.h || 0) * 0.5;
+      obj.angle = (obj.angle || 0) + rad;
+      return;
+    }
     if (obj.points) obj.points.forEach(rotPt);
     if (obj.curveControls) obj.curveControls.forEach(rotPt);
     if (obj.bezierCtrlPts) obj.bezierCtrlPts.forEach(rotPt);
@@ -3285,6 +3307,21 @@ window.NKInkEngine = (function () {
     const mapX = (x) => ax + (x - ax) * sx;
     const mapY = (y) => ay + (y - ay) * sy;
 
+    if (obj.isMeasurementLab || obj.type === 'measurement_lab') {
+      const minW = obj.minW || 160;
+      const minH = obj.minH || 100;
+      const cx0 = (obj.x || 0) + (obj.w || 320) * 0.5;
+      const cy0 = (obj.y || 0) + (obj.h || 200) * 0.5;
+      const ncx = mapX(cx0);
+      const ncy = mapY(cy0);
+      const nw = Math.max(minW, (obj.w || 320) * Math.abs(sx));
+      const nh = Math.max(minH, (obj.h || 200) * Math.abs(sy));
+      obj.x = ncx - nw * 0.5;
+      obj.y = ncy - nh * 0.5;
+      obj.w = nw;
+      obj.h = nh;
+      return;
+    }
     if (obj.type === 'shape3d') {
       obj.cx = mapX(obj.cx || 0);
       obj.cy = mapY(obj.cy || 0);
@@ -3431,6 +3468,12 @@ window.NKInkEngine = (function () {
    * - Dấu căn bậc 2: 4 đỉnh (V0 móc trái, V1 đáy nhọn, V2 đỉnh góc, V3 đầu mút thanh ngang)
    */
   function getObjectVertices(obj) {
+    if (obj.isMeasurementLab || obj.type === 'measurement_lab') {
+      if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.getHandles) {
+        return NKMeasurementLab.getHandles(obj);
+      }
+      return [];
+    }
     if (obj.type === 'diem') return [{ x: obj.x, y: obj.y, role: 'pt' }];
     if (obj.type === 'duong' || obj.type === 'mui_ten') {
       return [
@@ -3532,6 +3575,12 @@ window.NKInkEngine = (function () {
   }
 
   function updateObjectVertex(obj, role, newX, newY) {
+    if (obj.isMeasurementLab || obj.type === 'measurement_lab') {
+      if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.dragHandle) {
+        NKMeasurementLab.dragHandle(obj, role, newX, newY);
+      }
+      return;
+    }
     if (obj.waveRole === 'hyperbola' && obj.waveParams) {
       const wp = obj.waveParams;
       if (role === 'wave_top' || role === 'wave_bot') {
@@ -4405,6 +4454,12 @@ window.NKInkEngine = (function () {
 
   function drawObject(ctx, obj, showPointDots = true, showLabels = true) {
     if (obj.hidden) return;
+    if (obj.isMeasurementLab || obj.type === 'measurement_lab') {
+      if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.draw) {
+        NKMeasurementLab.draw(ctx, obj);
+      }
+      return;
+    }
     if (obj.type === 'shape3d') {
       const geom = computeShape3DGeometry(obj);
       const col = obj.color || '#ffd60a';
@@ -6413,6 +6468,9 @@ window.NKInkEngine = (function () {
     } else if (typeof NKDynamicsLab !== 'undefined' && NKDynamicsLab.getModel(shapeId)) {
       const dObj = NKDynamicsLab.createObject(shapeId, cx, cy, { color: c, width: w });
       if (dObj) out.push(dObj);
+    } else if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled() && NKMeasurementLab.getModel(shapeId)) {
+      const mObj = NKMeasurementLab.createObject(shapeId, cx, cy, { color: c, width: w });
+      if (mObj) out.push(mObj);
     } else if (shapeId === 'vl10_newton_lab') {
       out.push({
         type: 'hcn',

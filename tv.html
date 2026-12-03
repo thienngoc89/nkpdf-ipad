@@ -6,6 +6,30 @@
   <title>NKPDF 2.9 — Màn hình Trình chiếu TV 16:9 (Không công cụ)</title>
   <script src="./vendor/mqtt.min.js"></script>
   <script src="./vendor/pdf.min.js"></script>
+  <!-- Pure render-only Physics dependencies for Smart TV projection (no Property Panel DOM loaded) -->
+  <script src="./dynamics/core.js"></script>
+  <script src="./dynamics/renderer.js"></script>
+  <script src="./dynamics/models/s01_horizontal.js"></script>
+  <script src="./dynamics/models/s02_incline.js"></script>
+  <script src="./dynamics/models/s03_multi_surface.js"></script>
+  <script src="./dynamics/models/s04_piecewise_force.js"></script>
+  <script src="./dynamics/models/s05_connected_flat.js"></script>
+  <script src="./dynamics/models/ptl_force_analysis.js"></script>
+  <script src="./dynamics/models/projectile_motion.js"></script>
+  <script src="./dynamics/index.js"></script>
+  <script src="./measurement/core.js"></script>
+  <script src="./measurement/transform.js"></script>
+  <script src="./measurement/theme.js"></script>
+  <script src="./measurement/serialization.js"></script>
+  <script src="./measurement/components/linear_scale.js"></script>
+  <script src="./measurement/components/arc_dial.js"></script>
+  <script src="./measurement/components/needle.js"></script>
+  <script src="./measurement/components/guide_lines.js"></script>
+  <script src="./measurement/components/spring_coil.js"></script>
+  <script src="./measurement/models/c01_ruler.js"></script>
+  <script src="./measurement/models/c03_analog_meter.js"></script>
+  <script src="./measurement/models/c07_dynamometer.js"></script>
+  <script src="./measurement/index.js"></script>
   <script src="./ink_engine.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -475,8 +499,14 @@
           committedInkCtx.clip();
         }
         committedInkCtx.setTransform(scaleCssToTv, 0, 0, scaleCssToTv, offsetX, offsetY);
-        for (var i = 0; i < list.length; i++) {
-          NKInkEngine.drawObject(committedInkCtx, list[i], false, false);
+        var prevExportBg = window._nkExportSurfaceBg;
+        window._nkExportSurfaceBg = '#FFFFFF';
+        try {
+          for (var i = 0; i < list.length; i++) {
+            NKInkEngine.drawObject(committedInkCtx, list[i], false, false);
+          }
+        } finally {
+          window._nkExportSurfaceBg = prevExportBg;
         }
         committedInkCtx.restore();
       }

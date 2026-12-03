@@ -24,6 +24,32 @@
   }
   hydrateAllIcons();
 
+  function showSwUpdateBanner() {
+    if (document.getElementById('nk-sw-update-toast')) return;
+    const bar = document.createElement('div');
+    bar.id = 'nk-sw-update-toast';
+    bar.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:999999;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:rgba(15,23,42,0.95);color:#F8FAFC;border:1px solid rgba(56,189,248,0.65);box-shadow:0 10px 28px rgba(0,0,0,0.42);font-size:12.5px;font-weight:600;';
+    const txt = document.createElement('span');
+    txt.textContent = '✨ Có phiên bản NKPdf mới – Cập nhật';
+    const btnNow = document.createElement('button');
+    btnNow.type = 'button';
+    btnNow.textContent = 'Cập nhật';
+    btnNow.style.cssText = 'padding:4px 10px;border-radius:7px;border:none;background:#0284C7;color:#FFF;font-weight:700;font-size:12px;cursor:pointer;';
+    btnNow.addEventListener('click', () => {
+      window.location.reload();
+    });
+    const btnLater = document.createElement('button');
+    btnLater.type = 'button';
+    btnLater.textContent = '✕';
+    btnLater.title = 'Để sau (giữ nguyên bài đang viết)';
+    btnLater.style.cssText = 'padding:2px 6px;border-radius:6px;border:none;background:transparent;color:#94A3B8;font-size:13px;cursor:pointer;';
+    btnLater.addEventListener('click', () => bar.remove());
+    bar.appendChild(txt);
+    bar.appendChild(btnNow);
+    bar.appendChild(btnLater);
+    document.body.appendChild(bar);
+  }
+
   if ('serviceWorker' in navigator) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -33,13 +59,29 @@
           const rf = document.getElementById('rubik-frame');
           rf?.contentWindow?.postMessage({ type: 'nkpdf:v1:suspend', payload: {} }, window.location.origin);
         } catch (_) {}
-        return; // Avoid mid-session reload while user is practicing Rubik
+        showSwUpdateBanner();
+        return;
+      }
+      const hasInk = typeof state === 'object' && state && state.annots && Object.values(state.annots).some((arr) => Array.isArray(arr) && arr.length > 0);
+      if (hasInk || (typeof state === 'object' && state && state.mode === 'board')) {
+        // Không tự động reload khi giáo viên đang viết bảng hoặc có dữ liệu chưa lưu!
+        showSwUpdateBanner();
+        return;
       }
       swReloading = true;
-      window.location.reload();
+      showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261203.085921').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261203.101612').then((reg) => {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              showSwUpdateBanner();
+            }
+          });
+        });
         reg.update().catch(() => {});
       }).catch(() => {});
     });
@@ -164,9 +206,44 @@
     if (!state.redoStack[sid]) state.redoStack[sid] = [];
   }
 
+  function serializeAnnotList(list) {
+    return (list || []).map((o) => {
+      if (o && (o.isMeasurementLab || o.type === 'measurement_lab') && typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.serialize) {
+        return NKMeasurementLab.serialize(o);
+      }
+      return JSON.parse(JSON.stringify(o));
+    });
+  }
+
+  function restoreAnnotList(list) {
+    return (list || []).map((o) => {
+      if (o && (o.isMeasurementLab || o.type === 'measurement_lab') && typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.restore) {
+        return NKMeasurementLab.restore(o);
+      }
+      return JSON.parse(JSON.stringify(o));
+    });
+  }
+
+  function syncPhysCtrlPanelAfterListChange(sid) {
+    if (!physCtrlTarget || physCtrlTarget.sid !== sid) return;
+    const list = state.annots[sid] || [];
+    if (list.includes(physCtrlTarget.obj)) {
+      renderPhysCtrlPanel();
+      return;
+    }
+    const targetId = physCtrlTarget.obj && physCtrlTarget.obj.id;
+    const matched = targetId ? list.find((o) => o && o.id === targetId) : null;
+    if (matched) {
+      physCtrlTarget.obj = matched;
+      renderPhysCtrlPanel();
+    } else {
+      closePhysCtrlPanel();
+    }
+  }
+
   function pushUndo(sid) {
     ensureStacks(sid);
-    state.undoStack[sid].push(JSON.parse(JSON.stringify(state.annots[sid])));
+    state.undoStack[sid].push(serializeAnnotList(state.annots[sid]));
     if (state.undoStack[sid].length > 50) state.undoStack[sid].shift();
     state.redoStack[sid] = [];
   }
@@ -178,9 +255,10 @@
       notify('Không còn thao tác để hoàn tác.');
       return;
     }
-    state.redoStack[sid].push(JSON.parse(JSON.stringify(state.annots[sid])));
-    state.annots[sid] = state.undoStack[sid].pop();
+    state.redoStack[sid].push(serializeAnnotList(state.annots[sid]));
+    state.annots[sid] = restoreAnnotList(state.undoStack[sid].pop());
     state.selectedIndices = [];
+    syncPhysCtrlPanelAfterListChange(sid);
     redrawSurface(sid);
     notify('↩ Đã hoàn tác (Ctrl+Z)');
   }
@@ -192,9 +270,10 @@
       notify('Không còn thao tác để làm lại.');
       return;
     }
-    state.undoStack[sid].push(JSON.parse(JSON.stringify(state.annots[sid])));
-    state.annots[sid] = state.redoStack[sid].pop();
+    state.undoStack[sid].push(serializeAnnotList(state.annots[sid]));
+    state.annots[sid] = restoreAnnotList(state.redoStack[sid].pop());
     state.selectedIndices = [];
+    syncPhysCtrlPanelAfterListChange(sid);
     redrawSurface(sid);
     notify('↪ Đã làm lại (Ctrl+Y)');
   }
@@ -207,6 +286,7 @@
     const rem = new Set(state.selectedIndices);
     state.annots[sid] = state.annots[sid].filter((_, idx) => !rem.has(idx));
     state.selectedIndices = [];
+    syncPhysCtrlPanelAfterListChange(sid);
     redrawSurface(sid);
     notify('🗑️ Đã xóa đối tượng đã chọn.');
   }
@@ -215,6 +295,11 @@
     const gidMap = new Map();
     const idMap = new Map();
     const copies = rawObjs.map((raw) => {
+      if (raw && (raw.isMeasurementLab || raw.type === 'measurement_lab') && typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.cloneForDuplicate) {
+        const cloned = NKMeasurementLab.cloneForDuplicate(raw, 0, 0);
+        if (raw.id && cloned && cloned.id) idMap.set(raw.id, cloned.id);
+        return cloned;
+      }
       const copy = JSON.parse(JSON.stringify(raw));
       if (copy.id) {
         const nextId = 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
@@ -502,8 +587,10 @@
       return;
     }
     el.style.display = 'block';
-    el.style.width = obj.isDynamicsLab ? '296px' : '258px';
-    const title = obj.isDynamicsLab && typeof NKDynamicsLab !== 'undefined'
+    el.style.width = (obj.isDynamicsLab || obj.isMeasurementLab) ? '296px' : '258px';
+    const title = obj.isMeasurementLab && typeof NKMeasurementLab !== 'undefined'
+      ? NKMeasurementLab.getTitle(obj)
+      : obj.isDynamicsLab && typeof NKDynamicsLab !== 'undefined'
       ? NKDynamicsLab.getTitle(obj)
       : obj.isProjectileLab
       ? (obj.projMode === 'oblique' ? '🚀 Ném xiên' : '🎯 Ném ngang')
@@ -585,7 +672,13 @@
       return wrap;
     };
 
-    if (obj.isDynamicsLab && typeof NKDynamicsLab !== 'undefined') {
+    if (obj.isMeasurementLab && typeof NKMeasurementLab !== 'undefined') {
+      NKMeasurementLab.renderPanel(body, obj, {
+        commitUndo: () => pushUndo(sid),
+        redraw: () => redrawSurface(sid),
+        rerenderPanel: () => renderPhysCtrlPanel()
+      });
+    } else if (obj.isDynamicsLab && typeof NKDynamicsLab !== 'undefined') {
       NKDynamicsLab.renderPanel(body, obj, {
         ensureLoop: () => ensureOscillationLoop(sid),
         redraw: () => redrawSurface(sid),
@@ -1883,7 +1976,8 @@
         const isSingleSelHit = (state.tool === 'chon' || state.tool === 'chinh_sua') && state.selectedIndices.length === 1;
         const singleHitObj = isSingleSelHit ? list[state.selectedIndices[0]] : null;
         const isSingleHitCurve = Boolean(singleHitObj && singleHitObj.bezierCtrlPts && singleHitObj.bezierCtrlPts.length === 4);
-        const canHitCtrlVerts = state.showPointDots || state.tool === 'chinh_hinh_dong' || isSingleHitCurve;
+        const isSingleHitMeas = Boolean(singleHitObj && (singleHitObj.isMeasurementLab || singleHitObj.type === 'measurement_lab'));
+        const canHitCtrlVerts = state.showPointDots || state.tool === 'chinh_hinh_dong' || isSingleHitCurve || isSingleHitMeas;
         {
           const baseRad = state.tool === 'chon' ? 16 : 22;
           const hitRadius = sid === 'board' ? baseRad / Math.max(0.5, state.boardCam.zoom) : baseRad;
@@ -1949,7 +2043,7 @@
               const isDiem = obj.type === 'diem';
               if (isDiem && !obj.text && (obj.oppTipRef || obj.sumTipRef) && state.tool !== 'chinh_hinh_dong') continue;
               if (isDiem && !state.showPointDots && (state.tool === 'chon' || state.tool === 'chinh_sua') && !obj.text && obj.id && list.some((v) => v && !v.hidden && v.type === 'mui_ten' && ((v.p1Ref && v.p1Ref.id === obj.id) || (v.p2Ref && v.p2Ref.id === obj.id)))) continue;
-              const isPolyOrBox = obj.type === 'tam_giac' || obj.type === 'to_trong_suot' || obj.type === 'hcn' || obj.type === 'elip';
+              const isPolyOrBox = obj.type === 'tam_giac' || obj.type === 'to_trong_suot' || obj.type === 'hcn' || obj.type === 'elip' || obj.type === 'measurement_lab';
               const isCurveObj = obj.type === 'but' && Boolean(obj.curveType || obj.waveRole === 'hyperbola' || (obj.bezierCtrlPts && obj.bezierCtrlPts.length === 4));
               const isCurveSel = isCurveObj && (state.tool === 'chinh_hinh_dong' || (isSingleSelHit && state.selectedIndices[0] === objIdx));
               if (!isDiem && !isPolyOrBox && !isCurveSel && obj.type !== 'duong' && obj.type !== 'mui_ten') continue;
@@ -2366,7 +2460,7 @@
       if (act.mode === 'drag_vertex') {
         const obj = list[act.objIdx];
         if (!obj) return;
-        if (state.snapPoint) {
+        if (state.snapPoint && !obj.isMeasurementLab) {
           const sp = NKInkEngine.findNearestSnapPoint(list.filter((_, k) => k !== act.objIdx), pos.x, pos.y);
           if (sp) { pos = { x: sp.x, y: sp.y }; surf.snapBadge = sp; }
           else {
@@ -3243,6 +3337,16 @@
         if (act && act.mode === 'drag_dyn_label') {
           const obj = list[act.objIdx];
           if (obj) obj._activeDragLabelKey = null;
+        }
+        if (act && act.mode === 'drag_vertex') {
+          const obj = list[act.objIdx];
+          if (surf) {
+            surf.activeVertexHighlight = null;
+            redrawActiveLayer(sid);
+          }
+          if (obj && obj.isMeasurementLab && physCtrlTarget && physCtrlTarget.obj === obj) {
+            renderPhysCtrlPanel();
+          }
         }
         redrawSurface(sid);
       }
@@ -4478,9 +4582,84 @@
 
   const geomSubjectTabsEl = document.getElementById('GeomSubjectTabs');
   const geomChapterSel = document.getElementById('geom-chapter-select');
+  const geomLessonSel = document.getElementById('geom-lesson-select');
   const geomToolSearch = document.getElementById('geom-tool-search');
   const geomHubGrid = document.getElementById('GeomHubGrid');
   let geomHubCat = 'all';
+  let geomHubChapter = 'all';
+  let geomHubLesson = 'all';
+
+  function populateGeomChapterSelect() {
+    if (!geomChapterSel) return;
+    geomChapterSel.innerHTML = '';
+    const optAll = document.createElement('option');
+    optAll.value = 'all';
+    optAll.textContent = '📚 Tất cả chương';
+    geomChapterSel.appendChild(optAll);
+
+    if (typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getChapters) {
+      const subjLabels = { ly10: 'VL10', ly11: 'VL11', ly12: 'VL12', toan: 'Toán' };
+      const keys = geomHubCat === 'all' ? ['ly10', 'ly11', 'ly12', 'toan'] : [geomHubCat];
+      keys.forEach((sk) => {
+        const chs = NKMeasurementRegistry.getChapters(sk);
+        chs.forEach((ch) => {
+          const opt = document.createElement('option');
+          opt.value = ch.id;
+          opt.textContent = geomHubCat === 'all' ? `[${subjLabels[sk] || sk}] ${ch.label}` : ch.label;
+          opt.dataset.subject = sk;
+          geomChapterSel.appendChild(opt);
+        });
+      });
+    }
+    const validVals = Array.from(geomChapterSel.options).map((o) => o.value);
+    if (!validVals.includes(geomHubChapter)) geomHubChapter = 'all';
+    geomChapterSel.value = geomHubChapter;
+  }
+
+  function populateGeomLessonSelect() {
+    if (!geomLessonSel) return;
+    let lessons = [];
+    if (geomHubChapter !== 'all' && typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getLessons) {
+      const selOpt = geomChapterSel ? geomChapterSel.selectedOptions[0] : null;
+      const subj = (selOpt && selOpt.dataset && selOpt.dataset.subject) || (geomHubCat !== 'all' ? geomHubCat : 'ly10');
+      lessons = NKMeasurementRegistry.getLessons(subj, geomHubChapter);
+    }
+    if (!lessons.length) {
+      geomHubLesson = 'all';
+      geomLessonSel.innerHTML = '';
+      geomLessonSel.classList.add('hidden');
+      return;
+    }
+    geomLessonSel.classList.remove('hidden');
+    geomLessonSel.innerHTML = '';
+    const optAll = document.createElement('option');
+    optAll.value = 'all';
+    optAll.textContent = '📖 Tất cả bài';
+    geomLessonSel.appendChild(optAll);
+    lessons.forEach((ls) => {
+      const opt = document.createElement('option');
+      opt.value = ls.id;
+      opt.textContent = ls.label;
+      geomLessonSel.appendChild(opt);
+    });
+    const validVals = Array.from(geomLessonSel.options).map((o) => o.value);
+    if (!validVals.includes(geomHubLesson)) geomHubLesson = 'all';
+    geomLessonSel.value = geomHubLesson;
+  }
+
+  if (geomChapterSel) {
+    geomChapterSel.addEventListener('change', () => {
+      geomHubChapter = geomChapterSel.value || 'all';
+      geomHubLesson = 'all';
+      renderGeomHub();
+    });
+  }
+  if (geomLessonSel) {
+    geomLessonSel.addEventListener('change', () => {
+      geomHubLesson = geomLessonSel.value || 'all';
+      renderGeomHub();
+    });
+  }
 
   function renderGeomHub() {
     if (!geomHubGrid) return;
@@ -4501,7 +4680,8 @@
         b.textContent = c.label;
         b.addEventListener('click', () => {
           geomHubCat = c.key;
-          if (geomChapterSel) geomChapterSel.value = c.key;
+          geomHubChapter = 'all';
+          geomHubLesson = 'all';
           renderGeomHub();
         });
         geomSubjectTabsEl.appendChild(b);
@@ -4517,26 +4697,62 @@
       });
       geomSubjectTabsEl.appendChild(bCircuitTab);
     }
-    if (geomChapterSel && geomChapterSel.options.length === 0) {
-      cats.forEach((c) => {
-        const opt = document.createElement('option');
-        opt.value = c.key;
-        opt.textContent = c.label;
-        geomChapterSel.appendChild(opt);
-      });
-      geomChapterSel.value = geomHubCat;
-      geomChapterSel.addEventListener('change', () => {
-        geomHubCat = geomChapterSel.value;
-        renderGeomHub();
-      });
+
+    populateGeomChapterSelect();
+    populateGeomLessonSelect();
+
+    const q = (geomToolSearch && geomToolSearch.value ? geomToolSearch.value : '').trim();
+    let pool = getNumberedCatalogItems(cat, geomHubCat);
+
+    // Cross-grade measurement reuse when filtering VL11/VL12 specific chapters (e.g. VL11 Ch.IV Điện -> C03)
+    if (geomHubCat === 'ly11' && geomHubChapter !== 'all' && typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled() && typeof NKMeasurementRegistry !== 'undefined') {
+      const extra = NKMeasurementRegistry.getEntriesForSubject('ly11')
+        .filter((e) => !pool.some((p) => p.id === e.id))
+        .map((e, k) => ({
+          id: e.id,
+          label: e.shortLabel || e.title,
+          action: () => insertPresetShape(e.shapeId, e.title),
+          groupLabel: e.groupLabel,
+          tabKey: 'ly11',
+          tabNum: pool.length + k + 1,
+          tabCode: `11.${pool.length + k + 1}`
+        }));
+      pool = pool.concat(extra);
     }
-    const q = (geomToolSearch && geomToolSearch.value ? geomToolSearch.value : '').trim().toLowerCase();
-    const pool = getNumberedCatalogItems(cat, geomHubCat);
-    const filtered = q
-      ? pool.filter((it) => `${it.tabNum} ${it.tabCode} ${it.label || ''}`.toLowerCase().includes(q))
-      : pool;
+
+    const filtered = (typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.matchesFilters)
+      ? pool.filter((it) => NKMeasurementRegistry.matchesFilters(it, {
+          chapterId: geomHubChapter,
+          lessonId: geomHubLesson,
+          query: q
+        }))
+      : (q ? pool.filter((it) => `${it.tabNum} ${it.tabCode} ${it.label || ''}`.toLowerCase().includes(q.toLowerCase())) : pool);
+
     geomHubGrid.innerHTML = '';
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'geom-hub-empty';
+      empty.textContent = 'Không tìm thấy dụng cụ / khung dựng hình phù hợp.';
+      geomHubGrid.appendChild(empty);
+      return;
+    }
+
+    const showGroupHeaders = geomHubChapter === 'vl10_ch1';
+    let lastGroup = null;
     filtered.forEach((it) => {
+      if (showGroupHeaders) {
+        const meta = (typeof NKMeasurementRegistry !== 'undefined' && NKMeasurementRegistry.getMetaForTool)
+          ? NKMeasurementRegistry.getMetaForTool(it.id)
+          : null;
+        const gLbl = (meta && meta.groupLabel) || it.groupLabel || null;
+        if (gLbl && gLbl !== lastGroup) {
+          lastGroup = gLbl;
+          const gh = document.createElement('div');
+          gh.className = 'geom-hub-group-hdr';
+          gh.textContent = gLbl;
+          geomHubGrid.appendChild(gh);
+        }
+      }
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'gsub-btn has-idx';
@@ -7607,7 +7823,7 @@
       b.addEventListener('click', () => createShapeCenterPoint(sid, singleSelObj));
       selQuickBar.insertBefore(b, selBtnDashed || selQuickBar.firstChild);
     }
-    if (singleSelObj && !singleSelObj.hidden && (singleSelObj.isSpringOscillator || singleSelObj.isPendulum || singleSelObj.isSinCosGraph || singleSelObj.isNewtonLab || singleSelObj.isProjectileLab || singleSelObj.isDynamicsLab)) {
+    if (singleSelObj && !singleSelObj.hidden && (singleSelObj.isSpringOscillator || singleSelObj.isPendulum || singleSelObj.isSinCosGraph || singleSelObj.isNewtonLab || singleSelObj.isProjectileLab || singleSelObj.isDynamicsLab || singleSelObj.isMeasurementLab)) {
       const bCtrl = document.createElement('button');
       bCtrl.type = 'button';
       bCtrl.className = 'sel-qbtn sel-force-action';
@@ -9572,13 +9788,16 @@
     state.annots[sid].push(...objs);
     if (typeof syncLinkedEndpoints === 'function') syncLinkedEndpoints(state.annots[sid]);
     const isDynCreated = Boolean(objs[0] && objs[0].isDynamicsLab);
-    state.selectedIndices = (shapeId === 'duong_tron_luong_giac_ddh' || shapeId === 'vat_mat_phang_nghieng' || shapeId === 'vat_mat_phang_ngang' || shapeId === 'nua_duong_tron' || shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated) ? [] : objs.map((_, k) => startIdx + k);
+    const isMeasCreated = Boolean(objs[0] && objs[0].isMeasurementLab);
+    state.selectedIndices = (shapeId === 'duong_tron_luong_giac_ddh' || shapeId === 'vat_mat_phang_nghieng' || shapeId === 'vat_mat_phang_ngang' || shapeId === 'nua_duong_tron' || shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated) ? [] : objs.map((_, k) => startIdx + k);
     setTool('chinh_hinh_dong');
     redrawSurface(sid);
     geomSubmenu.classList.add('hidden');
-    if ((shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated) && objs[0] && typeof openPhysCtrlPanel === 'function') {
+    if ((shapeId === 'vl10_newton_lab' || shapeId === 'nem_ngang' || shapeId === 'nem_xien' || isDynCreated || isMeasCreated) && objs[0] && typeof openPhysCtrlPanel === 'function') {
       openPhysCtrlPanel(sid, objs[0]);
-      notify(shapeId === 'vl10_newton_lab' ? '⚡ Đã mở Khung dựng 3 Định luật Newton & Động lực học!' : `🎯 Đã mở mô phỏng ${label}!`);
+      notify(shapeId === 'vl10_newton_lab'
+        ? '⚡ Đã mở Khung dựng 3 Định luật Newton & Động lực học!'
+        : (isMeasCreated ? `📏 Đã chèn dụng cụ đo: ${label}` : `🎯 Đã mở mô phỏng ${label}!`));
       return;
     }
     notify(`📐 Đã dựng ${label} (Kéo các đỉnh để biến dạng giữ nguyên tính chất hình học!).`);
@@ -9671,7 +9890,16 @@
         { id: 'mp_nghieng', label: '🚗 Xe/Vật MP nghiêng', action: () => insertPresetShape('vat_mat_phang_nghieng', 'Động lực học: Mặt phẳng nghiêng') },
         { id: 'mp_ngang', label: '🚙 Xe/Vật MP ngang', action: () => insertPresetShape('vat_mat_phang_ngang', 'Động lực học: Mặt phẳng ngang') },
         { id: 'ptl_smart', label: '⚖️ Phân tích lực (8 dạng)', action: () => insertPresetShape('vl10_dyn_ptl', 'Phân tích lực & Cân bằng tĩnh (8 mô hình động)') },
-        { id: 'dyn_projectile', label: '🚀 Chuyển động ném (4 dạng)', action: () => insertPresetShape('vl10_dyn_projectile', 'Chuyển động ném (Ngang · Xiên · Lên · Xuống)') }
+        { id: 'dyn_projectile', label: '🚀 Chuyển động ném (4 dạng)', action: () => insertPresetShape('vl10_dyn_projectile', 'Chuyển động ném (Ngang · Xiên · Lên · Xuống)') },
+        ...((typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.isEnabled() && typeof NKMeasurementRegistry !== 'undefined')
+          ? NKMeasurementRegistry.entries
+              .filter((e) => e.subject === 'ly10')
+              .map((e) => ({
+                id: e.id,
+                label: e.shortLabel || e.title,
+                action: () => insertPresetShape(e.shapeId, e.title)
+              }))
+          : [])
       ],
       ly11: [
         { id: 'dtlg_ddh', label: '⭕ ĐTLG Dao động ĐH', action: () => insertPresetShape('duong_tron_luong_giac_ddh', 'ĐTLG Dao động điều hòa') },
@@ -11789,8 +12017,14 @@
         offCanvas.height = Math.max(1, Math.round(cssH * scale));
         const ctx = offCanvas.getContext('2d');
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
-        for (const obj of objs) {
-          NKInkEngine.drawObject(ctx, obj, false, !!state.showLabels);
+        const prevExportBg = window._nkExportSurfaceBg;
+        window._nkExportSurfaceBg = '#FFFFFF';
+        try {
+          for (const obj of objs) {
+            NKInkEngine.drawObject(ctx, obj, false, !!state.showLabels);
+          }
+        } finally {
+          window._nkExportSurfaceBg = prevExportBg;
         }
         const pngBlob = await new Promise((resolve) => offCanvas.toBlob(resolve, 'image/png'));
         if (!pngBlob) continue;
@@ -11864,8 +12098,14 @@
       }
 
       ctx.translate(-minX, -minY);
-      for (const obj of list) {
-        NKInkEngine.drawObject(ctx, obj, false, !!state.showLabels);
+      const prevBoardExportBg = window._nkExportSurfaceBg;
+      window._nkExportSurfaceBg = bgHex;
+      try {
+        for (const obj of list) {
+          NKInkEngine.drawObject(ctx, obj, false, !!state.showLabels);
+        }
+      } finally {
+        window._nkExportSurfaceBg = prevBoardExportBg;
       }
 
       const pngBlob = await new Promise((resolve) => offCanvas.toBlob(resolve, 'image/png'));
@@ -13709,7 +13949,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261203.085921';
+        rubikFrameEl.src = './rubik/index.html?v=20261203.101612';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
@@ -13789,4 +14029,28 @@
       window.location.reload();
     });
   }
+
+  window.nkExportSurfaceState = function (sid) {
+    const targetSid = sid || activeSid();
+    return JSON.stringify({
+      schemaVersion: 1,
+      sid: targetSid,
+      annots: serializeAnnotList(state.annots[targetSid] || [])
+    });
+  };
+  window.nkImportSurfaceState = function (jsonStr, sid) {
+    const parsed = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+    const targetSid = sid || (parsed && parsed.sid) || activeSid();
+    ensureStacks(targetSid);
+    pushUndo(targetSid);
+    state.annots[targetSid] = restoreAnnotList((parsed && parsed.annots) || []);
+    state.selectedIndices = [];
+    if (surfaces[targetSid]) {
+      surfaces[targetSid].activeVertexHighlight = null;
+      redrawActiveLayer(targetSid);
+    }
+    syncPhysCtrlPanelAfterListChange(targetSid);
+    redrawSurface(targetSid);
+    return state.annots[targetSid].length;
+  };
 })();
