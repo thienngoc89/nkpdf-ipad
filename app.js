@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.150506').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.151346').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -14033,9 +14033,30 @@
   const msDownloadBtn = document.getElementById('ms-btn-download');
   let msManualOverride = null;
 
+  function syncMobileDockPlacement() {
+    if (!msBar || !msDock) return;
+    const isWide = window.innerWidth >= 760;
+    if (isWide) {
+      const rightBox = msBar.querySelector('.ms-bar-right');
+      if (msDock.parentElement !== msBar) {
+        msBar.insertBefore(msDock, rightBox || null);
+      }
+      msDock.classList.add('in-top-bar');
+    } else {
+      if (msDock.parentElement !== document.body) {
+        const toast = document.getElementById('ToastBanner');
+        document.body.insertBefore(msDock, toast || null);
+      }
+      msDock.classList.remove('in-top-bar');
+    }
+  }
+  window.addEventListener('resize', syncMobileDockPlacement);
+  window.addEventListener('orientationchange', () => setTimeout(syncMobileDockPlacement, 80));
+
   function setMobileStudentMode(on) {
     const enabled = Boolean(on);
     document.body.classList.toggle('mobile-student-mode', enabled);
+    syncMobileDockPlacement();
     if (msBar) msBar.classList.toggle('hidden', !enabled);
     if (msDock) msDock.classList.toggle('hidden', !enabled);
     if (topStudentBtn) topStudentBtn.classList.toggle('active', enabled);
@@ -14552,7 +14573,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.150506';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.151346';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
