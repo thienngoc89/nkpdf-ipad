@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.164103').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.164452').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -95,7 +95,7 @@
     color: '#0066e0',
     width: 2.6,
     dashed: false,
-    showGrid: true,
+    showGrid: false,
     showBoardGrid: true,
     palmRejection: true,
     snapPoint: false,
@@ -14090,6 +14090,10 @@
     if (topStudentBtn) topStudentBtn.classList.toggle('active', enabled);
     if (enabled) {
       if (state.mode === 'board' && typeof openBangXanh === 'function') openBangXanh(false);
+      state.showGrid = false;
+      document.getElementById('rb-grid')?.classList.remove('active');
+      document.getElementById('top-btn-grid')?.classList.remove('active');
+      document.querySelectorAll('.pdf-page-wrapper').forEach((w) => w.classList.remove('show-css-grid'));
       setTool('tay');
       setTimeout(() => { if (typeof fitWidth === 'function') fitWidth(); }, 80);
     } else {
@@ -14618,7 +14622,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.164103';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.164452';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
