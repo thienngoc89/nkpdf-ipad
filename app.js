@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.144408').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.145325').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -11410,11 +11410,16 @@
       try { surf.renderTask.cancel(); } catch (_) {}
       surf.renderTask = null;
     }
+    const mySeq = (surf.renderSeq = (surf.renderSeq || 0) + 1);
 
     try {
       const slot = state.pageSlots[pno - 1] || { kind: 'pdf', pdfPageNo: pno };
       if (slot.kind === 'blank') {
         if (!surf.mounted || !surf.baseCanvas) return;
+        surf.baseCanvas.width = Math.round(surf.cssWidth * dpr);
+        surf.baseCanvas.height = Math.round(surf.cssHeight * dpr);
+        surf.baseCanvas.style.width = surf.cssWidth + 'px';
+        surf.baseCanvas.style.height = surf.cssHeight + 'px';
         const bctx = surf.baseCanvas.getContext('2d');
         bctx.save();
         bctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -11426,13 +11431,27 @@
         return;
       }
       const page = await state.pdfDoc.getPage(slot.pdfPageNo);
-      if (!surf.mounted || !surf.baseCanvas) return;
+      if (mySeq !== surf.renderSeq || !surf.mounted || !surf.baseCanvas) return;
       const rot = (page.rotate + rotPref) % 360;
+      const targetW = Math.max(1, Math.round(surf.cssWidth * dpr));
+      const targetH = Math.max(1, Math.round(surf.cssHeight * dpr));
       const rvp = page.getViewport({ scale: state.zoom * dpr, rotation: rot });
-      const task = page.render({ canvasContext: surf.baseCanvas.getContext('2d'), viewport: rvp });
+      const offC = document.createElement('canvas');
+      offC.width = targetW;
+      offC.height = targetH;
+      const task = page.render({ canvasContext: offC.getContext('2d'), viewport: rvp });
       surf.renderTask = task;
       await task.promise;
       if (surf.renderTask === task) surf.renderTask = null;
+      if (mySeq !== surf.renderSeq || !surf.mounted || !surf.baseCanvas) return;
+      surf.baseCanvas.width = offC.width;
+      surf.baseCanvas.height = offC.height;
+      surf.baseCanvas.style.width = surf.cssWidth + 'px';
+      surf.baseCanvas.style.height = surf.cssHeight + 'px';
+      const bctx = surf.baseCanvas.getContext('2d');
+      bctx.setTransform(1, 0, 0, 1, 0, 0);
+      bctx.clearRect(0, 0, offC.width, offC.height);
+      bctx.drawImage(offC, 0, 0);
       surf.renderedZoom = state.zoom;
       surf.renderedRot = rotPref;
     } catch (_) {
@@ -12197,36 +12216,14 @@
             surf.baseCanvas.style.height = surf.cssHeight + 'px';
           }
           redrawSurface(pno);
-          // Render lại nền trang sắc nét ở độ phân giải mới (hỗ trợ cả trang PDF và trang trống mới thêm)
-          const slot = state.pageSlots[pno - 1] || { kind: 'pdf', pdfPageNo: pno };
-          if (slot.kind === 'blank') {
-            if (surf.baseCanvas) {
-              surf.baseCanvas.width = Math.round(surf.cssWidth * dpr);
-              surf.baseCanvas.height = Math.round(surf.cssHeight * dpr);
-              const bctx = surf.baseCanvas.getContext('2d');
-              bctx.fillStyle = '#FFFFFF';
-              bctx.fillRect(0, 0, surf.baseCanvas.width, surf.baseCanvas.height);
-              surf.renderedZoom = state.zoom;
-            }
-          } else {
-            state.pdfDoc.getPage(slot.pdfPageNo).then((page) => {
-              if (!surf.mounted || !surf.baseCanvas) return;
-              const rotPref = state.pageRotations[pno] || 0;
-              const rot = (page.rotate + rotPref) % 360;
-              const rvp = page.getViewport({ scale: state.zoom * dpr, rotation: rot });
-              const offC = document.createElement('canvas');
-              offC.width = Math.round(surf.cssWidth * dpr);
-              offC.height = Math.round(surf.cssHeight * dpr);
-              page.render({ canvasContext: offC.getContext('2d'), viewport: rvp }).promise.then(() => {
-                if (!surf.mounted || !surf.baseCanvas) return;
-                surf.baseCanvas.width = offC.width;
-                surf.baseCanvas.height = offC.height;
-                surf.baseCanvas.getContext('2d').drawImage(offC, 0, 0);
-                surf.renderedZoom = state.zoom;
-                surf.renderedRot = rotPref;
-              }).catch(() => {});
-            }).catch(() => {});
+          // Đánh dấu cần render lại ở độ phân giải mới; giao hoàn toàn cho syncVisiblePdfPages() -> mountPdfPageCanvases()
+          // để tránh chạy 2 page.render() song song gây lật ngược / đè ảnh trang PDF trên iPadOS!
+          if (surf.renderTask) {
+            try { surf.renderTask.cancel(); } catch (_) {}
+            surf.renderTask = null;
           }
+          surf.renderSeq = (surf.renderSeq || 0) + 1;
+          surf.renderedZoom = null;
         }
       }
 
@@ -14528,7 +14525,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.144408';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.145325';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
