@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.140156').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.141047').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -14056,12 +14056,14 @@
     const playerEl = document.getElementById('video-ly-player');
     const prevBtn = document.getElementById('video-btn-prev');
     const nextBtn = document.getElementById('video-btn-next');
+    const toggleFullBtn = document.getElementById('video-btn-toggle-full');
     const hidePlayerBtn = document.getElementById('video-btn-hide-player');
 
     let videoCatalog = { grades: { '10': [], '11': [], '12': [] } };
     let videoActiveGrade = '11';
     let videoFlatPlaylist = [];
     let videoCurrentIdx = -1;
+    let videoIsFullscreen = false;
 
     const GRADE_INFO = {
       '10': { label: '⚡ Vật lí 10', hint: 'Chuyển động cơ, Động lực học, Công & Năng lượng (SGK KNTT)' },
@@ -14069,10 +14071,19 @@
       '12': { label: '🔥 Vật lí 12', hint: 'Vật lí nhiệt, Khí lí tưởng, Từ trường & Hạt nhân (SGK KNTT)' }
     };
 
+    function setVideoFullscreen(on) {
+      videoIsFullscreen = Boolean(on);
+      if (playerPanel) playerPanel.classList.toggle('video-fullscreen', videoIsFullscreen);
+      if (toggleFullBtn) {
+        toggleFullBtn.textContent = videoIsFullscreen ? '🗗 Tắt Full' : '⛶ Full màn hình';
+      }
+    }
+
     function stopVideoPlayer(hidePanel = true) {
       if (playerEl) {
         try { playerEl.pause(); } catch (_) {}
       }
+      setVideoFullscreen(false);
       if (hidePanel && playerPanel) playerPanel.classList.add('hidden');
     }
 
@@ -14082,6 +14093,7 @@
       const ep = videoFlatPlaylist[idx];
       if (playerTitle) playerTitle.textContent = `▶ ${ep.title}`;
       if (playerPanel) playerPanel.classList.remove('hidden');
+      setVideoFullscreen(true);
       if (playerEl) {
         playerEl.src = ep.url;
         playerEl.play().catch(() => {});
@@ -14185,6 +14197,7 @@
     if (videoSearchEl) videoSearchEl.addEventListener('input', () => renderVideoList(false));
     if (prevBtn) prevBtn.addEventListener('click', () => playVideoAt(videoCurrentIdx - 1));
     if (nextBtn) nextBtn.addEventListener('click', () => playVideoAt(videoCurrentIdx + 1));
+    if (toggleFullBtn) toggleFullBtn.addEventListener('click', () => setVideoFullscreen(!videoIsFullscreen));
     if (hidePlayerBtn) hidePlayerBtn.addEventListener('click', () => stopVideoPlayer(true));
 
     const closeVideo = () => {
@@ -14515,7 +14528,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.140156';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.141047';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
