@@ -177,6 +177,7 @@
   }
 
   function drawReadout(ctx, x, y, w, lines, th, sc = 1) {
+    if (typeof window !== 'undefined' && window._nkCurrentObjHideDataBox) return;
     if (Guide && Guide.drawReadoutCard) {
       Guide.drawReadoutCard(ctx, x, y, w, lines, { sc, theme: th });
     }

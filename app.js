@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.165923').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.195400').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -714,6 +714,25 @@
     titleSpan.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
     hdr.appendChild(titleSpan);
 
+    const btnHideData = document.createElement('button');
+    btnHideData.type = 'button';
+    btnHideData.id = 'nk-phys-btn-databox';
+    btnHideData.textContent = '📊 Ẩn số liệu';
+    btnHideData.title = 'Ẩn / Hiện bảng số liệu trên hình mô phỏng';
+    btnHideData.style.cssText = 'flex:none;height:26px;padding:0 7px;border-radius:6px;background:rgba(148,163,184,0.16);border:1px solid rgba(148,163,184,0.38);color:#F1F5F9;font-size:11px;font-weight:700;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;';
+    btnHideData.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); });
+    btnHideData.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (!physCtrlTarget || !physCtrlTarget.obj) return;
+      const tObj = physCtrlTarget.obj;
+      tObj.hideDataBox = !tObj.hideDataBox;
+      btnHideData.textContent = tObj.hideDataBox ? '📊 Hiện số liệu' : '📊 Ẩn số liệu';
+      btnHideData.style.background = tObj.hideDataBox ? 'rgba(217,119,6,0.45)' : 'rgba(148,163,184,0.16)';
+      btnHideData.style.borderColor = tObj.hideDataBox ? '#F59E0B' : 'rgba(148,163,184,0.38)';
+      if (typeof redrawSurface === 'function') redrawSurface(physCtrlTarget.sid);
+    });
+    hdr.appendChild(btnHideData);
+
     const btnOrient = document.createElement('button');
     btnOrient.type = 'button';
     btnOrient.textContent = physPanelHoriz ? '⬍ Dọc' : '⬌ Ngang';
@@ -774,6 +793,7 @@
     el._titleSpan = titleSpan;
     el._bodyEl = body;
     el._btnOrient = btnOrient;
+    el._btnHideData = btnHideData;
     document.body.appendChild(el);
     physCtrlPanelEl = el;
     return el;
@@ -813,6 +833,12 @@
     }
     el.style.display = 'block';
     if (el._btnOrient) el._btnOrient.textContent = physPanelHoriz ? '⬍ Dọc' : '⬌ Ngang';
+    if (el._btnHideData) {
+      const hiddenData = Boolean(obj.hideDataBox);
+      el._btnHideData.textContent = hiddenData ? '📊 Hiện số liệu' : '📊 Ẩn số liệu';
+      el._btnHideData.style.background = hiddenData ? 'rgba(217,119,6,0.45)' : 'rgba(148,163,184,0.16)';
+      el._btnHideData.style.borderColor = hiddenData ? '#F59E0B' : 'rgba(148,163,184,0.38)';
+    }
     positionPhysCtrlPanel(el, obj, sid);
     const title = obj.isVL12Lab && typeof NKVL12Lab !== 'undefined'
       ? NKVL12Lab.getTitle(obj)
@@ -14696,7 +14722,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.165923';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.195400';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

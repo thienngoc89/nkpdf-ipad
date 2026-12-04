@@ -92,6 +92,7 @@
   }
 
   function drawReadout(ctx, x, y, w, lines, th, sc = 1) {
+    if (typeof window !== 'undefined' && window._nkCurrentObjHideDataBox) return;
     if (!lines || !lines.length) return;
     const lh = 15.5 * sc;
     const padX = 9 * sc, padY = 6 * sc;

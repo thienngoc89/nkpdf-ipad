@@ -4531,25 +4531,33 @@ window.NKInkEngine = (function () {
     if (obj.hidden) return;
     if (obj.isMeasurementLab || obj.type === 'measurement_lab') {
       if (typeof NKMeasurementLab !== 'undefined' && NKMeasurementLab.draw) {
-        NKMeasurementLab.draw(ctx, obj);
+        const _prevHide = (typeof window !== 'undefined') ? window._nkCurrentObjHideDataBox : false;
+        if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = Boolean(obj.hideDataBox);
+        try { NKMeasurementLab.draw(ctx, obj); } finally { if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = _prevHide; }
       }
       return;
     }
     if (obj.isKinematicsLab || obj.type === 'kinematics_lab') {
       if (typeof NKKinematicsLab !== 'undefined' && NKKinematicsLab.draw) {
-        NKKinematicsLab.draw(ctx, obj);
+        const _prevHide = (typeof window !== 'undefined') ? window._nkCurrentObjHideDataBox : false;
+        if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = Boolean(obj.hideDataBox);
+        try { NKKinematicsLab.draw(ctx, obj); } finally { if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = _prevHide; }
       }
       return;
     }
     if (obj.isOscWaveLab || obj.type === 'osc_wave_lab') {
       if (typeof NKOscWaveLab !== 'undefined' && NKOscWaveLab.draw) {
-        NKOscWaveLab.draw(ctx, obj);
+        const _prevHide = (typeof window !== 'undefined') ? window._nkCurrentObjHideDataBox : false;
+        if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = Boolean(obj.hideDataBox);
+        try { NKOscWaveLab.draw(ctx, obj); } finally { if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = _prevHide; }
       }
       return;
     }
     if (obj.isVL12Lab || obj.type === 'vl12_lab') {
       if (typeof NKVL12Lab !== 'undefined' && NKVL12Lab.draw) {
-        NKVL12Lab.draw(ctx, obj);
+        const _prevHide = (typeof window !== 'undefined') ? window._nkCurrentObjHideDataBox : false;
+        if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = Boolean(obj.hideDataBox);
+        try { NKVL12Lab.draw(ctx, obj); } finally { if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = _prevHide; }
       }
       return;
     }
@@ -5161,7 +5169,9 @@ window.NKInkEngine = (function () {
         }
         ctx.restore();
       } else if (obj.isDynamicsLab && typeof NKDynamicsLab !== 'undefined') {
-        NKDynamicsLab.draw(ctx, obj);
+        const _prevHide = (typeof window !== 'undefined') ? window._nkCurrentObjHideDataBox : false;
+        if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = Boolean(obj.hideDataBox);
+        try { NKDynamicsLab.draw(ctx, obj); } finally { if (typeof window !== 'undefined') window._nkCurrentObjHideDataBox = _prevHide; }
       } else if (obj.isNewtonLab) {
         const g = getNewtonGeom(obj);
         const phys = computeNewtonPhysics(obj, g);

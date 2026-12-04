@@ -420,6 +420,7 @@
   }
 
   function drawHudCard(ctx, box, lines, sc, title, accentCol) {
+    if (typeof window !== 'undefined' && window._nkCurrentObjHideDataBox) return;
     const { x, y, w } = box;
     const lineH = 14.5 * sc;
     const padX = 9 * sc, padY = 7 * sc;
