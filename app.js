@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.153647').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.153837').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -1939,7 +1939,7 @@
             if (isMobileGonPdf) {
               ensureStacks(sid);
               pushUndo(sid);
-              const r = Math.max(13, 17 * (state.zoom || 1));
+              const r = Math.max(7, 8.5 * (state.zoom || 1));
               const circleObj = {
                 id: (typeof nextObjId === 'function' ? nextObjId() : ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
                 type: 'elip',
@@ -1949,7 +1949,7 @@
                 w: r * 2,
                 h: r * 2,
                 color: '#ef4444',
-                width: Math.max(2.2, 2.5 * (state.zoom || 1)),
+                width: Math.max(1.6, 1.8 * (state.zoom || 1)),
                 dashed: false,
                 rotation: 0
               };
@@ -11935,8 +11935,7 @@
             }
             notify('🔍 Đã đưa thu phóng Bảng xanh về 100% tại vị trí hiện tại');
           } else {
-            changeZoom(1.0, { clientX: pt.x, clientY: pt.y });
-            notify('🔍 Đã đưa thu phóng PDF về 100% tại vị trí hiện tại');
+            fitWidth();
           }
         } else if (pt) {
           lastSingleTapTs = now;
@@ -14573,7 +14572,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.153647';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.153837';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
