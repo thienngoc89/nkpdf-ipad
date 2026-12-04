@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.153837').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.164103').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -13895,11 +13895,29 @@
       }
     }
 
+    const DE_STATS_KEY = 'nkpdf_exam_stats_v1';
+    function loadExamStats() {
+      try {
+        return JSON.parse(localStorage.getItem(DE_STATS_KEY) || '{}') || {};
+      } catch (_) {
+        return {};
+      }
+    }
+    function getExamKey(it) {
+      return (it && (it.url || it.fileName || it.title)) || '';
+    }
+
     function renderDeList() {
       if (!deListEl) return;
       const cfg = DE_SUBJECTS[deSubjectKey];
       const q = (deSearchEl && deSearchEl.value ? deSearchEl.value : '').trim().toLowerCase();
       const rawItems = (deCatalog.grades && deCatalog.grades[deActiveGrade]) || [];
+      const statsMap = loadExamStats();
+      const submittedCount = rawItems.filter((it) => (statsMap[getExamKey(it)]?.attempts || 0) > 0).length;
+      const totalAttempts = rawItems.reduce((acc, it) => acc + (statsMap[getExamKey(it)]?.attempts || 0), 0);
+      if (deTitleEl) {
+        deTitleEl.textContent = `${cfg.title} — Đã nộp: ${submittedCount}/${rawItems.length} đề (${totalAttempts} lượt)`;
+      }
       const items = q
         ? rawItems.filter((it) => (`${it.title} ${it.topic || ''}`).toLowerCase().includes(q))
         : rawItems;
@@ -13929,6 +13947,17 @@
           badge.textContent = it.answersUrl && it.hdgUrl ? '✅ Đáp án & HDG' : (it.answersUrl ? '✅ Có đáp án' : '📖 Có HDG');
           titleEl.appendChild(badge);
         }
+        const st = statsMap[getExamKey(it)];
+        const att = st && st.attempts ? st.attempts : 0;
+        const statBadge = document.createElement('span');
+        statBadge.className = `de-badge-stat${att > 0 ? ' done' : ''}`;
+        if (att > 0) {
+          const bestTxt = typeof st.bestScore === 'number' ? st.bestScore.toFixed(2).replace('.', ',') : '';
+          statBadge.textContent = bestTxt ? `📝 Đã nộp ${att} lượt • Cao nhất: ${bestTxt}` : `📝 Đã nộp ${att} lượt`;
+        } else {
+          statBadge.textContent = 'Chưa nộp';
+        }
+        titleEl.appendChild(statBadge);
         const subEl = document.createElement('div');
         subEl.className = 'de-item-sub';
         subEl.textContent = [it.topic ? `Chuyên đề: ${it.topic}` : `${cfg.label} ${deActiveGrade}`, it.sizeKb ? `${it.sizeKb} KB` : ''].filter(Boolean).join(' • ');
@@ -14447,6 +14476,23 @@
       p3.forEach((k, i) => { if (norm(studentAnswers.part3[i]) === norm(k)) score += 0.5; });
       const HDG_MIN_SCORE = 6.0;
       const passedHdg = score >= HDG_MIN_SCORE - 1e-9;
+      // Ghi nhận số lượt làm & điểm cao nhất vào localStorage cho Kho Đề
+      if (activeExamItem) {
+        try {
+          const k = (activeExamItem.url || activeExamItem.fileName || activeExamItem.title || '');
+          if (k) {
+            const allStats = JSON.parse(localStorage.getItem('nkpdf_exam_stats_v1') || '{}') || {};
+            const prev = allStats[k] || { attempts: 0, bestScore: 0 };
+            allStats[k] = {
+              attempts: (prev.attempts || 0) + 1,
+              bestScore: Math.max(typeof prev.bestScore === 'number' ? prev.bestScore : 0, score),
+              lastScore: score,
+              lastAt: Date.now()
+            };
+            localStorage.setItem('nkpdf_exam_stats_v1', JSON.stringify(allStats));
+          }
+        } catch (_) {}
+      }
       const scoreText = score.toFixed(2).replace('.', ',');
       if (ansScoreBanner) {
         const msgHtml = passedHdg
@@ -14572,7 +14618,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.153837';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.164103';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
