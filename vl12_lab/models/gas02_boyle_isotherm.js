@@ -40,13 +40,12 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({}); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, {}, true); Core.resetTime(obj); }
   function step(obj, dt) {
     const adv = Core.stepTime(obj, dt);
     if (adv && obj.isRunning) {
-      const p = validateParams(obj.params);
+      const p = Core.syncParamsInPlace(obj, validateParams);
       p.volL = Number((5.0 - 3.6 * Math.sin(Core.TWO_PI * obj.time / (obj.tMax || 6))).toFixed(2));
-      obj.params = p;
     }
     return adv;
   }
@@ -59,7 +58,7 @@
   }
 
   function getInteractiveHandles(obj) {
-    const p = validateParams(obj.params);
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const g = getPistonGeo(obj);
     const frac = (p.volL - 1.0) / 8.0; // 0 (bottom small V) .. 1 (top large V)
     const py = g.cylY + g.cylH - (0.14 + 0.80 * frac) * g.cylH;
@@ -100,7 +99,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 440;
     const g = getPistonGeo(obj); const sc = g.sc;
     const t = Core.safeNum(obj.time, 0);
@@ -233,34 +232,34 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('graphType')) {
       body.appendChild(ui.createSelectChips('Hệ tọa độ đồ thị', [
         { key: 'pV', label: 'p – V (Hypebol)' },
         { key: 'pInvV', label: 'p – 1/V (Thẳng)' }
-      ], p.graphType, (k) => { commit(); p.graphType = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.graphType, (k) => { commit(); obj.params.graphType = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('volL')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Thể tích V', min: 1.0, max: 9.0, step: 0.1, value: p.volL, unit: 'L',
-        onCommit: commit, onChange: (v) => { p.volL = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.volL = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('tempK')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Nhiệt độ T', min: 200, max: 650, step: 10, value: p.tempK, unit: 'K',
-        onCommit: commit, onChange: (v) => { p.tempK = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.tempK = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('compareIsotherms')) {
       body.appendChild(ui.createToggleBtn(p.compareIsotherms ? '📈 So sánh T₁ < T₂ < T₃: BẬT' : '📈 Chỉ hiện 1 đường T', p.compareIsotherms, () => {
-        commit(); p.compareIsotherms = !p.compareIsotherms; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.compareIsotherms = !obj.params.compareIsotherms; helpers.redraw(); helpers.rerenderPanel();
       }, '#0284C7'));
     }
     if (visibleIds.has('nMol')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Số mol khí n', min: 0.08, max: 0.6, step: 0.02, value: p.nMol, unit: 'mol',
-        onCommit: commit, onChange: (v) => { p.nMol = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.nMol = v; helpers.redraw(); }
       }));
     }
   }

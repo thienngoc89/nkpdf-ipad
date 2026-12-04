@@ -475,13 +475,12 @@
     if (dy <= 4) return false;
     // alpha is angle tilted UPSTREAM (-x) from +y axis: tan(alpha) = -dx / dy
     const alphaDeg = Core.clamp(Math.atan2(-dx, dy) * 180 / Math.PI, -80, 80);
-    obj.params = validateParams({ ...obj.params, autoMode: 'manual', headingDeg: Math.round(alphaDeg * 2) / 2 });
+    Core.syncParamsInPlace(obj, validateParams, { autoMode: 'manual', headingDeg: Math.round(alphaDeg * 2) / 2 });
     return true;
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
 
     if (isVisible('preset_picker')) {
       const items = [
@@ -500,7 +499,7 @@
       ];
       container.appendChild(P.createDropdown('📋 Chọn dạng bài (12 dạng):', items, p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0; obj.isRunning = false;
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -514,7 +513,7 @@
         { key: 'min_distance', label: 'Ngắn nhất' }
       ], p.autoMode, (m) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, autoMode: m });
+        Core.syncParamsInPlace(obj, validateParams, { autoMode: m });
         obj.time = 0;
         helpers.redraw(); helpers.rerenderPanel();
       }, 2));
@@ -524,49 +523,49 @@
       if (!is1D(p)) {
         container.appendChild(P.createTouchSlider({
           label: 'Chiều rộng sông L', value: p.L, min: 30, max: 500, step: 10, unit: 'm',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, L: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { L: v }); helpers.redraw(); }
         }));
       } else {
         container.appendChild(P.createTouchSlider({
           label: 'Quãng đường sông S', value: p.S, min: 40, max: 600, step: 10, unit: 'm',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, S: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { S: v }); helpers.redraw(); }
         }));
       }
       if (p.preset !== 'find_water_speed') {
         container.appendChild(P.createTouchSlider({
           label: 'Vận tốc thuyền / nước v_t', value: p.vBoat, min: 0, max: 20, step: 0.5, unit: 'm/s',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, vBoat: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { vBoat: v }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
           label: 'Vận tốc dòng nước v_n', value: p.vWater, min: 0, max: 15, step: 0.5, unit: 'm/s',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, vWater: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { vWater: v }); helpers.redraw(); }
         }));
       } else {
         container.appendChild(P.createTouchSlider({
           label: 'Thời gian xuôi dòng t_xuôi', value: p.tDown, min: 4, max: 60, step: 1, unit: 's',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, tDown: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { tDown: v }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
           label: 'Thời gian ngược dòng t_ngược', value: p.tUp, min: p.tDown + 1, max: 120, step: 1, unit: 's',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, tUp: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { tUp: v }); helpers.redraw(); }
         }));
       }
       if (!is1D(p)) {
         container.appendChild(P.createTouchSlider({
           label: 'Góc hướng mũi ngược dòng α', value: p.headingDeg, min: -75, max: 75, step: 1, unit: '°',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, autoMode: 'manual', headingDeg: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { autoMode: 'manual', headingDeg: v }); helpers.redraw(); }
         }));
       }
       if (p.preset === 'two_boats_1d') {
         container.appendChild(P.createTouchSlider({
           label: 'Vận tốc thuyền 2 / nước v_2', value: p.vBoat2, min: 1, max: 20, step: 0.5, unit: 'm/s',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, vBoat2: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { vBoat2: v }); helpers.redraw(); }
         }));
       }
       if (p.preset === 'boat_meets_raft') {
         container.appendChild(P.createTouchSlider({
           label: 'Thời gian đi xuôi trước khi quay đầu', value: p.tTurn, min: 2, max: 30, step: 1, unit: 's',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, tTurn: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { tTurn: v }); helpers.redraw(); }
         }));
       }
     }
@@ -577,7 +576,7 @@
         { key: 'triangle', label: 'Tam giác' }
       ], p.vectorRule, (r) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, vectorRule: r });
+        Core.syncParamsInPlace(obj, validateParams, { vectorRule: r });
         helpers.redraw(); helpers.rerenderPanel();
       }, 2));
     }

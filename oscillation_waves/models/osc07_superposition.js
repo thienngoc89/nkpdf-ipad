@@ -62,7 +62,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({});
+    Core.syncParamsInPlace(obj, validateParams, {}, true);
     obj.tMax = obj.params.T * 2;
     Core.resetTime(obj);
   }
@@ -73,8 +73,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 700, h = obj.h || 420;
     const sc = Math.min(w / 700, h / 420);
     const layers = obj.layers || {};
@@ -194,7 +193,7 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('preset')) {
       body.appendChild(ui.createSelectChips('Trường hợp pha', Object.keys(PRESETS).map((k) => ({ key: k, label: PRESETS[k].label })), p.preset, (k) => {
@@ -204,33 +203,33 @@
     if (visibleIds.has('A1')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Biên độ A₁', min: 0.5, max: 10, step: 0.5, value: p.A1, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.A1 = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.A1 = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('A2')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Biên độ A₂', min: 0.5, max: 10, step: 0.5, value: p.A2, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.A2 = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.A2 = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('phi1Deg')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Pha φ₁', min: -180, max: 180, step: 15, value: p.phi1Deg,
         fmt: (v) => `${v}° (${Core.fmtPiAngle(Core.degToRad(v))})`,
-        onCommit: commit, onChange: (v) => { p.phi1Deg = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.phi1Deg = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('phi2Deg')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Pha φ₂', min: -180, max: 180, step: 15, value: p.phi2Deg,
         fmt: (v) => `${v}° (${Core.fmtPiAngle(Core.degToRad(v))})`,
-        onCommit: commit, onChange: (v) => { p.phi2Deg = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.phi2Deg = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('T')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Chu kì T', min: 0.5, max: 6, step: 0.1, value: p.T, unit: 's',
-        onCommit: commit, onChange: (v) => { p.T = v; obj.tMax = v * 2; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.T = v; obj.tMax = v * 2; helpers.redraw(); }
       }));
     }
   }

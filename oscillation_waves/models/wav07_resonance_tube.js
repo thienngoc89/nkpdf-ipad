@@ -57,7 +57,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({});
+    Core.syncParamsInPlace(obj, validateParams, {}, true);
     Core.resetTime(obj);
   }
 
@@ -66,8 +66,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 440;
     const sc = Math.min(w / 720, h / 440);
     const layers = obj.layers || {};
@@ -236,22 +235,22 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('tubeLenM')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Chiều dài cột khí ℓ', min: 5, max: 95, step: 0.5, value: Number((p.tubeLenM * 100).toFixed(1)), unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.tubeLenM = v / 100; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.tubeLenM = v / 100; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('recordPeak')) {
       const row = document.createElement('div');
       row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
       row.appendChild(ui.createBtn('📌 Ghi mốc ℓ₁', '#0F766E', () => {
-        commit(); p.recordedL1 = p.tubeLenM; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.recordedL1 = p.tubeLenM; helpers.redraw(); helpers.rerenderPanel();
       }));
       row.appendChild(ui.createBtn('📌 Ghi mốc ℓ₂', '#0284C7', () => {
-        commit(); p.recordedL2 = p.tubeLenM; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.recordedL2 = p.tubeLenM; helpers.redraw(); helpers.rerenderPanel();
       }));
       body.appendChild(row);
 
@@ -261,26 +260,26 @@
           key: String(r.n), label: `Đỉnh ℓ${r.n} (${Core.fmtVi(r.l * 100, 1)}cm)`
         })), '', (k) => {
           const hit = st.resonanceLengths.find((r) => String(r.n) === k);
-          if (hit) { commit(); p.tubeLenM = Number(hit.l.toFixed(3)); helpers.redraw(); helpers.rerenderPanel(); }
+          if (hit) { commit(); obj.params.tubeLenM = Number(hit.l.toFixed(3)); helpers.redraw(); helpers.rerenderPanel(); }
         }, 3));
       }
     }
     if (visibleIds.has('f')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tần số nguồn âm f', min: 340, max: 1100, step: 20, value: p.f, unit: 'Hz',
-        onCommit: commit, onChange: (v) => { p.f = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.f = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('tempC')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Nhiệt độ không khí', min: 10, max: 40, step: 1, value: p.tempC, unit: '°C',
-        onCommit: commit, onChange: (v) => { p.tempC = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.tempC = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('useEndCorrection')) {
       body.appendChild(ui.createToggleBtn(
         p.useEndCorrection ? '📏 Hiệu chỉnh đầu hở Δℓ: BẬT' : '📏 Hiệu chỉnh đầu hở Δℓ: TẮT',
-        p.useEndCorrection, () => { commit(); p.useEndCorrection = !p.useEndCorrection; helpers.redraw(); helpers.rerenderPanel(); }, '#7C3AED'
+        p.useEndCorrection, () => { commit(); obj.params.useEndCorrection = !obj.params.useEndCorrection; helpers.redraw(); helpers.rerenderPanel(); }, '#7C3AED'
       ));
     }
   }

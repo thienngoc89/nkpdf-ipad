@@ -329,8 +329,7 @@
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
 
     if (isVisible('preset_picker')) {
       container.appendChild(P.createDropdown('📋 Chọn dạng bài (19 dạng):', [
@@ -355,7 +354,7 @@
         { key: 'pass_x_twice', label: '19. Vật đi qua cùng một vị trí x hai lần' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0; obj.isRunning = false;
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -367,7 +366,7 @@
         { key: 'reverse', label: '↩ Đổi chiều' }
       ], p.zeroVelPolicy, (zp) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, zeroVelPolicy: zp });
+        Core.syncParamsInPlace(obj, validateParams, { zeroVelPolicy: zp });
         helpers.redraw(); helpers.rerenderPanel();
       }, 2));
     }
@@ -380,7 +379,7 @@
         { key: 'st', label: 's, d – t' }
       ], p.graphType, (gt) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, graphType: gt });
+        Core.syncParamsInPlace(obj, validateParams, { graphType: gt });
         helpers.redraw(); helpers.rerenderPanel();
       }, 2));
     }
@@ -388,32 +387,32 @@
     if (isVisible('kin_params')) {
       container.appendChild(P.createTouchSlider({
         label: 'Tọa độ đầu x₀', value: p.x0, min: -100, max: 120, step: 5, unit: 'm',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, x0: v }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { x0: v }); helpers.redraw(); }
       }));
       container.appendChild(P.createTouchSlider({
         label: 'Vận tốc đầu v₀', value: p.v0, min: -30, max: 40, step: 1, unit: 'm/s',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, v0: v }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { v0: v }); helpers.redraw(); }
       }));
       if (p.preset !== 'multi_stage') {
         container.appendChild(P.createTouchSlider({
           label: 'Gia tốc a', value: p.a, min: -10, max: 10, step: 0.5, unit: 'm/s²',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, a: v }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { a: v }); helpers.redraw(); }
         }));
       }
       container.appendChild(P.createTouchSlider({
         label: 'Thời gian khảo sát T', value: p.tMax, min: 4, max: 25, step: 1, unit: 's',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, tMax: v }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { tMax: v }); helpers.redraw(); }
       }));
     }
 
     if (isVisible('special_params')) {
       container.appendChild(P.createTouchSlider({
         label: 'Tham số giây n', value: p.nVal, min: 1, max: Math.max(1, p.tMax), step: 1, unit: 's',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, nVal: v }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { nVal: v }); helpers.redraw(); }
       }));
       container.appendChild(P.createTouchSlider({
         label: 'Vị trí khảo sát x_M', value: p.targetX, min: -60, max: 150, step: 2, unit: 'm',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, targetX: v }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { targetX: v }); helpers.redraw(); }
       }));
     }
   }

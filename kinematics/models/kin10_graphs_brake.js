@@ -525,7 +525,7 @@
       const hiT = i === ks.length - 1 ? Math.max(ks[i].t + 2, 20) : ks[i + 1].t - 0.2;
       ks[i].t = i === 0 ? 0 : Math.round(Core.clamp(d.x, loT, hiT) * 5) / 5;
       ks[i].v = Math.round(Core.clamp(d.y, -25, 25) * 2) / 2;
-      obj.params = validateParams({ ...p, vtKnots: ks });
+      Core.syncParamsInPlace(obj, validateParams, { vtKnots: ks });
       return true;
     }
     if (handle.id.startsWith('xt_')) {
@@ -535,25 +535,24 @@
       const hiT = i === ks.length - 1 ? Math.max(ks[i].t + 2, 20) : ks[i + 1].t - 0.2;
       ks[i].t = i === 0 ? 0 : Math.round(Core.clamp(d.x, loT, hiT) * 5) / 5;
       ks[i].x = Math.round(Core.clamp(d.y, -100, 180));
-      obj.params = validateParams({ ...p, xtKnots: ks });
+      Core.syncParamsInPlace(obj, validateParams, { xtKnots: ks });
       return true;
     }
     if (handle.id === 'tg_t2') {
       const nt2 = Math.round(Core.clamp(d.x, p.tangent.t1 + 0.01, p.tangent.tMax) * 100) / 100;
-      obj.params = validateParams({ ...p, tangent: { ...p.tangent, t2: nt2 } });
+      Core.syncParamsInPlace(obj, validateParams, { tangent: { ...p.tangent, t2: nt2 } });
       return true;
     }
     if (handle.id === 'tg_t1') {
       const nt1 = Math.round(Core.clamp(d.x, 0.5, p.tangent.t2 - 0.05) * 20) / 20;
-      obj.params = validateParams({ ...p, tangent: { ...p.tangent, t1: nt1 } });
+      Core.syncParamsInPlace(obj, validateParams, { tangent: { ...p.tangent, t1: nt1 } });
       return true;
     }
     return false;
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
 
     if (isVisible('preset_picker')) {
       container.appendChild(P.createDropdown('📋 Chọn chế độ Đồ thị / Phanh xe:', [
@@ -566,7 +565,7 @@
         { key: 'tangent_secant', label: '7. Cát tuyến → Tiếp tuyến (v tức thời)' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0; obj.isRunning = false;
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -576,41 +575,41 @@
       if (p.mode === 'braking') {
         container.appendChild(P.createTouchSlider({
           label: 'Vận tốc đầu xe v₀', value: p.brake.v0, min: 4, max: 40, step: 1, unit: 'm/s',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, brake: { ...p.brake, v0: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { brake: { ...obj.params.brake, v0: v } }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
           label: 'Thời gian phản ứng t_pư', value: p.brake.tReaction, min: 0, max: 2, step: 0.1, unit: 's',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, brake: { ...p.brake, tReaction: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { brake: { ...obj.params.brake, tReaction: v } }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
           label: 'Độ lớn gia tốc phanh |a|', value: p.brake.aBrake, min: 1, max: 10, step: 0.5, unit: 'm/s²',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, brake: { ...p.brake, aBrake: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { brake: { ...obj.params.brake, aBrake: v } }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
           label: 'Khoảng cách tới vật cản D', value: p.brake.obstacleDistM, min: 10, max: 180, step: 5, unit: 'm',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, brake: { ...p.brake, obstacleDistM: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { brake: { ...obj.params.brake, obstacleDistM: v } }); helpers.redraw(); }
         }));
       } else if (p.mode === 'tangent_secant') {
         container.appendChild(P.createTouchSlider({
           label: 'Mốc tiếp điểm t₁', value: p.tangent.t1, min: 0.5, max: p.tangent.tMax - 0.5, step: 0.25, unit: 's',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, tangent: { ...p.tangent, t1: v, t2: Math.max(v + 0.05, p.tangent.t2) } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { tangent: { ...obj.params.tangent, t1: v, t2: Math.max(v + 0.05, obj.params.tangent.t2) } }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
-          label: 'Mốc cát tuyến t₂ (kéo gần t₁!)', value: p.tangent.t2, min: p.tangent.t1 + 0.01, max: p.tangent.tMax, step: 0.05, unit: 's',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, tangent: { ...p.tangent, t2: v } }); helpers.redraw(); }
+          label: 'Mốc cát tuyến t₂ (kéo gần t₁!)', value: obj.params.tangent.t2, min: p.tangent.t1 + 0.01, max: p.tangent.tMax, step: 0.05, unit: 's',
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { tangent: { ...obj.params.tangent, t2: v } }); helpers.redraw(); }
         }));
       } else if (p.mode === 'at_editor') {
         container.appendChild(P.createTouchSlider({
           label: 'Vận tốc đầu v₀', value: p.v0, min: -15, max: 20, step: 1, unit: 'm/s',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, v0: v }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { v0: v }); helpers.redraw(); }
         }));
         p.atSegs.forEach((sg, idx) => {
           container.appendChild(P.createTouchSlider({
             label: `Gia tốc đoạn ${idx + 1} (a_${idx + 1})`, value: sg.a, min: -8, max: 8, step: 0.5, unit: 'm/s²',
             onChange: (v, c) => {
               if (c) helpers.commitUndo();
-              const ns = p.atSegs.map((s, j) => (j === idx ? { ...s, a: v } : s));
-              obj.params = validateParams({ ...p, atSegs: ns });
+              const ns = obj.params.atSegs.map((s, j) => (j === idx ? { ...s, a: v } : s));
+              Core.syncParamsInPlace(obj, validateParams, { atSegs: ns });
               helpers.redraw();
             }
           }));

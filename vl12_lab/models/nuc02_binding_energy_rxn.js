@@ -38,7 +38,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ subMode: obj.params ? obj.params.subMode : 'binding' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { subMode: obj.params ? obj.params.subMode : 'binding' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function drawBindingMode(ctx, w, h, sc, p, th) {
@@ -158,7 +158,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 740, h = obj.h || 450;
     const sc = Math.min(w / 740, h / 450);
     const layers = obj.layers || {};
@@ -184,23 +184,23 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('subMode')) {
       body.appendChild(ui.createSelectChips('Chọn mô hình Bài 22', [
         { key: 'binding', label: '⚖ Độ hụt khối & E_lkr' },
         { key: 'reaction', label: '💥 Phản ứng hạt nhân' }
-      ], p.subMode, (k) => { commit(); p.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.subMode, (k) => { commit(); obj.params.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (p.subMode === 'binding' && visibleIds.has('nuclideIdx')) {
       const items = Nuc.NUCLIDES.map((n, idx) => ({ key: String(idx), label: `${n.sym} — ${n.name}` }));
       body.appendChild(ui.createDropdown('Chọn hạt nhân so sánh', items, String(p.nuclideIdx), (k) => {
-        commit(); p.nuclideIdx = parseInt(k, 10); helpers.redraw();
+        commit(); obj.params.nuclideIdx = parseInt(k, 10); helpers.redraw();
       }));
     }
     if (p.subMode === 'reaction' && visibleIds.has('rxnId')) {
       const items = Nuc.REACTIONS.map((r) => ({ key: r.id, label: r.name }));
       body.appendChild(ui.createDropdown('Chọn phản ứng hạt nhân', items, p.rxnId, (k) => {
-        commit(); p.rxnId = k; helpers.redraw();
+        commit(); obj.params.rxnId = k; helpers.redraw();
       }));
     }
   }

@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.081211').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.090418').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -595,26 +595,108 @@
         return;
       }
       redrawSurface(sid);
+      if (physCtrlTarget && physCtrlTarget.sid === sid && physCtrlTarget.obj && physCtrlTarget.obj.isRunning && physCtrlPanelEl && physCtrlPanelEl.style.display !== 'none') {
+        const nowScrub = performance.now();
+        if (!physCtrlPanelEl._lastScrubSync || nowScrub - physCtrlPanelEl._lastScrubSync >= 90) {
+          physCtrlPanelEl._lastScrubSync = nowScrub;
+          const scrubWrap = physCtrlPanelEl.querySelector('[data-nk-time-scrubber="1"]');
+          const scrubInp = scrubWrap && scrubWrap.querySelector('input[type="range"]');
+          if (scrubInp && document.activeElement !== scrubInp) {
+            const curT = typeof physCtrlTarget.obj.time === 'number' ? physCtrlTarget.obj.time : 0;
+            scrubInp.value = String(Number(curT.toFixed(3)));
+            const valSpan = scrubWrap.querySelector('[data-val-span="1"]');
+            if (valSpan) valSpan.textContent = `${curT.toFixed(2)} s`;
+          }
+        }
+      }
       oscLoopTimers[sid] = requestAnimationFrame(step);
     };
     oscLoopTimers[sid] = requestAnimationFrame(step);
   }
 
-  // Bảng điều khiển độc lập, gọn gàng cho Vật lí (Con lắc đơn, Con lắc lò xo, Đồ thị Sin/Cos)
+  // Bảng điều khiển độc lập, gọn gàng cho Vật lí (Con lắc đơn, Con lắc lò xo, Đồ thị Sin/Cos, VL10–11–12)
   let physCtrlTarget = null; // { sid, obj }
   let physCtrlPanelEl = null;
+
+  function clampPhysCtrlPanelToViewport(el) {
+    if (!el || el.style.display === 'none') return;
+    if (el.style.left && el.style.left !== 'auto') {
+      const rect = el.getBoundingClientRect();
+      const maxL = Math.max(6, window.innerWidth - rect.width - 6);
+      const maxT = Math.max(6, window.innerHeight - Math.min(rect.height, window.innerHeight - 16) - 6);
+      const nextL = Math.max(6, Math.min(maxL, rect.left));
+      const nextT = Math.max(6, Math.min(maxT, rect.top));
+      el.style.left = Math.round(nextL) + 'px';
+      el.style.top = Math.round(nextT) + 'px';
+    }
+  }
 
   function ensurePhysCtrlPanel() {
     if (physCtrlPanelEl) return physCtrlPanelEl;
     const el = document.createElement('div');
     el.id = 'nk-physics-ctrl-panel';
     el.style.cssText = [
-      'position:fixed', 'top:76px', 'right:18px', 'width:258px', 'z-index:9999',
-      'background:rgba(15, 23, 42, 0.92)', 'backdrop-filter:blur(10px)',
-      'color:#F8FAFC', 'border:1px solid rgba(148,163,184,0.35)', 'border-radius:12px',
-      'box-shadow:0 12px 30px rgba(0,0,0,0.35)', 'font-family:system-ui,-apple-system,sans-serif',
-      'font-size:12.5px', 'display:none', 'user-select:none', 'overflow:hidden'
+      'position:fixed', 'top:76px', 'right:18px', 'width:258px', 'z-index:10050',
+      'background:rgba(15, 23, 42, 0.94)', 'backdrop-filter:blur(10px)',
+      'color:#F8FAFC', 'border:1px solid rgba(148,163,184,0.38)', 'border-radius:12px',
+      'box-shadow:0 12px 30px rgba(0,0,0,0.40)', 'font-family:system-ui,-apple-system,sans-serif',
+      'font-size:12.5px', 'display:none', 'user-select:none', 'overflow:hidden',
+      'touch-action:manipulation'
     ].join(';');
+
+    // Cô lập hoàn toàn sự kiện trong bảng điều khiển để KHÔNG bao giờ rò sang canvas / document
+    ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'wheel'].forEach((evName) => {
+      el.addEventListener(evName, (ev) => { ev.stopPropagation(); });
+    });
+
+    // Header cố định (không bị hủy DOM khi bấm nút bên trong -> tránh giật/cuộn/đóng nhầm)
+    const hdr = document.createElement('div');
+    hdr.className = 'nk-phys-ctrl-hdr';
+    hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:rgba(30,41,59,0.96);border-bottom:1px solid rgba(148,163,184,0.22);cursor:move;font-weight:700;font-size:12.5px;touch-action:none;';
+    const titleSpan = document.createElement('span');
+    titleSpan.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    hdr.appendChild(titleSpan);
+
+    const btnClose = document.createElement('button');
+    btnClose.type = 'button';
+    btnClose.textContent = '✕';
+    btnClose.title = 'Đóng bảng điều khiển';
+    btnClose.style.cssText = 'flex:none;width:26px;height:26px;border-radius:6px;background:rgba(148,163,184,0.14);border:none;color:#CBD5E1;font-size:13px;cursor:pointer;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;';
+    btnClose.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); });
+    btnClose.addEventListener('click', (ev) => { ev.stopPropagation(); closePhysCtrlPanel(); });
+    hdr.appendChild(btnClose);
+    el.appendChild(hdr);
+
+    // Kéo thả di chuyển bảng điều khiển
+    hdr.addEventListener('pointerdown', (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+      ev.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const ox = ev.clientX - rect.left, oy = ev.clientY - rect.top;
+      el.style.right = 'auto';
+      el.style.left = rect.left + 'px';
+      el.style.top = rect.top + 'px';
+      const onMove = (mv) => {
+        el.style.left = Math.max(6, Math.min(window.innerWidth - el.offsetWidth - 6, mv.clientX - ox)) + 'px';
+        el.style.top = Math.max(6, Math.min(window.innerHeight - el.offsetHeight - 6, mv.clientY - oy)) + 'px';
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+
+    const body = document.createElement('div');
+    body.className = 'nk-phys-ctrl-body';
+    body.style.cssText = 'padding:10px;display:flex;flex-direction:column;gap:9px;max-height:calc(100vh - 135px);overflow-y:auto;';
+    el.appendChild(body);
+
+    el._titleSpan = titleSpan;
+    el._bodyEl = body;
     document.body.appendChild(el);
     physCtrlPanelEl = el;
     return el;
@@ -626,6 +708,7 @@
   }
 
   function openPhysCtrlPanel(sid, obj) {
+    if (obj && typeof ensureGeomId === 'function') ensureGeomId(obj);
     physCtrlTarget = { sid, obj };
     renderPhysCtrlPanel();
   }
@@ -636,12 +719,20 @@
       el.style.display = 'none';
       return;
     }
-    const { sid, obj } = physCtrlTarget;
+    const sid = physCtrlTarget.sid;
+    let obj = physCtrlTarget.obj;
     const list = state.annots[sid] || [];
     if (!list.includes(obj)) {
-      el.style.display = 'none';
-      physCtrlTarget = null;
-      return;
+      const targetId = obj && obj.id;
+      const matched = targetId ? list.find((o) => o && o.id === targetId && !o.hidden) : null;
+      if (matched) {
+        obj = matched;
+        physCtrlTarget.obj = matched;
+      } else {
+        el.style.display = 'none';
+        physCtrlTarget = null;
+        return;
+      }
     }
     el.style.display = 'block';
     el.style.width = (obj.isDynamicsLab || obj.isMeasurementLab || obj.isKinematicsLab || obj.isOscWaveLab || obj.isVL12Lab) ? '296px' : '258px';
@@ -665,43 +756,10 @@
           ? (obj.orient === 'v' ? '🌀 Con lắc lò xo đứng' : '🌀 Con lắc lò xo ngang')
           : '〰️ Đồ thị Sin / Cos';
 
-    el.innerHTML = '';
-    // Header (kéo di chuyển bảng)
-    const hdr = document.createElement('div');
-    hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(30,41,59,0.95);border-bottom:1px solid rgba(148,163,184,0.2);cursor:move;font-weight:700;font-size:12.5px;';
-    hdr.innerHTML = `<span>${title}</span>`;
-    const btnClose = document.createElement('button');
-    btnClose.type = 'button';
-    btnClose.textContent = '✕';
-    btnClose.style.cssText = 'background:transparent;border:none;color:#94A3B8;font-size:14px;cursor:pointer;padding:0 4px;line-height:1;';
-    btnClose.addEventListener('click', closePhysCtrlPanel);
-    hdr.appendChild(btnClose);
-    el.appendChild(hdr);
-
-    // Kéo thả di chuyển bảng điều khiển
-    hdr.addEventListener('pointerdown', (ev) => {
-      if (ev.target === btnClose) return;
-      ev.preventDefault();
-      const rect = el.getBoundingClientRect();
-      const ox = ev.clientX - rect.left, oy = ev.clientY - rect.top;
-      el.style.right = 'auto';
-      el.style.left = rect.left + 'px';
-      el.style.top = rect.top + 'px';
-      const onMove = (mv) => {
-        el.style.left = Math.max(6, Math.min(window.innerWidth - el.offsetWidth - 6, mv.clientX - ox)) + 'px';
-        el.style.top = Math.max(6, Math.min(window.innerHeight - el.offsetHeight - 6, mv.clientY - oy)) + 'px';
-      };
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-      };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-    });
-
-    const body = document.createElement('div');
-    body.style.cssText = 'padding:10px;display:flex;flex-direction:column;gap:9px;max-height:calc(100vh - 135px);overflow-y:auto;';
-    el.appendChild(body);
+    if (el._titleSpan) el._titleSpan.textContent = title;
+    const body = el._bodyEl;
+    const prevScrollTop = body ? body.scrollTop : 0;
+    body.innerHTML = '';
 
     const makeBtn = (label, bg, onClick) => {
       const b = document.createElement('button');
@@ -1272,6 +1330,8 @@
       ));
       body.appendChild(row2);
     }
+    if (body) body.scrollTop = prevScrollTop;
+    clampPhysCtrlPanelToViewport(el);
   }
 
   function redrawSurface(sid) {
@@ -10019,6 +10079,7 @@
       { color: activeColor(), width: activeWidth() }
     );
     const startIdx = state.annots[sid].length;
+    if (typeof ensureGeomId === 'function') objs.forEach((o) => { if (o) ensureGeomId(o); });
     state.annots[sid].push(...objs);
     if (typeof syncLinkedEndpoints === 'function') syncLinkedEndpoints(state.annots[sid]);
     const isDynCreated = Boolean(objs[0] && objs[0].isDynamicsLab);
@@ -12494,6 +12555,7 @@
 
     const k = (e.key || '').toLowerCase();
     const mod = e.ctrlKey || e.metaKey;
+    if (!mod && ae && physCtrlPanelEl && physCtrlPanelEl.contains(ae) && e.key !== 'Escape') return;
 
     if (mod && !e.altKey) {
       if (k === 's' && !e.shiftKey) {
@@ -14297,7 +14359,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.081211';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.090418';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
@@ -14426,6 +14488,7 @@
     if (sess && Array.isArray(sess.annots) && sess.annots.length > 0) {
       ensureStacks(sid);
       state.annots[sid] = restoreAnnotList(sess.annots);
+      syncPhysCtrlPanelAfterListChange(sid);
       if (surfaces[sid]) redrawSurface(sid);
     }
     return sess;

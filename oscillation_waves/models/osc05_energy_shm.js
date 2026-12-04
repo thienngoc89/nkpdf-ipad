@@ -55,7 +55,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({});
+    Core.syncParamsInPlace(obj, validateParams, {}, true);
     const st = Solver.evalEnergy({ ...obj.params, phiRad: 0 }, 0);
     obj.tMax = st.T * 2;
     Core.resetTime(obj);
@@ -68,8 +68,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 700, h = obj.h || 420;
     const sc = Math.min(w / 700, h / 420);
     const layers = obj.layers || {};
@@ -215,16 +214,16 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('graphMode')) {
       body.appendChild(ui.createSelectChips('Đồ thị năng lượng', [
         { key: 'vs_x', label: 'Parabol theo x' },
         { key: 'vs_t', label: 'Tuần hoàn theo t' }
-      ], p.graphMode, (k) => { commit(); p.graphMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.graphMode, (k) => { commit(); obj.params.graphMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('jumpPos')) {
-      const st0 = Solver.evalEnergy({ ...p, phiRad: 0 }, 0);
+      const st0 = Solver.evalEnergy({ ...obj.params, phiRad: 0 }, 0);
       const T = st0.T;
       body.appendChild(ui.createSelectChips('Tua nhanh mốc năng lượng', [
         { key: '0', label: 'Biên (Wt max)' },
@@ -233,7 +232,7 @@
         { key: 'vtcb', label: 'VTCB (Wđ max)' }
       ], '', (k) => {
         commit();
-        p.phiDeg = 0;
+        obj.params.phiDeg = 0;
         const tMap = { '0': 0, 'eq': T / 8, '3x': T / 6, 'vtcb': T / 4 };
         Core.scrubTo(obj, tMap[k] || 0);
         helpers.redraw(); helpers.rerenderPanel();
@@ -242,19 +241,19 @@
     if (visibleIds.has('A')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Biên độ A', min: 2, max: 20, step: 0.5, value: Number((p.A * 100).toFixed(1)), unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.A = v / 100; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.A = v / 100; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('k')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Độ cứng k', min: 5, max: 150, step: 5, value: p.k, unit: 'N/m',
-        onCommit: commit, onChange: (v) => { p.k = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.k = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('m')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Khối lượng m', min: 0.05, max: 2.0, step: 0.05, value: p.m, unit: 'kg',
-        onCommit: commit, onChange: (v) => { p.m = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.m = v; helpers.redraw(); }
       }));
     }
   }

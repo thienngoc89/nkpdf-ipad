@@ -54,7 +54,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({});
+    Core.syncParamsInPlace(obj, validateParams, {}, true);
     Core.resetTime(obj);
   }
 
@@ -70,8 +70,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 430;
     const sc = Math.min(w / 720, h / 430);
     const layers = obj.layers || {};
@@ -228,7 +227,7 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('band')) {
       const picks = [
@@ -242,28 +241,28 @@
       ];
       body.appendChild(ui.createSelectChips('Chọn nhanh miền sóng', picks, '', (k) => {
         const hit = picks.find((x) => x.key === k);
-        if (hit) { commit(); p.log10Lambda = hit.lg; helpers.redraw(); helpers.rerenderPanel(); }
+        if (hit) { commit(); obj.params.log10Lambda = hit.lg; helpers.redraw(); helpers.rerenderPanel(); }
       }, 2));
     }
     if (visibleIds.has('log10Lambda')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Bước sóng log₁₀(λ)', min: -13, max: 3, step: 0.1, value: p.log10Lambda,
         fmt: (v) => `10^(${Core.fmt(v, 1)}) m`,
-        onCommit: commit, onChange: (v) => { p.log10Lambda = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.log10Lambda = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('fields')) {
       const row = document.createElement('div');
       row.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;';
-      row.appendChild(ui.createToggleBtn('Điện trường E', p.showE, () => { commit(); p.showE = !p.showE; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
-      row.appendChild(ui.createToggleBtn('Từ trường B', p.showB, () => { commit(); p.showB = !p.showB; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
-      row.appendChild(ui.createToggleBtn('Lược vectơ', p.showVectors, () => { commit(); p.showVectors = !p.showVectors; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'));
+      row.appendChild(ui.createToggleBtn('Điện trường E', p.showE, () => { commit(); obj.params.showE = !obj.params.showE; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
+      row.appendChild(ui.createToggleBtn('Từ trường B', p.showB, () => { commit(); obj.params.showB = !obj.params.showB; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
+      row.appendChild(ui.createToggleBtn('Lược vectơ', p.showVectors, () => { commit(); obj.params.showVectors = !obj.params.showVectors; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'));
       body.appendChild(row);
     }
     if (visibleIds.has('waveCycles')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Số chu kì hiển thị', min: 1.0, max: 4.0, step: 0.2, value: p.waveCycles,
-        onCommit: commit, onChange: (v) => { p.waveCycles = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.waveCycles = v; helpers.redraw(); }
       }));
     }
   }

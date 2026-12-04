@@ -41,20 +41,29 @@
     if (obj && typeof obj.time === 'number' && Number.isFinite(obj.time) && (raw.t == null || Math.abs(obj.time - raw.t) > 1e-9)) raw.t = obj.time;
     if (obj && typeof obj.playSpeed === 'number' && SPEED_PRESETS.includes(obj.playSpeed)) raw.speed = obj.playSpeed;
     if (obj && typeof obj.pauseAtEvents === 'boolean') raw.pauseAtEvents = obj.pauseAtEvents;
-    const tc = validateTimeCtrl(raw, raw.tMax || 10);
+    const tcData = validateTimeCtrl(raw, raw.tMax || 10);
     if (obj) {
-      obj.timeCtrl = tc;
-      obj.time = tc.t;
-      obj.tMax = tc.tMax;
-      obj.playSpeed = tc.speed;
-      obj.pauseAtEvents = tc.pauseAtEvents;
+      if (obj.timeCtrl && typeof obj.timeCtrl === 'object') {
+        Object.assign(obj.timeCtrl, tcData);
+      } else {
+        obj.timeCtrl = tcData;
+      }
+      obj.time = obj.timeCtrl.t;
+      obj.tMax = obj.timeCtrl.tMax;
+      obj.playSpeed = obj.timeCtrl.speed;
+      obj.pauseAtEvents = obj.timeCtrl.pauseAtEvents;
+      return obj.timeCtrl;
     }
-    return tc;
+    return tcData;
   }
 
   function writeBack(obj, tc) {
     if (!obj) return;
-    obj.timeCtrl = tc;
+    if (obj.timeCtrl && typeof obj.timeCtrl === 'object' && obj.timeCtrl !== tc) {
+      Object.assign(obj.timeCtrl, tc);
+    } else {
+      obj.timeCtrl = tc;
+    }
     obj.time = tc.t;
     obj.tMax = tc.tMax;
     obj.playSpeed = tc.speed;

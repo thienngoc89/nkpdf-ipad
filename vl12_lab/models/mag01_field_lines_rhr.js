@@ -46,7 +46,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ sourceType: obj.params ? obj.params.sourceType : 'wire' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { sourceType: obj.params ? obj.params.sourceType : 'wire' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function getStageBox(obj) {
@@ -56,7 +56,7 @@
   }
 
   function getInteractiveHandles(obj) {
-    const p = validateParams(obj.params);
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const st = getStageBox(obj);
     return [{ id: 'compass', x: st.x + p.probeXFrac * st.w, y: st.y + p.probeYFrac * st.h, r: 16 * st.sc }];
   }
@@ -102,7 +102,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 440;
     const st = getStageBox(obj); const sc = st.sc;
     const cx = st.x + st.w * 0.5, cy = st.y + st.h * 0.5;
@@ -273,42 +273,42 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('sourceType')) {
       body.appendChild(ui.createSelectChips('Chọn nguồn sinh từ trường', [
         { key: 'magnet', label: '🧲 Nam châm' },
         { key: 'wire', label: '⚡ Dây thẳng' },
         { key: 'loop', label: '⭕ Khung tròn' },
         { key: 'solenoid', label: '🌀 Ống dây' }
-      ], p.sourceType, (k) => { commit(); p.sourceType = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.sourceType, (k) => { commit(); obj.params.sourceType = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('flipDir')) {
       body.appendChild(ui.createToggleBtn(p.flipDir ? '🔄 Đang ĐẢO chiều I / N–S' : '🔄 Chiều chuẩn (nhấn để đảo)', p.flipDir, () => {
-        commit(); p.flipDir = !p.flipDir; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.flipDir = !obj.params.flipDir; helpers.redraw(); helpers.rerenderPanel();
       }, '#D97706'));
     }
     if (visibleIds.has('currentA') && p.sourceType !== 'magnet') {
       body.appendChild(ui.createTouchSlider({
         label: 'Dòng điện I', min: 0.5, max: 20, step: 0.5, value: p.currentA, unit: 'A',
-        onCommit: commit, onChange: (v) => { p.currentA = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.currentA = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('geomCm') && p.sourceType !== 'magnet') {
       const gLbl = p.sourceType === 'wire' ? 'Khoảng cách r' : (p.sourceType === 'loop' ? 'Bán kính R' : 'Chiều dài ống ℓ');
       body.appendChild(ui.createTouchSlider({
         label: gLbl, min: 2, max: 30, step: 1, value: p.geomCm, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.geomCm = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.geomCm = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('turnsN') && (p.sourceType === 'loop' || p.sourceType === 'solenoid')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Số vòng dây N', min: 1, max: 200, step: 5, value: p.turnsN, unit: 'vòng',
-        onCommit: commit, onChange: (v) => { p.turnsN = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.turnsN = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('showRHR')) {
       body.appendChild(ui.createToggleBtn(p.showRHR ? '✋ Quy tắc nắm tay phải: BẬT' : '✋ Quy tắc nắm tay phải: TẮT', p.showRHR, () => {
-        commit(); p.showRHR = !p.showRHR; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.showRHR = !obj.params.showRHR; helpers.redraw(); helpers.rerenderPanel();
       }, '#16A34A'));
     }
   }

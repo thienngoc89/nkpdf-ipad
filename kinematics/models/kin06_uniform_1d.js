@@ -306,13 +306,12 @@
     } else if (handle.id === 'pt2') {
       p.dragPt2 = { t: Core.clamp(nt, p.dragPt1.t + 0.5, p.tMax), x: Core.clamp(nx, -180, 180) };
     } else return false;
-    obj.params = validateParams(p);
+    Core.syncParamsInPlace(obj, validateParams, p);
     return true;
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
 
     if (isVisible('preset_picker')) {
       container.appendChild(P.createDropdown('📋 Chọn dạng bài (9 dạng):', [
@@ -327,7 +326,7 @@
         { key: 'graph_drag', label: '9. Kéo 2 điểm trên đồ thị x–t suy ra PT' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0; obj.isRunning = false;
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -342,7 +341,7 @@
         { key: 'xds', label: 'So sánh x,d,s' }
       ], p.graphType, (gt) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, graphType: gt });
+        Core.syncParamsInPlace(obj, validateParams, { graphType: gt });
         helpers.redraw(); helpers.rerenderPanel();
       }, 3));
     }
@@ -350,21 +349,21 @@
     if (isVisible('kin_params')) {
       container.appendChild(P.createTouchSlider({
         label: 'Tọa độ ban đầu x₀', value: p.x0, min: -100, max: 120, step: 5, unit: 'm',
-        onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, x0: v }); helpers.redraw(); }
+        onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { x0: v }); helpers.redraw(); }
       }));
       if (!isMultiStagePreset(p.preset) && p.preset !== 'graph_drag') {
         container.appendChild(P.createTouchSlider({
           label: 'Vận tốc v', value: p.v, min: -30, max: 30, step: 1, unit: 'm/s',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { v }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
           label: 'Thời điểm xuất phát t₀', value: p.t0, min: 0, max: Math.max(1, p.tMax - 1), step: 0.5, unit: 's',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, t0: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { t0: v }); helpers.redraw(); }
         }));
       }
       container.appendChild(P.createTouchSlider({
         label: 'Tổng thời gian T', value: p.tMax, min: 4, max: 30, step: 1, unit: 's',
-        onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, tMax: v }); helpers.redraw(); }
+        onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { tMax: v }); helpers.redraw(); }
       }));
     }
   }

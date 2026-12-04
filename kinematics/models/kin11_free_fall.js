@@ -606,8 +606,7 @@
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
 
     if (isVisible('preset_picker')) {
       container.appendChild(P.createDropdown('📋 Chọn dạng bài Rơi tự do (10 dạng):', [
@@ -623,7 +622,7 @@
         { key: 'two_vertical', label: '10. Hai vật chuyển động thẳng đứng gặp nhau' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0; obj.isRunning = false;
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -636,7 +635,7 @@
         { key: '10', label: '10' }
       ], String(p.g), (gv) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, g: parseFloat(gv) });
+        Core.syncParamsInPlace(obj, validateParams, { g: parseFloat(gv) });
         obj.time = 0;
         helpers.redraw(); helpers.rerenderPanel();
       }, 3));
@@ -646,20 +645,20 @@
       if (p.preset === 'water_drops') {
         container.appendChild(P.createTouchSlider({
           label: 'Số giọt nước n', value: p.drops.count, min: 3, max: 8, step: 1, unit: 'giọt',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, drops: { ...p.drops, count: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { drops: { ...obj.params.drops, count: v } }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
           label: `Khoảng cách giọt ${p.drops.i} & ${p.drops.j} (D)`, value: p.drops.distD, min: 1, max: 30, step: 0.5, unit: 'm',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, drops: { ...p.drops, reverseMode: true, distD: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { drops: { ...obj.params.drops, reverseMode: true, distD: v } }); helpers.redraw(); }
         }));
       } else if (p.preset === 'window_drop') {
         container.appendChild(P.createTouchSlider({
           label: 'Chiều cao cửa sổ H', value: p.win.heightM, min: 1, max: 6, step: 0.2, unit: 'm',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, win: { ...p.win, heightM: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { win: { ...obj.params.win, heightM: v } }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
           label: 'Thời gian qua cửa sổ Δt', value: p.win.dtPass, min: 0.1, max: 1.5, step: 0.05, unit: 's',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, win: { ...p.win, reverseMode: true, dtPass: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { win: { ...obj.params.win, reverseMode: true, dtPass: v } }); helpers.redraw(); }
         }));
       } else if (p.preset === 'vacuum_vs_air') {
         container.appendChild(P.createSelectChips('🧪 Môi trường rơi:', [
@@ -667,18 +666,18 @@
           { key: 'air', label: '🌬 Có lực cản F_c=kv²' }
         ], p.air.enabled ? 'air' : 'vac', (m) => {
           helpers.commitUndo();
-          obj.params = validateParams({ ...p, air: { ...p.air, enabled: m === 'air' } });
+          Core.syncParamsInPlace(obj, validateParams, { air: { ...obj.params.air, enabled: m === 'air' } });
           obj.time = 0;
           helpers.redraw(); helpers.rerenderPanel();
         }, 2));
       } else if (p.preset === 'two_vertical') {
         container.appendChild(P.createTouchSlider({
           label: 'Độ cao thả Vật 1 (h₁)', value: p.vert2.h1, min: 10, max: 120, step: 5, unit: 'm',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, vert2: { ...p.vert2, h1: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { vert2: { ...obj.params.vert2, h1: v } }); helpers.redraw(); }
         }));
         container.appendChild(P.createTouchSlider({
           label: 'Vận tốc ném lên Vật 2 (v₀₂)', value: p.vert2.v02, min: 5, max: 45, step: 1, unit: 'm/s',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, vert2: { ...p.vert2, v02: v } }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { vert2: { ...obj.params.vert2, v02: v } }); helpers.redraw(); }
         }));
         // 1-tap shortcut to KIN13 (vl10_dyn_projectile) for 1-body vertical throw — ZERO duplication!
         if (helpers && typeof helpers.insertShape === 'function') {
@@ -689,7 +688,7 @@
       } else {
         container.appendChild(P.createTouchSlider({
           label: 'Độ cao thả rơi h₀', value: p.h0, min: 5, max: 200, step: 5, unit: 'm',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, h0: v }); obj.time = 0; helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { h0: v }); obj.time = 0; helpers.redraw(); }
         }));
       }
     }

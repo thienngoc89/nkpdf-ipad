@@ -103,7 +103,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
     obj.layers = { showReading: true, showRangeDiv: true, showGuides: true, showFormula: true, showError: false };
@@ -211,9 +211,9 @@
 
     if (p.mode === 'hooke_sim') {
       const nextM = Core.roundDec(nextF / p.g, 3);
-      obj.params = validateParams({ ...p, forceN: nextF, hangingMassKg: nextM });
+      Core.syncParamsInPlace(obj, validateParams, { forceN: nextF, hangingMassKg: nextM });
     } else {
-      obj.params = validateParams({ ...p, forceN: nextF });
+      Core.syncParamsInPlace(obj, validateParams, { forceN: nextF });
     }
     return true;
   }
@@ -403,7 +403,7 @@
     const p = calc.params;
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };
@@ -491,8 +491,8 @@
         { minHeight: 30, fontSize: 10.8 }
       );
       grid.appendChild(mkTog(layers.showReading, '✓ Kết quả F', '🙈 Ẩn kết quả', () => { layers.showReading = !layers.showReading; }));
-      grid.appendChild(mkTog(p.showVectors, '✓ Vectơ lực P,Fđh', 'Ẩn vectơ lực', () => { obj.params = validateParams({ ...p, showVectors: !p.showVectors }); }));
-      grid.appendChild(mkTog(p.showMass, '✓ Vật treo', 'Ẩn vật treo', () => { obj.params = validateParams({ ...p, showMass: !p.showMass }); }));
+      grid.appendChild(mkTog(p.showVectors, '✓ Vectơ lực P,Fđh', 'Ẩn vectơ lực', () => { Core.syncParamsInPlace(obj, validateParams, { showVectors: !obj.params.showVectors }); }));
+      grid.appendChild(mkTog(p.showMass, '✓ Vật treo', 'Ẩn vật treo', () => { Core.syncParamsInPlace(obj, validateParams, { showMass: !obj.params.showMass }); }));
       grid.appendChild(mkTog(layers.showRangeDiv, '✓ GHĐ & ĐCNN', 'Ẩn GHĐ–ĐCNN', () => { layers.showRangeDiv = !layers.showRangeDiv; }));
       return grid;
     }

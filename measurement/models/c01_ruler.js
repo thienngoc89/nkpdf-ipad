@@ -108,7 +108,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
     obj.layers = Serialization ? Serialization.defaultLayersForMode('explain') : { showReading: true, showRangeDiv: true, showGuides: true, showFormula: true, showError: false };
@@ -203,12 +203,12 @@
 
     if (role === 'c01_x1') {
       const nextX1 = Core.clamp(snapped, p.brokenStart, p.objEnd - calc.spec.stepDiv);
-      obj.params = validateParams({ ...p, objStart: nextX1 });
+      Core.syncParamsInPlace(obj, validateParams, { objStart: nextX1 });
       return true;
     }
     if (role === 'c01_x2') {
       const nextX2 = Core.clamp(snapped, p.objStart + calc.spec.stepDiv, calc.spec.maxVal);
-      obj.params = validateParams({ ...p, objEnd: nextX2 });
+      Core.syncParamsInPlace(obj, validateParams, { objEnd: nextX2 });
       return true;
     }
     if (role === 'c01_body') {
@@ -216,7 +216,7 @@
       let nextStart = Core.roundToStep(rawVal - len * 0.5, calc.spec.stepDiv, 0);
       nextStart = Core.clamp(nextStart, p.brokenStart, calc.spec.maxVal - len);
       const nextEnd = Core.roundDec(nextStart + len, calc.spec.decimals + 1);
-      obj.params = validateParams({ ...p, objStart: nextStart, objEnd: nextEnd });
+      Core.syncParamsInPlace(obj, validateParams, { objStart: nextStart, objEnd: nextEnd });
       return true;
     }
     return false;
@@ -414,7 +414,7 @@
     const p = calc.params;
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

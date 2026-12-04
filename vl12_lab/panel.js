@@ -50,7 +50,7 @@
       ...cfg,
       fmt: (cfg && typeof cfg.fmt === 'function') ? cfg.fmt : (v) => `${Core.fmt(v, 2)}${unit}`,
       onCommit: (cfg && cfg.onCommit) || (() => {}),
-      onChange: (v) => { if (cfg && typeof cfg.onChange === 'function') cfg.onChange(v, false); }
+      onChange: (v, isStep) => { if (cfg && typeof cfg.onChange === 'function') cfg.onChange(v, Boolean(isStep)); }
     };
     if (MeasPanel && MeasPanel.createTouchSlider) return MeasPanel.createTouchSlider(normCfg);
     const wrap = document.createElement('div');
@@ -168,14 +168,16 @@
       }, { minHeight: 33, fontSize: 11 }));
       body.appendChild(playRow);
 
-      body.appendChild(createTouchSlider({
+      const scrubEl = createTouchSlider({
         label: `Thời gian (0 – ${Core.fmt(tc.tMax, 1)} s)`,
         min: 0, max: tc.tMax, step: Number(Math.max(0.01, tc.tMax / 200).toFixed(3)),
         value: Number(tc.t.toFixed(3)),
         fmt: (v) => `${v.toFixed(2)} s`,
         onCommit: commitUndo,
         onChange: (v) => { Core.scrubTo(obj, v); helpers.redraw(); }
-      }));
+      });
+      scrubEl.dataset.nkTimeScrubber = '1';
+      body.appendChild(scrubEl);
 
       const spRow = document.createElement('div');
       spRow.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:3px;';

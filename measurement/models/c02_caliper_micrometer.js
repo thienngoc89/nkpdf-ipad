@@ -86,12 +86,12 @@
 
   function reset(obj) {
     const curKind = (obj.params && obj.params.kind) || 'caliper';
-    obj.params = validateParams({
+    Core.syncParamsInPlace(obj, validateParams, {
       ...DEFAULT_PARAMS,
       kind: curKind,
       readingMm: curKind === 'micrometer' ? 7.82 : 23.65,
       zeroErrorMm: 0
-    });
+    }, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
   }
@@ -204,7 +204,7 @@
     if (role === 'c02_jaw' && calc.kind === 'caliper') {
       const rawMm = L.mmOffset + (lx - (L.beamX + 14 * L.sc)) / Math.max(1, L.pxPerMm);
       const readingMm = Core.clamp(Core.roundToStep(rawMm - calc.params.zeroErrorMm, calc.params.precMm, 0), 0, 120);
-      obj.params = validateParams({ ...calc.params, readingMm });
+      Core.syncParamsInPlace(obj, validateParams, { readingMm });
       return true;
     }
     if (role === 'c02_thimble' && calc.kind === 'micrometer') {
@@ -212,7 +212,7 @@
       const sleeveSpan = 165 * L.sc;
       const rawL = Core.clamp(((lx - 18 * L.sc - sleeveX1) / Math.max(1, sleeveSpan)) * 25, 0, 25);
       const readingMm = Core.clamp(Core.roundToStep(rawL - calc.params.zeroErrorMm, 0.01, 0), 0, 25);
-      obj.params = validateParams({ ...calc.params, readingMm });
+      Core.syncParamsInPlace(obj, validateParams, { readingMm });
       return true;
     }
     return false;
@@ -568,7 +568,7 @@
     const p = calc.params;
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

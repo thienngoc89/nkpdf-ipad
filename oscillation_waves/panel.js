@@ -56,7 +56,7 @@
       ...cfg,
       fmt: (cfg && typeof cfg.fmt === 'function') ? cfg.fmt : (v) => `${Core.fmt(v, 2)}${unit}`,
       onCommit: (cfg && cfg.onCommit) || (() => {}),
-      onChange: (v) => { if (cfg && typeof cfg.onChange === 'function') cfg.onChange(v, false); }
+      onChange: (v, isStep) => { if (cfg && typeof cfg.onChange === 'function') cfg.onChange(v, Boolean(isStep)); }
     };
     if (MeasPanel && MeasPanel.createTouchSlider) return MeasPanel.createTouchSlider(normCfg);
     const wrap = document.createElement('div');
@@ -195,7 +195,7 @@
       }, { minHeight: 34, fontSize: 11 }));
       body.appendChild(playRow);
 
-      body.appendChild(createTouchSlider({
+      const scrubEl = createTouchSlider({
         label: `Thời điểm t (0 – ${tc.tMax.toFixed(1)} s)`,
         min: 0,
         max: tc.tMax,
@@ -204,7 +204,9 @@
         fmt: (v) => `${v.toFixed(2)} s`,
         onCommit: commitUndo,
         onChange: (v) => { Core.scrubTo(obj, v); helpers.redraw(); }
-      }));
+      });
+      scrubEl.dataset.nkTimeScrubber = '1';
+      body.appendChild(scrubEl);
 
       const spRow = document.createElement('div');
       spRow.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:3px;';

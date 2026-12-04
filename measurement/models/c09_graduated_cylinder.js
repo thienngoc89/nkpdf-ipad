@@ -88,7 +88,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
     obj.layers = { showReading: true, showRangeDiv: true, showGuides: true, showFormula: true, showError: false };
@@ -165,12 +165,12 @@
     const rawV = LinearScale.posToValue(calc.spec, ly, L.scaleBot, L.scaleTop);
     const snapped = Core.roundToStep(rawV, calc.spec.stepDiv, 0);
     if (role === 'c09_v1') {
-      obj.params = validateParams({ ...calc.params, v1Ml: Core.clamp(snapped, 0, calc.spec.maxVal) });
+      Core.syncParamsInPlace(obj, validateParams, { v1Ml: Core.clamp(snapped, 0, calc.spec.maxVal) });
       return true;
     }
     if (role === 'c09_v2') {
       const solidV = Core.clamp(snapped - calc.v1, 0, calc.spec.maxVal);
-      obj.params = validateParams({ ...calc.params, solidVolMl: solidV });
+      Core.syncParamsInPlace(obj, validateParams, { solidVolMl: solidV });
       return true;
     }
     return false;
@@ -349,7 +349,7 @@
     const p = calc.params;
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

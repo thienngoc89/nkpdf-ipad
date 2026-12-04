@@ -69,7 +69,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({});
+    Core.syncParamsInPlace(obj, validateParams, {}, true);
     Core.resetTime(obj);
   }
 
@@ -78,8 +78,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 700, h = obj.h || 420;
     const sc = Math.min(w / 700, h / 420);
     const layers = obj.layers || {};
@@ -251,15 +250,15 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('presets')) {
       body.appendChild(ui.createSelectChips('Nguồn âm thí nghiệm', SOURCE_PRESETS, '', (k) => {
         const hit = SOURCE_PRESETS.find((s) => s.key === k);
         if (hit) {
           commit();
-          p.f = hit.f; p.timebaseMs = hit.tb; p.waveform = hit.wf;
-          p.cursor1Div = 1.5; p.cursor2Div = Core.clamp(1.5 + (1000 / hit.f) / hit.tb, 0, 10);
+          obj.params.f = hit.f; obj.params.timebaseMs = hit.tb; obj.params.waveform = hit.wf;
+          obj.params.cursor1Div = 1.5; obj.params.cursor2Div = Core.clamp(1.5 + (1000 / hit.f) / hit.tb, 0, 10);
           helpers.redraw(); helpers.rerenderPanel();
         }
       }, 2));
@@ -267,18 +266,18 @@
     if (visibleIds.has('f')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tần số sóng âm f', min: 50, max: 2000, step: 10, value: p.f, unit: 'Hz',
-        onCommit: commit, onChange: (v) => { p.f = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.f = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('timebaseMs')) {
       body.appendChild(ui.createSelectChips('Timebase (ms/ô)', TIMEBASES.map((tb) => ({ key: tb, label: `${tb} ms` })), p.timebaseMs, (v) => {
-        commit(); p.timebaseMs = Number(v); helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.timebaseMs = Number(v); helpers.redraw(); helpers.rerenderPanel();
       }, 3));
     }
     if (visibleIds.has('quizHideF')) {
       body.appendChild(ui.createToggleBtn(
         p.quizHideF ? '🙈 Ẩn tần số f (Bài tập): BẬT' : '👁 Hiện tần số f chuẩn',
-        p.quizHideF, () => { commit(); p.quizHideF = !p.quizHideF; helpers.redraw(); helpers.rerenderPanel(); }, '#D97706'
+        p.quizHideF, () => { commit(); obj.params.quizHideF = !obj.params.quizHideF; helpers.redraw(); helpers.rerenderPanel(); }, '#D97706'
       ));
     }
     if (visibleIds.has('waveform')) {
@@ -287,20 +286,20 @@
         { key: 'harmonic', label: 'Nhạc âm' },
         { key: 'square', label: 'Vuông' },
         { key: 'triangle', label: 'Tam giác' }
-      ], p.waveform, (k) => { commit(); p.waveform = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.waveform, (k) => { commit(); obj.params.waveform = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('ampV')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Biên độ tín hiệu', min: 0.5, max: 3.6, step: 0.1, value: p.ampV, unit: 'V',
-        onCommit: commit, onChange: (v) => { p.ampV = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.ampV = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('snap1T')) {
       body.appendChild(ui.createBtn('📏 Đặt C₁–C₂ khớp đúng 1 chu kì T', '#0F766E', () => {
         commit();
         const divs = (1000 / p.f) / p.timebaseMs;
-        p.cursor1Div = 1.0;
-        p.cursor2Div = Number(Core.clamp(1.0 + divs, 0.5, 9.8).toFixed(2));
+        obj.params.cursor1Div = 1.0;
+        obj.params.cursor2Div = Number(Core.clamp(1.0 + divs, 0.5, 9.8).toFixed(2));
         helpers.redraw();
       }));
     }

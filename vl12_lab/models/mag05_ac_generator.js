@@ -41,11 +41,11 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({}); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, {}, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 750, h = obj.h || 450;
     const sc = Math.min(w / 750, h / 450);
     const t = Core.safeNum(obj.time, 0);
@@ -171,40 +171,40 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('freqHz')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tần số f', min: 0.5, max: 4.0, step: 0.5, value: p.freqHz, unit: 'Hz',
-        onCommit: commit, onChange: (v) => { p.freqHz = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.freqHz = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('turnsN')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Số vòng dây N', min: 20, max: 500, step: 20, value: p.turnsN, unit: 'vòng',
-        onCommit: commit, onChange: (v) => { p.turnsN = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.turnsN = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('B_T')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Cảm ứng từ B', min: 0.05, max: 1.2, step: 0.05, value: p.B_T, unit: 'T',
-        onCommit: commit, onChange: (v) => { p.B_T = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.B_T = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('showRMS')) {
       body.appendChild(ui.createToggleBtn(p.showRMS ? '📏 Đường hiệu dụng ±E: BẬT' : '📏 Đường hiệu dụng ±E: TẮT', p.showRMS, () => {
-        commit(); p.showRMS = !p.showRMS; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.showRMS = !obj.params.showRMS; helpers.redraw(); helpers.rerenderPanel();
       }, '#16A34A'));
     }
     if (visibleIds.has('S_cm2')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Diện tích khung S', min: 40, max: 400, step: 20, value: p.S_cm2, unit: 'cm²',
-        onCommit: commit, onChange: (v) => { p.S_cm2 = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.S_cm2 = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('resLoad')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Điện trở tải R', min: 5, max: 100, step: 5, value: p.resLoad, unit: 'Ω',
-        onCommit: commit, onChange: (v) => { p.resLoad = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.resLoad = v; helpers.redraw(); }
       }));
     }
   }

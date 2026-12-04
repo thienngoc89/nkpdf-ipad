@@ -346,8 +346,7 @@
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
 
     if (isVisible('preset_picker')) {
       container.appendChild(P.createDropdown('📋 Chọn tình huống (10 dạng):', [
@@ -363,7 +362,7 @@
         { key: 'plane_wind', label: '10. Máy bay bay trong gió' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0;
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -376,7 +375,7 @@
         { key: 'obj2', label: p.labels[1] }
       ], p.refFrame, (rf) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, refFrame: rf });
+        Core.syncParamsInPlace(obj, validateParams, { refFrame: rf });
         helpers.redraw(); helpers.rerenderPanel();
       }, 3));
     }
@@ -387,17 +386,17 @@
       container.appendChild(P.createTouchSlider({
         label: p.mode === 'rain' ? 'Tốc độ hạt mưa v_m' : `Vận tốc ${p.labels[0]}`,
         value: p.v12, min: 0, max: maxV, step: stepV, unit: 'm/s',
-        onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, v12: v }); helpers.redraw(); }
+        onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { v12: v }); helpers.redraw(); }
       }));
       container.appendChild(P.createTouchSlider({
         label: p.mode === 'rain' ? 'Tốc độ người/xe v_ng' : `Vận tốc ${p.labels[1]}`,
         value: p.v23, min: 0, max: maxV, step: stepV, unit: 'm/s',
-        onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, v23: v }); helpers.redraw(); }
+        onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { v23: v }); helpers.redraw(); }
       }));
       if (p.mode !== 'rain') {
         container.appendChild(P.createTouchSlider({
           label: `Góc hướng ${p.labels[1]}`, value: p.a23, min: -180, max: 180, step: 5, unit: '°',
-          onChange: (v, commit) => { if (commit) helpers.commitUndo(); obj.params = validateParams({ ...obj.params, a23: v }); helpers.redraw(); }
+          onChange: (v, commit) => { if (commit) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { a23: v }); helpers.redraw(); }
         }));
       }
     }
@@ -408,7 +407,7 @@
         { key: 'triangle', label: 'Tam giác' }
       ], p.vectorRule, (r) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, vectorRule: r });
+        Core.syncParamsInPlace(obj, validateParams, { vectorRule: r });
         helpers.redraw(); helpers.rerenderPanel();
       }, 2));
     }

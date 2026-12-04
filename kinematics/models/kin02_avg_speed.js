@@ -200,7 +200,7 @@
   function reset(obj) {
     obj.isRunning = false;
     obj.timeCtrl = TimeCtrl.createDefaultTimeCtrl(6, 1);
-    obj.params = makePreset(obj.params && obj.params.preset ? obj.params.preset : 'with_rest');
+    Core.syncParamsInPlace(obj, validateParams, makePreset(obj.params && obj.params.preset ? obj.params.preset : 'with_rest'), true);
   }
 
   function step(obj, dt) { return TimeCtrl.stepTime(obj, dt); }
@@ -325,10 +325,10 @@
   function dragLocalHandle() { return false; }
 
   function renderControls(container, obj, visibleIds, helpers, P) {
-    const p = validateParams(obj.params);
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const setP = (patch) => {
       helpers.commitUndo();
-      obj.params = validateParams({ ...p, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, { ...patch });
       helpers.redraw(); helpers.rerenderPanel();
     };
     if (visibleIds.has('preset_picker')) {
@@ -344,7 +344,7 @@
         { key: 'partial_return', label: '9. Đi rồi quay lại một phần' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = makePreset(k);
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         TimeCtrl.resetTime(obj);
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -363,7 +363,7 @@
             label: `${sg.label} (phút)`, value: Core.roundDec(sg.t / 60, 1), min: 0, max: 300, step: 5, unit: 'ph',
             onCommit: helpers.commitUndo,
             onChange: (v) => {
-              const next = p.segments.map((s, j) => j === idx ? { ...s, t: v * 60 } : s);
+              const next = obj.params.segments.map((s, j) => j === idx ? { ...s, t: v * 60 } : s);
               setP({ segments: next });
             }
           }));
@@ -372,7 +372,7 @@
             label: `v (${sg.label})`, value: Core.roundDec(Core.fromSI(sg.v, uSpd), 1), min: 1, max: 300, step: 5, unit: uSpd,
             onCommit: helpers.commitUndo,
             onChange: (v) => {
-              const next = p.segments.map((s, j) => j === idx ? { ...s, v: Core.toSI(v, uSpd) } : s);
+              const next = obj.params.segments.map((s, j) => j === idx ? { ...s, v: Core.toSI(v, uSpd) } : s);
               setP({ segments: next });
             }
           }));

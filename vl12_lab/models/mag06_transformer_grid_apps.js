@@ -51,7 +51,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ subMode: obj.params ? obj.params.subMode : 'transformer' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { subMode: obj.params ? obj.params.subMode : 'transformer' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function drawTransformer(ctx, w, h, sc, p, t, th) {
@@ -226,7 +226,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 740, h = obj.h || 450;
     const sc = Math.min(w / 740, h / 450);
     const t = Core.safeNum(obj.time, 0);
@@ -261,57 +261,57 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('subMode')) {
       body.appendChild(ui.createSelectChips('Chọn mô hình Bài 18', [
         { key: 'transformer', label: '🔌 Biến áp' },
         { key: 'grid', label: '🗼 Lưới 500 kV' },
         { key: 'apps', label: '🎸 Bếp / Ghita' }
-      ], p.subMode, (k) => { commit(); p.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
+      ], p.subMode, (k) => { commit(); obj.params.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
     }
     if (p.subMode === 'transformer') {
       if (visibleIds.has('N1')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Số vòng N₁', min: 50, max: 2000, step: 50, value: p.N1, unit: 'vòng',
-          onCommit: commit, onChange: (v) => { p.N1 = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.N1 = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('N2')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Số vòng N₂', min: 50, max: 2000, step: 50, value: p.N2, unit: 'vòng',
-          onCommit: commit, onChange: (v) => { p.N2 = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.N2 = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('U1_V')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Điện áp vào U₁', min: 20, max: 500, step: 10, value: p.U1_V, unit: 'V',
-          onCommit: commit, onChange: (v) => { p.U1_V = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.U1_V = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('effPct')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Hiệu suất H', min: 75, max: 100, step: 1, value: p.effPct, unit: '%',
-          onCommit: commit, onChange: (v) => { p.effPct = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.effPct = v; helpers.redraw(); }
         }));
       }
     } else if (p.subMode === 'grid') {
       if (visibleIds.has('U_kV')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Điện áp truyền tải U', min: 22, max: 500, step: 11, value: p.U_kV, unit: 'kV',
-          onCommit: commit, onChange: (v) => { p.U_kV = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.U_kV = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('R_line')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Điện trở dây R', min: 5, max: 80, step: 5, value: p.R_line, unit: 'Ω',
-          onCommit: commit, onChange: (v) => { p.R_line = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.R_line = v; helpers.redraw(); }
         }));
       }
     } else if (visibleIds.has('appType')) {
       body.appendChild(ui.createSelectChips('Chọn ứng dụng thực tế', [
         { key: 'cooker', label: '🍳 Bếp từ (Foucault)' },
         { key: 'guitar', label: '🎸 Đàn ghi-ta điện' }
-      ], p.appType, (k) => { commit(); p.appType = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.appType, (k) => { commit(); obj.params.appType = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
   }
 

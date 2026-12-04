@@ -40,19 +40,18 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({}); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, {}, true); Core.resetTime(obj); }
   function step(obj, dt) {
     const adv = Core.stepTime(obj, dt);
     if (adv && obj.isRunning) {
-      const p = validateParams(obj.params);
+      const p = Core.syncParamsInPlace(obj, validateParams);
       p.tempC = Math.round(20 + 160 * Math.sin(Core.TWO_PI * obj.time / (obj.tMax || 6)));
-      obj.params = p;
     }
     return adv;
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 440;
     const sc = Math.min(w / 720, h / 440);
     const layers = obj.layers || {};
@@ -182,35 +181,35 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('axisMode')) {
       body.appendChild(ui.createSelectChips('Hệ trục đồ thị', [
         { key: 'TC', label: 'V – t (°C) → −273°C' },
         { key: 'TK', label: 'V – T (K) → 0 K' }
-      ], p.axisMode, (k) => { commit(); p.axisMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.axisMode, (k) => { commit(); obj.params.axisMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('tempC')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Nhiệt độ t', min: -120, max: 220, step: 5, value: p.tempC, unit: '°C',
         fmt: (v) => `${v} °C (${v + 273} K)`,
-        onCommit: commit, onChange: (v) => { p.tempC = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.tempC = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('pBar')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Áp suất p', min: 0.6, max: 2.5, step: 0.1, value: p.pBar, unit: '×10⁵ Pa',
-        onCommit: commit, onChange: (v) => { p.pBar = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.pBar = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('compareIsobars')) {
       body.appendChild(ui.createToggleBtn(p.compareIsobars ? '📊 So sánh p₁ < p₂: BẬT' : '📊 Chỉ hiện 1 đường p', p.compareIsobars, () => {
-        commit(); p.compareIsobars = !p.compareIsobars; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.compareIsobars = !obj.params.compareIsobars; helpers.redraw(); helpers.rerenderPanel();
       }, '#0284C7'));
     }
     if (visibleIds.has('nMol')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Số mol n', min: 0.08, max: 0.35, step: 0.01, value: p.nMol, unit: 'mol',
-        onCommit: commit, onChange: (v) => { p.nMol = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.nMol = v; helpers.redraw(); }
       }));
     }
   }

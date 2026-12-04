@@ -63,7 +63,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({ boundaryMode: obj.params ? obj.params.boundaryMode : 'fixed_fixed' });
+    Core.syncParamsInPlace(obj, validateParams, { boundaryMode: obj.params ? obj.params.boundaryMode : 'fixed_fixed' }, true);
     const st = Solver.evalStandingWave(obj.params, 0);
     obj.tMax = st.T * 4;
     Core.resetTime(obj);
@@ -76,8 +76,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 420;
     const sc = Math.min(w / 720, h / 420);
     const layers = obj.layers || {};
@@ -262,20 +261,20 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('boundaryMode')) {
       body.appendChild(ui.createSelectChips('Điều kiện 2 đầu dây', [
         { key: 'fixed_fixed', label: '2 đầu cố định' },
         { key: 'fixed_free', label: '1 cố định · 1 tự do' }
-      ], p.boundaryMode, (k) => { commit(); p.boundaryMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.boundaryMode, (k) => { commit(); obj.params.boundaryMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('n')) {
       body.appendChild(ui.createTouchSlider({
         label: p.boundaryMode === 'fixed_fixed' ? 'Số bó sóng n' : 'Bậc sóng dừng n (số bụng)',
         min: 1, max: 7, step: 1, value: p.n,
         fmt: (v) => `${v}`,
-        onCommit: commit, onChange: (v) => { p.n = Math.round(v); helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.n = Math.round(v); helpers.redraw(); }
       }));
     }
     if (visibleIds.has('snapStates')) {
@@ -294,20 +293,20 @@
     if (visibleIds.has('layersWav')) {
       const row = document.createElement('div');
       row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
-      row.appendChild(ui.createToggleBtn('Sóng tới + phản xạ', p.showComponents, () => { commit(); p.showComponents = !p.showComponents; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
-      row.appendChild(ui.createToggleBtn('Đường bao ±2A', p.showEnvelope, () => { commit(); p.showEnvelope = !p.showEnvelope; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
+      row.appendChild(ui.createToggleBtn('Sóng tới + phản xạ', p.showComponents, () => { commit(); obj.params.showComponents = !obj.params.showComponents; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
+      row.appendChild(ui.createToggleBtn('Đường bao ±2A', p.showEnvelope, () => { commit(); obj.params.showEnvelope = !obj.params.showEnvelope; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
       body.appendChild(row);
     }
     if (visibleIds.has('L')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Chiều dài dây L', min: 0.4, max: 2.4, step: 0.1, value: p.L, unit: 'm',
-        onCommit: commit, onChange: (v) => { p.L = v; p.xM = Core.clamp(p.xM, 0, v); p.xN = Core.clamp(p.xN, 0, v); helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.L = v; obj.params.xM = Core.clamp(p.xM, 0, v); obj.params.xN = Core.clamp(p.xN, 0, v); helpers.redraw(); }
       }));
     }
     if (visibleIds.has('v')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tốc độ truyền sóng v', min: 0.8, max: 10, step: 0.2, value: p.v, unit: 'm/s',
-        onCommit: commit, onChange: (v) => { p.v = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.v = v; helpers.redraw(); }
       }));
     }
   }

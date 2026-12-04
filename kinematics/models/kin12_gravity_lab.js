@@ -300,14 +300,13 @@
     const { standTop, standBot, maxStandM } = obj._standMap;
     const u = Core.clamp((local.y - standTop) / Math.max(1, standBot - standTop), 0.12, 1);
     const newS = Math.round(u * maxStandM * 20) / 20;
-    obj.params = validateParams({ ...p, dropS: newS });
+    Core.syncParamsInPlace(obj, validateParams, { dropS: newS });
     obj.time = 0;
     return true;
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
 
     if (isVisible('preset_picker')) {
       container.appendChild(P.createSelectChips('📋 Phương án thí nghiệm:', [
@@ -315,7 +314,7 @@
         { key: 'fixed_height', label: '📊 1 độ cao (5 lần đo C16)' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0; obj.isRunning = false;
         helpers.redraw(); helpers.rerenderPanel();
       }, 2));
@@ -324,14 +323,14 @@
     if (isVisible('lab_params')) {
       container.appendChild(P.createTouchSlider({
         label: 'Độ cao cổng quang s', value: p.dropS, min: 0.2, max: 1.2, step: 0.05, unit: 'm',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, dropS: v }); obj.time = 0; helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { dropS: v }); obj.time = 0; helpers.redraw(); }
       }));
       container.appendChild(P.createTouchSlider({
         label: 'Nhiễu đo ngẫu nhiên thực tế', value: p.noisePct, min: 0, max: 2, step: 0.2, unit: '%',
         onChange: (v, c) => {
           if (c) helpers.commitUndo();
-          const trials = buildDefaultTrials(p.preset, p.gTrue, p.dropS, v, p.seed);
-          obj.params = validateParams({ ...p, noisePct: v, trials });
+          const trials = buildDefaultTrials(obj.params.preset, obj.params.gTrue, obj.params.dropS, v, obj.params.seed);
+          Core.syncParamsInPlace(obj, validateParams, { noisePct: v, trials });
           helpers.redraw();
         }
       }));
@@ -340,11 +339,11 @@
     if (isVisible('record_actions')) {
       container.appendChild(P.createBtn('➕ Ghi lần thả ở độ cao s hiện tại', '#16A34A', () => {
         helpers.commitUndo();
-        const rng = mulberry32(p.seed + p.trials.length * 17);
-        const jit = p.noisePct > 0 ? 1 + (rng() * 2 - 1) * (p.noisePct / 100) : 1;
-        const tMeas = Math.sqrt((2 * p.dropS) / p.gTrue) * jit;
-        const next = [...p.trials.slice(-9), { s: p.dropS, t: tMeas, t2: tMeas * tMeas }];
-        obj.params = validateParams({ ...p, trials: next });
+        const rng = mulberry32(obj.params.seed + obj.params.trials.length * 17);
+        const jit = obj.params.noisePct > 0 ? 1 + (rng() * 2 - 1) * (obj.params.noisePct / 100) : 1;
+        const tMeas = Math.sqrt((2 * obj.params.dropS) / obj.params.gTrue) * jit;
+        const next = [...obj.params.trials.slice(-9), { s: obj.params.dropS, t: tMeas, t2: tMeas * tMeas }];
+        Core.syncParamsInPlace(obj, validateParams, { trials: next });
         helpers.redraw(); helpers.rerenderPanel();
       }));
     }

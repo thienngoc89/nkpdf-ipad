@@ -64,7 +64,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({ mode: obj.params ? obj.params.mode : 'resonance' });
+    Core.syncParamsInPlace(obj, validateParams, { mode: obj.params ? obj.params.mode : 'resonance' }, true);
     Core.resetTime(obj);
   }
 
@@ -74,8 +74,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 700, h = obj.h || 420;
     const sc = Math.min(w / 700, h / 420);
     const layers = obj.layers || {};
@@ -233,43 +232,43 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('mode')) {
       body.appendChild(ui.createSelectChips('Hiện tượng khảo sát', [
         { key: 'damped', label: '📉 Tắt dần' },
         { key: 'resonance', label: '🔥 Cộng hưởng' },
         { key: 'forced', label: '⚙️ Cưỡng bức' }
-      ], p.mode, (k) => { commit(); p.mode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
+      ], p.mode, (k) => { commit(); obj.params.mode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
     }
     if (p.mode !== 'damped' && visibleIds.has('fDrive')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tần số ngoại lực f_cb', min: 0.2, max: 3.2, step: 0.05, value: p.fDrive, unit: 'Hz',
-        onCommit: commit, onChange: (v) => { p.fDrive = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.fDrive = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('beta')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Hệ số lực cản β', min: 0.1, max: 3.0, step: 0.05, value: Math.min(3, p.beta), unit: 's⁻¹',
-        onCommit: commit, onChange: (v) => { p.beta = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.beta = v; helpers.redraw(); }
       }));
     }
     if (p.mode === 'damped' && visibleIds.has('media')) {
       body.appendChild(ui.createSelectChips('Môi trường cản', MEDIA_PRESETS, '', (k) => {
         const hit = MEDIA_PRESETS.find((m) => m.key === k);
-        if (hit) { commit(); p.beta = hit.beta; Core.resetTime(obj); helpers.redraw(); helpers.rerenderPanel(); }
+        if (hit) { commit(); obj.params.beta = hit.beta; Core.resetTime(obj); helpers.redraw(); helpers.rerenderPanel(); }
       }, 2));
     }
     if (visibleIds.has('f0')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tần số riêng f₀', min: 0.5, max: 2.5, step: 0.1, value: p.f0, unit: 'Hz',
-        onCommit: commit, onChange: (v) => { p.f0 = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.f0 = v; helpers.redraw(); }
       }));
     }
     if (p.mode === 'damped' && visibleIds.has('showEnvelope')) {
       body.appendChild(ui.createToggleBtn(
         p.showEnvelope ? '📈 Đường bao ±A₀e⁻ᵝᵗ: BẬT' : '📈 Đường bao ±A₀e⁻ᵝᵗ: TẮT',
-        p.showEnvelope, () => { commit(); p.showEnvelope = !p.showEnvelope; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'
+        p.showEnvelope, () => { commit(); obj.params.showEnvelope = !obj.params.showEnvelope; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'
       ));
     }
   }

@@ -107,7 +107,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
     obj.layers = { showReading: true, showRangeDiv: true, showGuides: true, showFormula: true, showError: false };
@@ -261,7 +261,7 @@
     const L = getLocalLayout(obj, calc);
     const rawC = LinearScale.posToValue(calc.specC, ly, L.scaleBot, L.scaleTop);
     const snapped = Core.roundToStep(rawC, calc.specC.stepDiv, calc.params.minC);
-    obj.params = validateParams({ ...calc.params, tempC: snapped });
+    Core.syncParamsInPlace(obj, validateParams, { tempC: snapped });
     return true;
   }
 
@@ -436,7 +436,7 @@
     const p = calc.params;
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

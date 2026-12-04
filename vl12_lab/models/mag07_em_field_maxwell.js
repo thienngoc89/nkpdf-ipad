@@ -39,7 +39,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ viewMode: obj.params ? obj.params.viewMode : 'wave' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { viewMode: obj.params ? obj.params.viewMode : 'wave' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function drawWaveMode(ctx, w, h, sc, p, t, th) {
@@ -136,7 +136,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 740, h = obj.h || 440;
     const sc = Math.min(w / 740, h / 440);
     const t = Core.safeNum(obj.time, 0);
@@ -163,22 +163,22 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('viewMode')) {
       body.appendChild(ui.createSelectChips('Chế độ mô phỏng', [
         { key: 'wave', label: '📡 Sóng E ⊥ B ⊥ v' },
         { key: 'maxwell', label: '🌀 2 Luận điểm Maxwell' }
-      ], p.viewMode, (k) => { commit(); p.viewMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.viewMode, (k) => { commit(); obj.params.viewMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('freqMHz')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tần số f', min: 10, max: 300, step: 10, value: p.freqMHz, unit: 'MHz',
-        onCommit: commit, onChange: (v) => { p.freqMHz = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.freqMHz = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('showVectors') && p.viewMode === 'wave') {
       body.appendChild(ui.createToggleBtn(p.showVectors ? '↗ Lược vectơ E, B: BẬT' : '↗ Lược vectơ E, B: TẮT', p.showVectors, () => {
-        commit(); p.showVectors = !p.showVectors; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.showVectors = !obj.params.showVectors; helpers.redraw(); helpers.rerenderPanel();
       }, '#0284C7'));
     }
   }

@@ -78,7 +78,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
   }
@@ -269,7 +269,7 @@
     if (deg < -180) deg += 360;
     const t = Core.clamp((deg + 135) / 270, 0, 1);
     const idx = Math.round(t * (VOLTAGE_STEPS.length - 1));
-    obj.params = validateParams({ ...obj.params, voltageV: VOLTAGE_STEPS[idx] });
+    Core.syncParamsInPlace(obj, validateParams, { voltageV: VOLTAGE_STEPS[idx] });
     return true;
   }
 
@@ -277,7 +277,7 @@
     const p = validateParams(obj.params);
     const setP = (patch) => {
       helpers.commitUndo();
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       helpers.rerenderPanel();
     };

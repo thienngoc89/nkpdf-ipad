@@ -58,7 +58,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({ lightMode: obj.params ? obj.params.lightMode : 'mono' });
+    Core.syncParamsInPlace(obj, validateParams, { lightMode: obj.params ? obj.params.lightMode : 'mono' }, true);
     Core.resetTime(obj);
   }
 
@@ -67,8 +67,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 440;
     const sc = Math.min(w / 720, h / 440);
     const layers = obj.layers || {};
@@ -320,49 +319,49 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('lightMode')) {
       body.appendChild(ui.createSelectChips('Chế độ ánh sáng', [
         { key: 'mono', label: '💡 1 màu' },
         { key: 'dual', label: '✨ 2 màu' },
         { key: 'white', label: '🌈 AS trắng' }
-      ], p.lightMode, (k) => { commit(); p.lightMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
+      ], p.lightMode, (k) => { commit(); obj.params.lightMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
     }
     if (p.lightMode !== 'white' && visibleIds.has('lambda1Nm')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Bước sóng λ₁', min: 380, max: 760, step: 10, value: p.lambda1Nm, unit: 'nm',
-        onCommit: commit, onChange: (v) => { p.lambda1Nm = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.lambda1Nm = v; helpers.redraw(); }
       }));
     }
     if (p.lightMode === 'dual' && visibleIds.has('lambda2Nm')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Bước sóng λ₂', min: 380, max: 760, step: 10, value: p.lambda2Nm, unit: 'nm',
-        onCommit: commit, onChange: (v) => { p.lambda2Nm = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.lambda2Nm = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('aMm')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Khoảng cách 2 khe a', min: 0.4, max: 2.5, step: 0.1, value: p.aMm, unit: 'mm',
-        onCommit: commit, onChange: (v) => { p.aMm = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.aMm = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('DM')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Khoảng cách màn D', min: 0.5, max: 3.5, step: 0.1, value: p.DM, unit: 'm',
-        onCommit: commit, onChange: (v) => { p.DM = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.DM = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('xMm')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tọa độ điểm M (x_M)', min: -p.fieldLMm * 0.5, max: p.fieldLMm * 0.5, step: 0.2, value: p.xMm, unit: 'mm',
-        onCommit: commit, onChange: (v) => { p.xMm = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.xMm = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('fieldLMm')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Bề rộng trường giao thoa L', min: 6, max: 20, step: 2, value: p.fieldLMm, unit: 'mm',
-        onCommit: commit, onChange: (v) => { p.fieldLMm = v; p.xMm = Core.clamp(p.xMm, -v * 0.5, v * 0.5); helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.fieldLMm = v; obj.params.xMm = Core.clamp(p.xMm, -v * 0.5, v * 0.5); helpers.redraw(); }
       }));
     }
   }

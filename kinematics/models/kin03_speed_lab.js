@@ -339,23 +339,22 @@
     const { x0Px, x1Px, trackLenM } = obj._gateMap;
     const val = Math.round(Core.clamp(((local.x - x0Px) / Math.max(1, x1Px - x0Px)) * trackLenM, 0.05, trackLenM - 0.05) * 100) / 100;
     if (handle.id === 'g1') {
-      obj.params = validateParams({ ...p, gate1X: Math.min(val, p.gate2X - 0.1) });
+      Core.syncParamsInPlace(obj, validateParams, { gate1X: Math.min(val, p.gate2X - 0.1) });
       return true;
     }
     if (handle.id === 'g2') {
-      obj.params = validateParams({ ...p, gate2X: Math.max(val, p.gate1X + 0.1) });
+      Core.syncParamsInPlace(obj, validateParams, { gate2X: Math.max(val, p.gate1X + 0.1) });
       return true;
     }
     if (handle.id === 'fg') {
-      obj.params = validateParams({ ...p, flagGateX: val });
+      Core.syncParamsInPlace(obj, validateParams, { flagGateX: val });
       return true;
     }
     return false;
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
 
     if (isVisible('preset_picker')) {
       container.appendChild(P.createDropdown('📋 Phương pháp thí nghiệm (4 dạng):', [
@@ -365,7 +364,7 @@
         { key: 'strobe_lab', label: '4. Ảnh hoạt nghiệm & bảng tọa độ' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0; obj.isRunning = false;
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -374,16 +373,16 @@
     if (isVisible('lab_params')) {
       container.appendChild(P.createTouchSlider({
         label: 'Vận tốc đầu xe v₀', value: p.v0, min: 0.2, max: 3.0, step: 0.1, unit: 'm/s',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, v0: v }); obj.time = 0; helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { v0: v }); obj.time = 0; helpers.redraw(); }
       }));
       container.appendChild(P.createTouchSlider({
         label: 'Gia tốc xe a', value: p.a, min: 0, max: 3.0, step: 0.2, unit: 'm/s²',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, a: v }); obj.time = 0; helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { a: v }); obj.time = 0; helpers.redraw(); }
       }));
       if (p.preset === 'flag_gate') {
         container.appendChild(P.createTouchSlider({
           label: 'Chiều dài tấm chắn sáng ℓ', value: Math.round(p.flagLenM * 100), min: 1, max: 12, step: 1, unit: 'cm',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, flagLenM: v / 100 }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { flagLenM: v / 100 }); helpers.redraw(); }
         }));
       }
       if (p.preset === 'ticker_tape') {
@@ -391,7 +390,7 @@
           { key: '25', label: '25 Hz' }, { key: '50', label: '50 Hz' }, { key: '100', label: '100 Hz' }
         ], String(p.freqHz), (fv) => {
           helpers.commitUndo();
-          obj.params = validateParams({ ...p, freqHz: parseFloat(fv) });
+          Core.syncParamsInPlace(obj, validateParams, { freqHz: parseFloat(fv) });
           helpers.redraw(); helpers.rerenderPanel();
         }, 3));
       }

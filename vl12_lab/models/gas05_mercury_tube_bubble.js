@@ -56,16 +56,15 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ subMode: obj.params ? obj.params.subMode : 'mercury' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { subMode: obj.params ? obj.params.subMode : 'mercury' }, true); Core.resetTime(obj); }
   function step(obj, dt) {
     const adv = Core.stepTime(obj, dt);
     if (adv && obj.isRunning) {
-      const p = validateParams(obj.params);
+      const p = Core.syncParamsInPlace(obj, validateParams);
       const frac = ((obj.time / (obj.tMax || 6)) % 1 + 1) % 1;
       if (p.subMode === 'mercury') p.tiltDeg = Math.round(90 * Math.cos(Core.TWO_PI * frac));
       else if (p.subMode === 'bubble') p.depthM = Number((40 * (1 - frac)).toFixed(1));
       else p.tInC = Math.round(40 + 120 * (0.5 - 0.5 * Math.cos(Core.TWO_PI * frac)));
-      obj.params = p;
     }
     return adv;
   }
@@ -229,7 +228,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 440;
     const sc = Math.min(w / 720, h / 440);
     const layers = obj.layers || {};
@@ -262,51 +261,51 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('subMode')) {
       body.appendChild(ui.createSelectChips('Chọn mô hình thực tiễn', [
         { key: 'mercury', label: '🧪 Ống Hg' },
         { key: 'bubble', label: '🫧 Bọt khí' },
         { key: 'balloon', label: '🎈 Khinh khí cầu' }
-      ], p.subMode, (k) => { commit(); p.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
+      ], p.subMode, (k) => { commit(); obj.params.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
     }
     if (p.subMode === 'mercury') {
       if (visibleIds.has('tiltDeg')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Góc nghiêng α', min: -90, max: 90, step: 5, value: p.tiltDeg, unit: '°',
-          onCommit: commit, onChange: (v) => { p.tiltDeg = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.tiltDeg = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('hHgCm')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Cột Hg (h)', min: 4, max: 28, step: 1, value: p.hHgCm, unit: 'cm',
-          onCommit: commit, onChange: (v) => { p.hHgCm = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.hHgCm = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('lHorizCm')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Cột khí ngang ℓ₀', min: 10, max: 30, step: 1, value: p.lHorizCm, unit: 'cm',
-          onCommit: commit, onChange: (v) => { p.lHorizCm = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.lHorizCm = v; helpers.redraw(); }
         }));
       }
     } else if (p.subMode === 'bubble') {
       if (visibleIds.has('depthM')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Độ sâu hồ h', min: 0, max: 50, step: 1, value: p.depthM, unit: 'm',
-          onCommit: commit, onChange: (v) => { p.depthM = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.depthM = v; helpers.redraw(); }
         }));
       }
     } else {
       if (visibleIds.has('tInC')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Nhiệt độ khí trong', min: 35, max: 180, step: 5, value: p.tInC, unit: '°C',
-          onCommit: commit, onChange: (v) => { p.tInC = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.tInC = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('volM3')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Thể tích cầu V', min: 100, max: 1500, step: 50, value: p.volM3, unit: 'm³',
-          onCommit: commit, onChange: (v) => { p.volM3 = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.volM3 = v; helpers.redraw(); }
         }));
       }
     }

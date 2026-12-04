@@ -165,7 +165,7 @@
 
   function reset(obj) {
     const curType = (obj.params && obj.params.meterType) || 'ammeter';
-    obj.params = validateParams({ ...DEFAULT_PARAMS, ...(METER_PRESETS[curType] || METER_PRESETS.ammeter), meterType: curType });
+    Core.syncParamsInPlace(obj, validateParams, { ...DEFAULT_PARAMS, ...(METER_PRESETS[curType] || METER_PRESETS.ammeter), meterType: curType }, true);
     obj.angle = 0;
     applyTeachMode(obj, 'explain');
   }
@@ -255,7 +255,7 @@
     const rawVal = rawDisp - p.zeroOffset;
     const halfStep = calc.activeSpec.stepDiv * 0.5;
     const snapped = Core.roundToStep(rawVal, halfStep, calc.activeSpec.minVal);
-    obj.params = validateParams({ ...p, value: snapped });
+    Core.syncParamsInPlace(obj, validateParams, { value: snapped });
     return true;
   }
 
@@ -452,7 +452,7 @@
     const p = calc.params;
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };
@@ -461,7 +461,7 @@
       const items = Object.keys(METER_PRESETS).map((k) => ({ key: k, label: METER_PRESETS[k].label }));
       return ui.createSelectChips('Loại dụng cụ đo điện:', items, p.meterType, (k) => {
         ui.commitUndo();
-        obj.params = validateParams({ ...DEFAULT_PARAMS, ...METER_PRESETS[k], meterType: k });
+        Core.syncParamsInPlace(obj, validateParams, { ...DEFAULT_PARAMS, ...METER_PRESETS[k], meterType: k }, true);
         helpers.redraw();
         helpers.rerenderPanel();
       }, 2);

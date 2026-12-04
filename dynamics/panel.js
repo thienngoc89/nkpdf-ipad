@@ -78,7 +78,7 @@
       'line-height:1.2'
     ].join(';');
     if (opts && opts.title) b.title = opts.title;
-    b.addEventListener('click', onClick);
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (typeof onClick === 'function') onClick(e); });
     return b;
   }
 
@@ -106,7 +106,8 @@
       b.type = 'button';
       b.textContent = txt;
       b.style.cssText = 'width:26px;height:26px;flex:none;border-radius:6px;border:1px solid rgba(148,163,184,0.35);background:#1E293B;color:#F8FAFC;font-weight:800;font-size:13px;cursor:pointer;line-height:1;padding:0;';
-      b.addEventListener('click', () => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
         const cur = parseFloat(inp.value);
         const next = Math.max(min, Math.min(max, +(cur + delta).toFixed(4)));
         inp.value = String(next);

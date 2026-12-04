@@ -61,7 +61,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({});
+    Core.syncParamsInPlace(obj, validateParams, {}, true);
     obj.tMax = 4.0;
     Core.resetTime(obj);
   }
@@ -72,8 +72,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 430;
     const sc = Math.min(w / 720, h / 430);
     const layers = obj.layers || {};
@@ -274,50 +273,50 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('waveType')) {
       body.appendChild(ui.createSelectChips('Loại sóng cơ', [
         { key: 'transverse', label: '〰️ Sóng ngang' },
         { key: 'longitudinal', label: '▥ Sóng dọc' },
         { key: 'both', label: '✨ Cả 2 loại' }
-      ], p.waveType, (k) => { commit(); p.waveType = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
+      ], p.waveType, (k) => { commit(); obj.params.waveType = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
     }
     if (visibleIds.has('f')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tần số f', min: 0.25, max: 3.0, step: 0.25, value: p.f, unit: 'Hz',
-        onCommit: commit, onChange: (v) => { p.f = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.f = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('v')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tốc độ truyền sóng v', min: 2, max: 16, step: 0.5, value: p.v, unit: 'cm/s',
-        onCommit: commit, onChange: (v) => { p.v = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.v = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('A')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Biên độ A', min: 0.5, max: 4.5, step: 0.5, value: p.A, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.A = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.A = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('xM')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tọa độ điểm M', min: 0, max: 18, step: 0.5, value: p.xM, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.xM = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.xM = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('xN')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Tọa độ điểm N', min: 0, max: 18, step: 0.5, value: p.xN, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.xN = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.xN = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('toggles')) {
       const row = document.createElement('div');
       row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
-      row.appendChild(ui.createToggleBtn('Thước λ', p.showLambdaRuler, () => { commit(); p.showLambdaRuler = !p.showLambdaRuler; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
-      row.appendChild(ui.createToggleBtn('Chiều ↑↓', p.showParticleVel, () => { commit(); p.showParticleVel = !p.showParticleVel; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'));
+      row.appendChild(ui.createToggleBtn('Thước λ', p.showLambdaRuler, () => { commit(); obj.params.showLambdaRuler = !obj.params.showLambdaRuler; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
+      row.appendChild(ui.createToggleBtn('Chiều ↑↓', p.showParticleVel, () => { commit(); obj.params.showParticleVel = !obj.params.showParticleVel; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'));
       body.appendChild(row);
     }
   }

@@ -125,6 +125,27 @@
     return x || 1;
   }
 
+  function syncParamsInPlace(obj, validateFn, patch, replaceAll) {
+    if (!obj || typeof obj !== 'object') {
+      return typeof validateFn === 'function' ? validateFn(patch || {}) : { ...(patch || {}) };
+    }
+    const raw = replaceAll
+      ? (patch || {})
+      : (patch ? { ...(obj.params || {}), ...patch } : (obj.params || {}));
+    const validated = typeof validateFn === 'function' ? validateFn(raw) : { ...raw };
+    if (!obj.params || typeof obj.params !== 'object') {
+      obj.params = validated;
+      return obj.params;
+    }
+    if (replaceAll) {
+      for (const k of Object.keys(obj.params)) {
+        if (!(k in validated)) delete obj.params[k];
+      }
+    }
+    Object.assign(obj.params, validated);
+    return obj.params;
+  }
+
   /**
    * FPS-independent periodic / finite time controller for oscillations & waves.
    * When obj.loopTime !== false, time wraps seamlessly at tMax so periodic motions animate continuously.
@@ -136,7 +157,7 @@
     if (obj && typeof obj.playSpeed === 'number' && SPEED_PRESETS.includes(obj.playSpeed)) raw.speed = obj.playSpeed;
     if (obj && typeof obj.pauseAtEvents === 'boolean') raw.pauseAtEvents = obj.pauseAtEvents;
     const tMax = Math.max(0.2, safeNum(raw.tMax, fallbackTMax));
-    const tc = {
+    const tcData = {
       t: clamp(safeNum(raw.t, 0), 0, tMax),
       tMax,
       speed: SPEED_PRESETS.includes(raw.speed) ? raw.speed : defaultSpeed,
@@ -144,13 +165,18 @@
       loop: raw.loop !== false
     };
     if (obj) {
-      obj.timeCtrl = tc;
-      obj.time = tc.t;
-      obj.tMax = tc.tMax;
-      obj.playSpeed = tc.speed;
-      obj.pauseAtEvents = tc.pauseAtEvents;
+      if (obj.timeCtrl && typeof obj.timeCtrl === 'object') {
+        Object.assign(obj.timeCtrl, tcData);
+      } else {
+        obj.timeCtrl = tcData;
+      }
+      obj.time = obj.timeCtrl.t;
+      obj.tMax = obj.timeCtrl.tMax;
+      obj.playSpeed = obj.timeCtrl.speed;
+      obj.pauseAtEvents = obj.timeCtrl.pauseAtEvents;
+      return obj.timeCtrl;
     }
-    return tc;
+    return tcData;
   }
 
   function stepOscTime(obj, dtSec, eventTimesOpt) {
@@ -225,6 +251,6 @@
     PI, TWO_PI, C_LIGHT, SPEED_PRESETS, G_PRESETS,
     safeNum, clamp, fmt, fmtVi, degToRad, radToDeg,
     wrapAnglePi, wrapAngle2Pi, fmtPiAngle, wavelengthToRgb, gcd,
-    syncTimeCtrl, stepOscTime, scrubTo, nudgeStep, resetTime
+    syncParamsInPlace, syncTimeCtrl, stepOscTime, scrubTo, nudgeStep, resetTime
   };
 });

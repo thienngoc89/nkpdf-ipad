@@ -88,7 +88,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
   }
@@ -155,7 +155,7 @@
     const ang = Math.atan2(ly - faceCy, lx - L.dialCx);
     const val = ArcDial.angleRadToValue(calc.analogSpec, ang, -142, -38, false);
     const step = Math.pow(10, -Math.min(2, calc.range.dec));
-    obj.params = validateParams({ ...calc.params, measuredVal: Core.roundToStep(val, step, 0) });
+    Core.syncParamsInPlace(obj, validateParams, { measuredVal: Core.roundToStep(val, step, 0) });
     return true;
   }
 
@@ -329,7 +329,7 @@
     const p = calc.params;
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

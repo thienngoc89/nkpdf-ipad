@@ -61,7 +61,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({});
+    Core.syncParamsInPlace(obj, validateParams, {}, true);
     Core.resetTime(obj);
   }
 
@@ -96,8 +96,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 440;
     const sc = Math.min(w / 720, h / 440);
     const layers = obj.layers || {};
@@ -233,39 +232,39 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('phaseMode')) {
       body.appendChild(ui.createSelectChips('Pha 2 nguồn S₁, S₂', [
         { key: 0, label: 'Cùng pha (0)' },
         { key: 180, label: 'Ngược pha (π)' },
         { key: 90, label: 'Vuông pha (π/2)' }
-      ], p.deltaPhiDeg, (v) => { commit(); p.deltaPhiDeg = Number(v); helpers.redraw(); helpers.rerenderPanel(); }, 3));
+      ], p.deltaPhiDeg, (v) => { commit(); obj.params.deltaPhiDeg = Number(v); helpers.redraw(); helpers.rerenderPanel(); }, 3));
     }
     if (visibleIds.has('S1S2')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Khoảng cách S₁S₂', min: 4, max: 24, step: 0.5, value: p.S1S2, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.S1S2 = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.S1S2 = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('lambda')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Bước sóng λ', min: 1.0, max: 7.0, step: 0.25, value: p.lambda, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.lambda = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.lambda = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('toggles')) {
       const row = document.createElement('div');
       row.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;';
-      row.appendChild(ui.createToggleBtn('Gợn tròn', p.showRipples, () => { commit(); p.showRipples = !p.showRipples; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
-      row.appendChild(ui.createToggleBtn('Cực đại', p.showMaxima, () => { commit(); p.showMaxima = !p.showMaxima; helpers.redraw(); helpers.rerenderPanel(); }, '#D97706'));
-      row.appendChild(ui.createToggleBtn('Cực tiểu', p.showMinima, () => { commit(); p.showMinima = !p.showMinima; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
+      row.appendChild(ui.createToggleBtn('Gợn tròn', p.showRipples, () => { commit(); obj.params.showRipples = !obj.params.showRipples; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
+      row.appendChild(ui.createToggleBtn('Cực đại', p.showMaxima, () => { commit(); obj.params.showMaxima = !obj.params.showMaxima; helpers.redraw(); helpers.rerenderPanel(); }, '#D97706'));
+      row.appendChild(ui.createToggleBtn('Cực tiểu', p.showMinima, () => { commit(); obj.params.showMinima = !obj.params.showMinima; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
       body.appendChild(row);
     }
     if (visibleIds.has('deltaPhiDeg')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Độ lệch pha Δφ', min: -180, max: 180, step: 15, value: p.deltaPhiDeg, unit: '°',
-        onCommit: commit, onChange: (v) => { p.deltaPhiDeg = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.deltaPhiDeg = v; helpers.redraw(); }
       }));
     }
   }

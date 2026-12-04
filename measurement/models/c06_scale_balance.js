@@ -91,7 +91,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
     obj.layers = { showReading: true, showRangeDiv: true, showGuides: true, showFormula: true, showError: false };
@@ -177,7 +177,7 @@
     while (deg < -90) deg += 360;
     const frac = Core.clamp((deg + 90) / 360, 0, 1);
     const nextMassG = Core.roundToStep(frac * calc.params.maxG + calc.params.tareG, calc.params.stepDivG, 0);
-    obj.params = validateParams({ ...calc.params, objectMassG: nextMassG });
+    Core.syncParamsInPlace(obj, validateParams, { objectMassG: nextMassG });
     return true;
   }
 
@@ -344,7 +344,7 @@
     const p = calc.params;
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

@@ -71,7 +71,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
   }
@@ -124,7 +124,7 @@
     const L = getLocalLayout(obj, calc);
     const valAtX = L.vMin + ((lx - L.axisX1) / Math.max(1, L.axisX2 - L.axisX1)) * (L.vMax - L.vMin);
     const nextErr = Math.max(0, Core.roundDec(Math.abs(valAtX - calc.meanVal), calc.params.decimals));
-    obj.params = validateParams({ ...calc.params, absErr: nextErr });
+    Core.syncParamsInPlace(obj, validateParams, { absErr: nextErr });
     return true;
   }
 
@@ -230,7 +230,7 @@
     const p = validateParams(obj.params);
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

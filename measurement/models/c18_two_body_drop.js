@@ -169,7 +169,7 @@
 
   function reset(obj) {
     obj.isRunning = false;
-    obj.params = validateParams({ ...DEFAULT_PARAMS, simTime: 0 });
+    Core.syncParamsInPlace(obj, validateParams, { ...DEFAULT_PARAMS, simTime: 0 }, true);
     obj.teachMode = 'explain';
   }
 
@@ -179,7 +179,7 @@
     const safeDt = Math.min(0.05, Math.max(0, Core.safeNum(dt, 0)));
     const nextT = p.simTime + safeDt * p.simSpeed;
     const ev = evaluateAtTime(p, nextT);
-    obj.params = { ...p, simTime: ev.t };
+    Core.syncParamsInPlace(obj, validateParams, { simTime: ev.t  });
     if (ev.b1.landed && ev.b2.landed) {
       obj.isRunning = false;
     }
@@ -349,7 +349,7 @@
     const setP = (patch, stopRun) => {
       helpers.commitUndo();
       if (stopRun) obj.isRunning = false;
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       helpers.rerenderPanel();
     };
@@ -359,7 +359,7 @@
       row.style.cssText = 'display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:4px;';
       row.appendChild(P.createBtn(obj.isRunning ? '⏸ Tạm dừng' : '▶ Thả rơi', obj.isRunning ? '#D97706' : '#16A34A', () => {
         if (!obj.isRunning && ev.b1.landed && ev.b2.landed) {
-          obj.params = validateParams({ ...obj.params, simTime: 0 });
+          Core.syncParamsInPlace(obj, validateParams, { simTime: 0 });
         }
         obj.isRunning = !obj.isRunning;
         if (obj.isRunning && typeof helpers.ensureLoop === 'function') helpers.ensureLoop();
@@ -368,7 +368,7 @@
       row.appendChild(P.createBtn('⏭ +0,2s', '#0284C7', () => {
         obj.isRunning = false;
         const evNext = evaluateAtTime(p, p.simTime + 0.2);
-        obj.params = validateParams({ ...p, simTime: evNext.t });
+        Core.syncParamsInPlace(obj, validateParams, { simTime: evNext.t });
         helpers.redraw(); helpers.rerenderPanel();
       }, { minHeight: 34, fontSize: 11 }));
       row.appendChild(P.createBtn('↺ t = 0', '#475569', () => setP({ simTime: 0 }, true), { minHeight: 34, fontSize: 11 }));
@@ -377,7 +377,7 @@
       container.appendChild(P.createTouchSlider({
         label: 'Thời điểm t (kéo tua)', min: 0, max: Number(ev.tMax.toFixed(2)), step: 0.05, value: Number(ev.t.toFixed(2)),
         fmt: (v) => `${v.toFixed(2)} s`, onCommit: helpers.commitUndo,
-        onChange: (v) => { obj.isRunning = false; obj.params = validateParams({ ...obj.params, simTime: v }); helpers.redraw(); }
+        onChange: (v) => { obj.isRunning = false; Core.syncParamsInPlace(obj, validateParams, { simTime: v }); helpers.redraw(); }
       }));
 
       container.appendChild(P.createSelectChips('Tốc độ phát:', [
@@ -391,7 +391,7 @@
       container.appendChild(P.createTouchSlider({
         label: 'Độ cao thả h₀ (m)', min: 5, max: 100, step: 5, value: p.h0,
         fmt: (v) => `${v} m`, onCommit: helpers.commitUndo,
-        onChange: (v) => { obj.isRunning = false; obj.params = validateParams({ ...obj.params, h0: v, simTime: 0 }); helpers.redraw(); }
+        onChange: (v) => { obj.isRunning = false; Core.syncParamsInPlace(obj, validateParams, { h0: v, simTime: 0 }); helpers.redraw(); }
       }));
       container.appendChild(P.createSelectChips('Gia tốc rơi tự do g:', [
         { key: '9.8', label: '9,8 m/s²', activeBg: '#0284C7' },
@@ -416,7 +416,7 @@
       const row = document.createElement('div');
       row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
       row.appendChild(P.createBtn(p.showStrobe ? '📸 Hoạt nghiệm: Hiện' : '📸 Hoạt nghiệm: Ẩn', p.showStrobe ? '#0284C7' : '#334155', () => setP({ showStrobe: !p.showStrobe }), { minHeight: 30, fontSize: 10.6 }));
-      row.appendChild(P.createBtn(p.showVectors ? '⬇ Vectơ v: Hiện' : '⬇ Vectơ v: Ẩn', p.showVectors ? '#0284C7' : '#334155', () => setP({ showVectors: !p.showVectors }), { minHeight: 30, fontSize: 10.6 }));
+      row.appendChild(P.createBtn(p.showVectors ? '⬇ Vectơ v: Hiện' : '⬇ Vectơ v: Ẩn', p.showVectors ? '#0284C7' : '#334155', () => setP({ showVectors: !obj.params.showVectors }), { minHeight: 30, fontSize: 10.6 }));
       container.appendChild(row);
     }
   }

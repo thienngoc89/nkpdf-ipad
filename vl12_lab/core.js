@@ -57,25 +57,51 @@
   function degToRad(deg) { return safeNum(deg, 0) * PI / 180; }
   function radToDeg(rad) { return safeNum(rad, 0) * 180 / PI; }
 
+  function syncParamsInPlace(obj, validateFn, patch, replaceAll) {
+    if (!obj || typeof obj !== 'object') {
+      return typeof validateFn === 'function' ? validateFn(patch || {}) : { ...(patch || {}) };
+    }
+    const raw = replaceAll
+      ? (patch || {})
+      : (patch ? { ...(obj.params || {}), ...patch } : (obj.params || {}));
+    const validated = typeof validateFn === 'function' ? validateFn(raw) : { ...raw };
+    if (!obj.params || typeof obj.params !== 'object') {
+      obj.params = validated;
+      return obj.params;
+    }
+    if (replaceAll) {
+      for (const k of Object.keys(obj.params)) {
+        if (!(k in validated)) delete obj.params[k];
+      }
+    }
+    Object.assign(obj.params, validated);
+    return obj.params;
+  }
+
   function syncTimeCtrl(obj, fallbackTMax = 10, defaultSpeed = 0.5) {
     const raw = (obj && obj.timeCtrl && typeof obj.timeCtrl === 'object') ? { ...obj.timeCtrl } : {};
     if (obj && typeof obj.tMax === 'number' && Number.isFinite(obj.tMax) && obj.tMax > 0.1) raw.tMax = obj.tMax;
     if (obj && typeof obj.time === 'number' && Number.isFinite(obj.time) && (raw.t == null || Math.abs(obj.time - raw.t) > 1e-9)) raw.t = obj.time;
     if (obj && typeof obj.playSpeed === 'number' && SPEED_PRESETS.includes(obj.playSpeed)) raw.speed = obj.playSpeed;
     const tMax = Math.max(0.2, safeNum(raw.tMax, fallbackTMax));
-    const tc = {
+    const tcData = {
       t: clamp(safeNum(raw.t, 0), 0, tMax),
       tMax,
       speed: SPEED_PRESETS.includes(raw.speed) ? raw.speed : defaultSpeed,
       loop: obj && typeof obj.loopTime === 'boolean' ? obj.loopTime : (raw.loop !== false)
     };
     if (obj) {
-      obj.timeCtrl = tc;
-      obj.time = tc.t;
-      obj.tMax = tc.tMax;
-      obj.playSpeed = tc.speed;
+      if (obj.timeCtrl && typeof obj.timeCtrl === 'object') {
+        Object.assign(obj.timeCtrl, tcData);
+      } else {
+        obj.timeCtrl = tcData;
+      }
+      obj.time = obj.timeCtrl.t;
+      obj.tMax = obj.timeCtrl.tMax;
+      obj.playSpeed = obj.timeCtrl.speed;
+      return obj.timeCtrl;
     }
-    return tc;
+    return tcData;
   }
 
   function stepTime(obj, dtSec) {
@@ -124,6 +150,6 @@
     PI, TWO_PI, R_GAS, K_BOLTZ, N_AVOGADRO, MU_0, C_LIGHT, AMU_MEV, M_PROTON, M_NEUTRON, E_CHARGE,
     SPEED_PRESETS,
     safeNum, clamp, fmt, fmtVi, fmtSci, degToRad, radToDeg,
-    syncTimeCtrl, stepTime, scrubTo, nudgeStep, resetTime
+    syncParamsInPlace, syncTimeCtrl, stepTime, scrubTo, nudgeStep, resetTime
   };
 });

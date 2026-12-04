@@ -78,7 +78,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({});
+    Core.syncParamsInPlace(obj, validateParams, {}, true);
     obj.tMax = obj.params.T * 2;
     Core.resetTime(obj);
   }
@@ -104,8 +104,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const lay = getLayout(obj);
     const { w, h, sc, R, circCx, circCy, plotBox } = lay;
     const layers = obj.layers || {};
@@ -316,7 +315,7 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('preset')) {
       body.appendChild(ui.createSelectChips('Mẫu bài toán', Object.keys(PRESETS).map((k) => ({ key: k, label: PRESETS[k].label })), p.preset, (k) => {
@@ -330,38 +329,38 @@
     if (visibleIds.has('A')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Biên độ A', min: 1, max: 16, step: 0.5, value: p.A, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.A = v; p.x1 = Core.clamp(p.x1, -v, v); p.x2 = Core.clamp(p.x2, -v, v); helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.A = v; obj.params.x1 = Core.clamp(p.x1, -v, v); obj.params.x2 = Core.clamp(p.x2, -v, v); helpers.redraw(); }
       }));
     }
     if (visibleIds.has('T')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Chu kì T', min: 0.5, max: 6, step: 0.1, value: p.T, unit: 's',
-        onCommit: commit, onChange: (v) => { p.T = v; obj.tMax = v * 2; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.T = v; obj.tMax = v * 2; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('phiDeg')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Pha ban đầu φ₀', min: -180, max: 180, step: 15, value: p.phiDeg,
         fmt: (v) => `${v}° (${Core.fmtPiAngle(Core.degToRad(v))})`,
-        onCommit: commit, onChange: (v) => { p.phiDeg = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.phiDeg = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('showTimeArc')) {
       body.appendChild(ui.createToggleBtn(
         p.showTimeArc ? '📐 Bài toán cung quét Δt: BẬT' : '📐 Bài toán cung quét Δt: TẮT',
-        p.showTimeArc, () => { commit(); p.showTimeArc = !p.showTimeArc; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'
+        p.showTimeArc, () => { commit(); obj.params.showTimeArc = !obj.params.showTimeArc; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'
       ));
     }
     if (p.showTimeArc && visibleIds.has('x1')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Li độ đầu x₁', min: -p.A, max: p.A, step: 0.5, value: p.x1, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.x1 = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.x1 = v; helpers.redraw(); }
       }));
     }
     if (p.showTimeArc && visibleIds.has('x2')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Li độ cuối x₂', min: -p.A, max: p.A, step: 0.5, value: p.x2, unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.x2 = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.x2 = v; helpers.redraw(); }
       }));
     }
   }

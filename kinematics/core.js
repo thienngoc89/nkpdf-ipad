@@ -103,6 +103,27 @@
     return { length: 'm', time: 's', speed: 'm/s', accel: 'm/s2' };
   }
 
+  function syncParamsInPlace(obj, validateFn, patch, replaceAll) {
+    if (!obj || typeof obj !== 'object') {
+      return typeof validateFn === 'function' ? validateFn(patch || {}) : { ...(patch || {}) };
+    }
+    const raw = replaceAll
+      ? (patch || {})
+      : (patch ? { ...(obj.params || {}), ...patch } : (obj.params || {}));
+    const validated = typeof validateFn === 'function' ? validateFn(raw) : { ...raw };
+    if (!obj.params || typeof obj.params !== 'object') {
+      obj.params = validated;
+      return obj.params;
+    }
+    if (replaceAll) {
+      for (const k of Object.keys(obj.params)) {
+        if (!(k in validated)) delete obj.params[k];
+      }
+    }
+    Object.assign(obj.params, validated);
+    return obj.params;
+  }
+
   return {
     EPS,
     UNIT_FACTORS,
@@ -118,6 +139,7 @@
     solveLinear,
     solveQuadratic,
     uniqueSorted,
-    defaultUnitSystem
+    defaultUnitSystem,
+    syncParamsInPlace
   };
 });

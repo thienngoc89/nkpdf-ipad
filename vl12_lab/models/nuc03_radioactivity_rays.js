@@ -40,7 +40,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ subMode: obj.params ? obj.params.subMode : 'decay' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { subMode: obj.params ? obj.params.subMode : 'decay' }, true); Core.resetTime(obj); }
   function step(obj, dt) {
     const adv = Core.stepTime(obj, dt);
     if (adv && obj.isRunning && obj.params && obj.params.subMode === 'decay') {
@@ -189,7 +189,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 750, h = obj.h || 450;
     const sc = Math.min(w / 750, h / 450);
     const layers = obj.layers || {};
@@ -215,24 +215,24 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('subMode')) {
       body.appendChild(ui.createSelectChips('Chọn mô hình Bài 23', [
         { key: 'decay', label: '⏳ Quy luật N(t) & C-14' },
         { key: 'rays', label: '☢ Tia α, β, γ & Đâm xuyên' }
-      ], p.subMode, (k) => { commit(); p.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.subMode, (k) => { commit(); obj.params.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (p.subMode === 'decay') {
       if (visibleIds.has('isotope')) {
         const items = ISO_KEYS.map((k) => ({ key: k, label: `${Nuc.ISOTOPES_DECAY[k].name}` }));
         body.appendChild(ui.createDropdown('Chọn đồng vị phóng xạ', items, p.isotope, (k) => {
-          commit(); p.isotope = k; helpers.redraw();
+          commit(); obj.params.isotope = k; helpers.redraw();
         }));
       }
       if (visibleIds.has('tOverT')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Thời gian t / T', min: 0, max: 5.0, step: 0.1, value: p.tOverT, unit: 'T',
-          onCommit: commit, onChange: (v) => { p.tOverT = v; obj.time = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.tOverT = v; obj.time = v; helpers.redraw(); }
         }));
       }
     }

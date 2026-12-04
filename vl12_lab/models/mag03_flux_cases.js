@@ -47,7 +47,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ caseId: obj.params ? obj.params.caseId : 'rotate_perp_B' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { caseId: obj.params ? obj.params.caseId : 'rotate_perp_B' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function drawIndicatorLamp(ctx, cx, cy, r, brightness, th, sc) {
@@ -231,7 +231,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 780, h = obj.h || 470;
     const sc = Math.min(w / 780, h / 470);
     const t = Core.safeNum(obj.time, 0);
@@ -340,7 +340,7 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('caseId')) {
       const items = CASE_KEYS.map((k) => {
         const info = Mag.FLUX_CASES[k];
@@ -348,16 +348,16 @@
         return { key: k, label: `${tag}${info.label}` };
       });
       body.appendChild(ui.createDropdown('Chọn tình huống thí nghiệm (8 TH)', items, p.caseId, (k) => {
-        commit(); p.caseId = k; Core.resetTime(obj); helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.caseId = k; Core.resetTime(obj); helpers.redraw(); helpers.rerenderPanel();
       }));
       // Quick pair buttons for the #1 confusing pair: Quay trục ⊥ B vs Quay trục ∥ B!
       const pairRow = document.createElement('div');
       pairRow.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
       pairRow.appendChild(ui.createToggleBtn('Quay trục ⊥ B', p.caseId === 'rotate_perp_B', () => {
-        commit(); p.caseId = 'rotate_perp_B'; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.caseId = 'rotate_perp_B'; helpers.redraw(); helpers.rerenderPanel();
       }, '#16A34A'));
       pairRow.appendChild(ui.createToggleBtn('Quay trục ∥ B', p.caseId === 'rotate_para_B', () => {
-        commit(); p.caseId = 'rotate_para_B'; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.caseId = 'rotate_para_B'; helpers.redraw(); helpers.rerenderPanel();
       }, '#DC2626'));
       body.appendChild(pairRow);
     }
@@ -365,25 +365,25 @@
       body.appendChild(ui.createToggleBtn(
         p.quizHideAnswer ? '👁 Đang ẨN đáp án (Nhấn để HIỆN)' : '🎯 Bật chế độ Dự đoán (Ẩn đáp án)',
         p.quizHideAnswer,
-        () => { commit(); p.quizHideAnswer = !p.quizHideAnswer; helpers.redraw(); helpers.rerenderPanel(); },
+        () => { commit(); obj.params.quizHideAnswer = !obj.params.quizHideAnswer; helpers.redraw(); helpers.rerenderPanel(); },
         '#D97706'
       ));
     }
     if (visibleIds.has('B0')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Cảm ứng từ B', min: 0.1, max: 1.5, step: 0.1, value: p.B0, unit: 'T',
-        onCommit: commit, onChange: (v) => { p.B0 = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.B0 = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('turnsN')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Số vòng dây N', min: 10, max: 200, step: 10, value: p.turnsN, unit: 'vòng',
-        onCommit: commit, onChange: (v) => { p.turnsN = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.turnsN = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('showNormal')) {
       body.appendChild(ui.createToggleBtn(p.showNormal ? '↗ Hiện pháp tuyến n: BẬT' : '↗ Hiện pháp tuyến n: TẮT', p.showNormal, () => {
-        commit(); p.showNormal = !p.showNormal; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.showNormal = !obj.params.showNormal; helpers.redraw(); helpers.rerenderPanel();
       }, '#0284C7'));
     }
   }

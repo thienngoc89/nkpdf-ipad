@@ -133,7 +133,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
   }
@@ -216,7 +216,7 @@
     const nx = Core.roundDec(Core.clamp(L.proj.toDataX(lx), L.bounds.xMin, L.bounds.xMax), 2);
     const ny = Core.roundDec(Core.clamp(L.proj.toDataY(ly), L.bounds.yMin, L.bounds.yMax), 2);
     const nextPts = L.params.points.map((pt, i) => (i === idx ? { ...pt, x: nx, y: ny } : { ...pt }));
-    obj.params = validateParams({ ...L.params, points: nextPts });
+    Core.syncParamsInPlace(obj, validateParams, { points: nextPts });
     return true;
   }
 
@@ -320,7 +320,7 @@
     const p = validateParams(obj.params);
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

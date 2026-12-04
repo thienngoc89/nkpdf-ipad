@@ -51,7 +51,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ mode: obj.params ? obj.params.mode : 'heating_curve' }); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { mode: obj.params ? obj.params.mode : 'heating_curve' }, true); }
   function step(obj, dt) {
     if (!obj.isRunning || obj.params.mode !== 'heating_curve') return false;
     obj.params.qFrac = Core.clamp(obj.params.qFrac + Math.min(0.05, dt) * (obj.playSpeed || 0.5) * 0.2, 0, 1);
@@ -60,7 +60,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 430;
     const sc = Math.min(w / 720, h / 430);
     const layers = obj.layers || {};
@@ -155,28 +155,28 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('mode')) {
       body.appendChild(ui.createSelectChips('Dạng bài tập', [
         { key: 'heating_curve', label: '📈 Đồ thị 5 pha' },
         { key: 'ice_balance', label: '⚖️ Cân bằng đá–nước' }
-      ], p.mode, (k) => { commit(); p.mode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.mode, (k) => { commit(); obj.params.mode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (p.mode === 'heating_curve') {
       if (visibleIds.has('substance')) {
         body.appendChild(ui.createSelectChips('Chọn chất', [
           { key: 'water', label: 'Nước' }, { key: 'aluminum', label: 'Nhôm' },
           { key: 'copper', label: 'Đồng' }, { key: 'lead', label: 'Chì' }
-        ], p.substance, (k) => { commit(); p.substance = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+        ], p.substance, (k) => { commit(); obj.params.substance = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
       }
       if (visibleIds.has('qFrac')) {
-        body.appendChild(ui.createTouchSlider({ label: 'Nhiệt lượng cấp Q', min: 0, max: 100, step: 1, value: Math.round(p.qFrac * 100), unit: '%', onCommit: commit, onChange: (v) => { p.qFrac = v / 100; helpers.redraw(); } }));
+        body.appendChild(ui.createTouchSlider({ label: 'Nhiệt lượng cấp Q', min: 0, max: 100, step: 1, value: Math.round(p.qFrac * 100), unit: '%', onCommit: commit, onChange: (v) => { obj.params.qFrac = v / 100; helpers.redraw(); } }));
       }
     } else {
-      if (visibleIds.has('mIce')) body.appendChild(ui.createTouchSlider({ label: 'Khối lượng đá m₁', min: 0.05, max: 1.5, step: 0.05, value: p.mIce, unit: 'kg', onCommit: commit, onChange: (v) => { p.mIce = v; helpers.redraw(); } }));
-      if (visibleIds.has('tWater')) body.appendChild(ui.createTouchSlider({ label: 'Nhiệt độ nước nóng t₂', min: 10, max: 95, step: 5, value: p.tWater, unit: '°C', onCommit: commit, onChange: (v) => { p.tWater = v; helpers.redraw(); } }));
-      if (visibleIds.has('mWater')) body.appendChild(ui.createTouchSlider({ label: 'Khối lượng nước m₂', min: 0.1, max: 2.5, step: 0.1, value: p.mWater, unit: 'kg', onCommit: commit, onChange: (v) => { p.mWater = v; helpers.redraw(); } }));
-      if (visibleIds.has('tIce')) body.appendChild(ui.createTouchSlider({ label: 'Nhiệt độ đá t₁', min: -30, max: 0, step: 2, value: p.tIce, unit: '°C', onCommit: commit, onChange: (v) => { p.tIce = v; helpers.redraw(); } }));
+      if (visibleIds.has('mIce')) body.appendChild(ui.createTouchSlider({ label: 'Khối lượng đá m₁', min: 0.05, max: 1.5, step: 0.05, value: p.mIce, unit: 'kg', onCommit: commit, onChange: (v) => { obj.params.mIce = v; helpers.redraw(); } }));
+      if (visibleIds.has('tWater')) body.appendChild(ui.createTouchSlider({ label: 'Nhiệt độ nước nóng t₂', min: 10, max: 95, step: 5, value: p.tWater, unit: '°C', onCommit: commit, onChange: (v) => { obj.params.tWater = v; helpers.redraw(); } }));
+      if (visibleIds.has('mWater')) body.appendChild(ui.createTouchSlider({ label: 'Khối lượng nước m₂', min: 0.1, max: 2.5, step: 0.1, value: p.mWater, unit: 'kg', onCommit: commit, onChange: (v) => { obj.params.mWater = v; helpers.redraw(); } }));
+      if (visibleIds.has('tIce')) body.appendChild(ui.createTouchSlider({ label: 'Nhiệt độ đá t₁', min: -30, max: 0, step: 2, value: p.tIce, unit: '°C', onCommit: commit, onChange: (v) => { obj.params.tIce = v; helpers.redraw(); } }));
     }
   }
 

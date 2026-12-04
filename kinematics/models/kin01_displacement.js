@@ -225,7 +225,7 @@
   function reset(obj) {
     obj.isRunning = false;
     obj.timeCtrl = TimeCtrl.createDefaultTimeCtrl(5, 1);
-    obj.params = makePreset(obj.params && obj.params.form ? obj.params.form : 'compass');
+    Core.syncParamsInPlace(obj, validateParams, makePreset(obj.params && obj.params.form ? obj.params.form : 'compass'), true);
   }
 
   function step(obj, dt) {
@@ -476,15 +476,15 @@
     const nextWps = sol.params.waypoints.map((w, i) => i === idx
       ? { ...w, x: Core.roundDec(pos.x, 1), y: (sol.params.form === 'linear' || sol.params.form === 'reverse_1d') ? 0 : Core.roundDec(pos.y, 1) }
       : w);
-    obj.params = validateParams({ ...sol.params, waypoints: nextWps });
+    Core.syncParamsInPlace(obj, validateParams, { waypoints: nextWps });
     return true;
   }
 
   function renderControls(container, obj, visibleIds, helpers, P) {
-    const p = validateParams(obj.params);
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const setP = (patch) => {
       helpers.commitUndo();
-      obj.params = validateParams({ ...p, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, { ...patch });
       helpers.redraw(); helpers.rerenderPanel();
     };
 
@@ -497,7 +497,7 @@
         { key: 'circle', label: '4. Chuyển động trên đường tròn' }
       ], p.form, (k) => {
         helpers.commitUndo();
-        obj.params = makePreset(k);
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         TimeCtrl.resetTime(obj);
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -505,26 +505,26 @@
 
     if (visibleIds.has('params_ctrl')) {
       if (p.form === 'circle') {
-        container.appendChild(P.createNumberField({ label: 'Bán kính R', value: p.circle.R, min: 1, max: 5000, step: 5, unit: 'm', onCommit: helpers.commitUndo, onChange: (v) => setP({ circle: { ...p.circle, R: v } }) }));
+        container.appendChild(P.createNumberField({ label: 'Bán kính R', value: p.circle.R, min: 1, max: 5000, step: 5, unit: 'm', onCommit: helpers.commitUndo, onChange: (v) => setP({ circle: { ...obj.params.circle, R: v } }) }));
         container.appendChild(P.createTouchSlider({
           label: 'Góc quét θ (độ)', min: 0, max: 720, step: 15, value: Math.abs(p.circle.thetaDeg),
           fmt: (v) => `${v}° (${(v / 360).toFixed(2)} vòng)`, onCommit: helpers.commitUndo,
-          onChange: (v) => { obj.params = validateParams({ ...p, circle: { ...p.circle, thetaDeg: v } }); helpers.redraw(); }
+          onChange: (v) => { Core.syncParamsInPlace(obj, validateParams, { circle: { ...obj.params.circle, thetaDeg: v } }); helpers.redraw(); }
         }));
         container.appendChild(P.createSelectChips('Góc quét nhanh:', [
           { key: '90', label: '¼ vòng' }, { key: '180', label: '½ vòng' },
           { key: '270', label: '¾ vòng' }, { key: '360', label: '1 vòng' }
-        ], String(Math.abs(p.circle.thetaDeg)), (k) => setP({ circle: { ...p.circle, thetaDeg: Number(k) } }), 4));
+        ], String(Math.abs(p.circle.thetaDeg)), (k) => setP({ circle: { ...obj.params.circle, thetaDeg: Number(k) } }), 4));
       } else if (p.form === 'compass') {
         p.compassSteps.forEach((st, idx) => {
           const row = document.createElement('div');
           row.style.cssText = 'display:grid;grid-template-columns:1fr 1.2fr;gap:4px;align-items:center;';
           row.appendChild(P.createDropdown('', Object.keys(DIR8_VEC).map((k) => ({ key: k, label: `Chặng ${idx + 1}: ${DIR8_VEC[k].label}` })), st.dir, (k) => {
-            const next = p.compassSteps.map((s, j) => j === idx ? { ...s, dir: k } : s);
+            const next = obj.params.compassSteps.map((s, j) => j === idx ? { ...s, dir: k } : s);
             setP({ compassSteps: next });
           }));
           row.appendChild(P.createNumberField({ label: '', value: st.dist, min: 0, max: 50000, step: 50, unit: 'm', onCommit: helpers.commitUndo, onChange: (v) => {
-            const next = p.compassSteps.map((s, j) => j === idx ? { ...s, dist: v } : s);
+            const next = obj.params.compassSteps.map((s, j) => j === idx ? { ...s, dist: v } : s);
             setP({ compassSteps: next });
           }}));
           container.appendChild(row);
@@ -535,7 +535,7 @@
             label: `Tọa độ x_${wp.label}`, value: wp.x, min: -1000, max: 1000, step: 1, unit: 'm',
             onCommit: helpers.commitUndo,
             onChange: (v) => {
-              const next = p.waypoints.map((w, j) => j === idx ? { ...w, x: v } : w);
+              const next = obj.params.waypoints.map((w, j) => j === idx ? { ...w, x: v } : w);
               setP({ waypoints: next });
             }
           }));

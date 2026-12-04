@@ -153,7 +153,7 @@
   }
 
   function reset(obj) {
-    obj.params = makeTemplate('experimental');
+    Core.syncParamsInPlace(obj, validateParams, makeTemplate('experimental'), true);
     obj.angle = 0;
     obj.teachMode = 'explain';
   }
@@ -199,7 +199,7 @@
   }
 
   function draw(ctx, obj, theme) {
-    const p = validateParams(obj.params);
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const G = getNodeRects(obj, p);
     const th = theme || {};
     const isLight = Boolean(th.isLight);
@@ -295,7 +295,7 @@
   }
 
   function getLocalHandles(obj) {
-    const p = validateParams(obj.params);
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const G = getNodeRects(obj, p);
     const out = [];
     for (const rc of G.map.values()) {
@@ -307,20 +307,20 @@
   function dragLocalHandle(obj, role, lx, ly) {
     if (!role || !role.startsWith('node_')) return false;
     const nodeId = role.slice(5);
-    const p = validateParams(obj.params);
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const G = getNodeRects(obj, p);
     const nx = Core.clamp((lx - G.areaX) / Math.max(10, G.areaW), 0.12, 0.88);
     const ny = Core.clamp((ly - G.areaY) / Math.max(10, G.areaH), 0.10, 0.90);
-    const nodes = p.nodes.map((n) => (n.id === nodeId ? { ...n, x: nx, y: ny } : n));
-    obj.params = validateParams({ ...p, nodes, selectedNodeId: nodeId });
+    const nodes = obj.params.nodes.map((n) => (n.id === nodeId ? { ...n, x: nx, y: ny } : n));
+    Core.syncParamsInPlace(obj, validateParams, { nodes, selectedNodeId: nodeId });
     return true;
   }
 
   function renderControls(container, obj, visibleIds, helpers, P) {
-    const p = validateParams(obj.params);
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const setP = (nextParams) => {
       helpers.commitUndo();
-      obj.params = validateParams(nextParams);
+      Core.syncParamsInPlace(obj, validateParams, nextParams, true);
       helpers.redraw();
       helpers.rerenderPanel();
     };
@@ -342,7 +342,7 @@
         if (n.id === selNode.id) opt.selected = true;
         sel.appendChild(opt);
       });
-      sel.addEventListener('change', () => setP({ ...p, selectedNodeId: sel.value }));
+      sel.addEventListener('change', () => setP({ ...obj.params, selectedNodeId: sel.value }));
       container.appendChild(sel);
 
       const txtInp = document.createElement('input');
@@ -352,15 +352,15 @@
       txtInp.style.cssText = 'width:100%;height:32px;border-radius:7px;background:#0F172A;color:#F8FAFC;border:1px solid rgba(148,163,184,0.45);padding:4px 8px;font-size:11.5px;box-sizing:border-box;';
       txtInp.addEventListener('keydown', (e) => e.stopPropagation());
       txtInp.addEventListener('change', () => {
-        const nodes = p.nodes.map((n) => (n.id === selNode.id ? { ...n, text: txtInp.value || n.text } : n));
-        setP({ ...p, nodes });
+        const nodes = obj.params.nodes.map((n) => (n.id === selNode.id ? { ...n, text: txtInp.value || n.text } : n));
+        setP({ ...obj.params, nodes });
       });
       container.appendChild(txtInp);
 
       const actRow = document.createElement('div');
       actRow.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
-      actRow.appendChild(P.createBtn('➕ Thêm ô mới', '#16A34A', () => setP(addNode(p)), { minHeight: 30, fontSize: 11 }));
-      actRow.appendChild(P.createBtn('🗑 Xóa ô này', '#DC2626', () => setP(deleteNode(p, selNode.id)), { minHeight: 30, fontSize: 11 }));
+      actRow.appendChild(P.createBtn('➕ Thêm ô mới', '#16A34A', () => setP(addNode(obj.params)), { minHeight: 30, fontSize: 11 }));
+      actRow.appendChild(P.createBtn('🗑 Xóa ô này', '#DC2626', () => setP(deleteNode(obj.params, selNode.id)), { minHeight: 30, fontSize: 11 }));
       container.appendChild(actRow);
 
       const colRow = document.createElement('div');
@@ -370,8 +370,8 @@
         b.type = 'button';
         b.style.cssText = `flex:1;height:24px;border-radius:6px;border:${selNode.color === c ? '2px solid #FACC15' : '1px solid rgba(255,255,255,0.25)'};background:${c};cursor:pointer;`;
         b.addEventListener('click', () => {
-          const nodes = p.nodes.map((n) => (n.id === selNode.id ? { ...n, color: c } : n));
-          setP({ ...p, nodes });
+          const nodes = obj.params.nodes.map((n) => (n.id === selNode.id ? { ...n, color: c } : n));
+          setP({ ...obj.params, nodes });
         });
         colRow.appendChild(b);
       });

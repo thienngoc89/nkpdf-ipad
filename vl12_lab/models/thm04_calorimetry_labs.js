@@ -47,7 +47,7 @@
 
   function reset(obj) {
     const lt = obj.params ? obj.params.labType : 'measure_c';
-    obj.params = validateParams({ labType: lt, ...LAB_DEFAULTS[lt] });
+    Core.syncParamsInPlace(obj, validateParams, { labType: lt, ...LAB_DEFAULTS[lt] }, true);
     obj.tMax = LAB_DEFAULTS[lt].tMax;
     Core.scrubTo(obj, obj.tMax * 0.7);
   }
@@ -58,7 +58,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 430;
     const sc = Math.min(w / 720, h / 430);
     const tau = Core.safeNum(obj.time, 300);
@@ -193,7 +193,7 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('labType')) {
       body.appendChild(ui.createSelectChips('Bài thực hành SGK', [
         { key: 'measure_c', label: 'Bài 4: Đo c' },
@@ -208,13 +208,13 @@
       }, 3));
     }
     if (visibleIds.has('powerW')) {
-      body.appendChild(ui.createTouchSlider({ label: 'Công suất điện trở P', min: 15, max: 500, step: 5, value: p.powerW, unit: 'W', onCommit: commit, onChange: (v) => { p.powerW = v; helpers.redraw(); } }));
+      body.appendChild(ui.createTouchSlider({ label: 'Công suất điện trở P', min: 15, max: 500, step: 5, value: p.powerW, unit: 'W', onCommit: commit, onChange: (v) => { obj.params.powerW = v; helpers.redraw(); } }));
     }
     if (visibleIds.has('massKg')) {
-      body.appendChild(ui.createTouchSlider({ label: 'Khối lượng mẫu m', min: 0.05, max: 0.6, step: 0.05, value: p.massKg, unit: 'kg', onCommit: commit, onChange: (v) => { p.massKg = v; helpers.redraw(); } }));
+      body.appendChild(ui.createTouchSlider({ label: 'Khối lượng mẫu m', min: 0.05, max: 0.6, step: 0.05, value: p.massKg, unit: 'kg', onCommit: commit, onChange: (v) => { obj.params.massKg = v; helpers.redraw(); } }));
     }
     if (visibleIds.has('efficiency')) {
-      body.appendChild(ui.createTouchSlider({ label: 'Hiệu suất H', min: 75, max: 100, step: 1, value: Math.round(p.efficiency * 100), unit: '%', onCommit: commit, onChange: (v) => { p.efficiency = v / 100; helpers.redraw(); } }));
+      body.appendChild(ui.createTouchSlider({ label: 'Hiệu suất H', min: 75, max: 100, step: 1, value: Math.round(p.efficiency * 100), unit: '%', onCommit: commit, onChange: (v) => { obj.params.efficiency = v / 100; helpers.redraw(); } }));
     }
   }
 

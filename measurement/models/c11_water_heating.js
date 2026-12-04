@@ -79,7 +79,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
   }
@@ -280,7 +280,7 @@
     const top = L.thY + 18 * L.sc;
     const bot = L.thY + L.thH - 18 * L.sc;
     const frac = Core.clamp((bot - ly) / Math.max(10, bot - top), 0, 1);
-    obj.params = validateParams({ ...obj.params, tempC: Core.roundDec(frac * 100, 1) });
+    Core.syncParamsInPlace(obj, validateParams, { tempC: Core.roundDec(frac * 100, 1) });
     return true;
   }
 
@@ -288,7 +288,7 @@
     const p = validateParams(obj.params);
     const setP = (patch) => {
       helpers.commitUndo();
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       helpers.rerenderPanel();
     };
@@ -296,7 +296,7 @@
       container.appendChild(P.createTouchSlider({
         label: 'Nhiệt độ nước (°C)', min: 20, max: 100, step: 1, value: p.tempC,
         fmt: (v) => `${v} °C`, onCommit: helpers.commitUndo,
-        onChange: (v) => { obj.params = validateParams({ ...obj.params, tempC: v }); helpers.redraw(); }
+        onChange: (v) => { Core.syncParamsInPlace(obj, validateParams, { tempC: v }); helpers.redraw(); }
       }));
       const row = document.createElement('div');
       row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';

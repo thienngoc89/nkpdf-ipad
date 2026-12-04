@@ -130,6 +130,12 @@
         if ((o.isKinematicsLab || o.type === 'kinematics_lab') && typeof globalThis !== 'undefined' && globalThis.NKKinematicsLab && globalThis.NKKinematicsLab.serialize) {
           return globalThis.NKKinematicsLab.serialize(o);
         }
+        if ((o.isOscWaveLab || o.type === 'osc_wave_lab') && typeof globalThis !== 'undefined' && globalThis.NKOscWaveLab && globalThis.NKOscWaveLab.serialize) {
+          return globalThis.NKOscWaveLab.serialize(o);
+        }
+        if ((o.isVL12Lab || o.type === 'vl12_lab') && typeof globalThis !== 'undefined' && globalThis.NKVL12Lab && globalThis.NKVL12Lab.serialize) {
+          return globalThis.NKVL12Lab.serialize(o);
+        }
         return stripTransient(o);
       }).filter(Boolean)
       : [];
@@ -155,6 +161,12 @@
       }
       if (o && (o.isKinematicsLab || o.type === 'kinematics_lab') && typeof globalThis !== 'undefined' && globalThis.NKKinematicsLab && globalThis.NKKinematicsLab.restore) {
         return globalThis.NKKinematicsLab.restore(o);
+      }
+      if (o && (o.isOscWaveLab || o.type === 'osc_wave_lab') && typeof globalThis !== 'undefined' && globalThis.NKOscWaveLab && globalThis.NKOscWaveLab.restore) {
+        return globalThis.NKOscWaveLab.restore(o);
+      }
+      if (o && (o.isVL12Lab || o.type === 'vl12_lab') && typeof globalThis !== 'undefined' && globalThis.NKVL12Lab && globalThis.NKVL12Lab.restore) {
+        return globalThis.NKVL12Lab.restore(o);
       }
       return o;
     }).filter(Boolean);

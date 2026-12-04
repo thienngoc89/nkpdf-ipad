@@ -62,7 +62,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({ orientation: obj.params ? obj.params.orientation : 'horizontal' });
+    Core.syncParamsInPlace(obj, validateParams, { orientation: obj.params ? obj.params.orientation : 'horizontal' }, true);
     const st = Solver.evalSpring({ ...obj.params, phiRad: Core.degToRad(obj.params.phiDeg) }, 0);
     obj.tMax = st.T * 3;
     Core.resetTime(obj);
@@ -75,8 +75,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 680, h = obj.h || 420;
     const sc = Math.min(w / 680, h / 420);
     const layers = obj.layers || {};
@@ -284,49 +283,49 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('orientation')) {
       body.appendChild(ui.createSelectChips('Cấu hình con lắc', [
         { key: 'horizontal', label: '↔ Nằm ngang' },
         { key: 'vertical', label: '↕ Thẳng đứng' }
-      ], p.orientation, (k) => { commit(); p.orientation = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.orientation, (k) => { commit(); obj.params.orientation = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('m')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Khối lượng m', min: 0.05, max: 2.0, step: 0.05, value: p.m, unit: 'kg',
-        onCommit: commit, onChange: (v) => { p.m = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.m = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('k')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Độ cứng lò xo k', min: 5, max: 150, step: 5, value: p.k, unit: 'N/m',
-        onCommit: commit, onChange: (v) => { p.k = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.k = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('A')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Biên độ A', min: 1, max: 20, step: 0.5, value: Number((p.A * 100).toFixed(1)), unit: 'cm',
-        onCommit: commit, onChange: (v) => { p.A = v / 100; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.A = v / 100; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('forces')) {
       const row = document.createElement('div');
       row.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;';
-      row.appendChild(ui.createToggleBtn('Fₖᵥ', p.showFkv, () => { commit(); p.showFkv = !p.showFkv; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'));
-      row.appendChild(ui.createToggleBtn('Fđₕ', p.showFdh, () => { commit(); p.showFdh = !p.showFdh; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
-      row.appendChild(ui.createToggleBtn('P', p.showP, () => { commit(); p.showP = !p.showP; helpers.redraw(); helpers.rerenderPanel(); }, '#D97706'));
+      row.appendChild(ui.createToggleBtn('Fₖᵥ', p.showFkv, () => { commit(); obj.params.showFkv = !obj.params.showFkv; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'));
+      row.appendChild(ui.createToggleBtn('Fđₕ', p.showFdh, () => { commit(); obj.params.showFdh = !obj.params.showFdh; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
+      row.appendChild(ui.createToggleBtn('P', p.showP, () => { commit(); obj.params.showP = !obj.params.showP; helpers.redraw(); helpers.rerenderPanel(); }, '#D97706'));
       body.appendChild(row);
     }
     if (visibleIds.has('phiDeg')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Pha ban đầu φ₀', min: -180, max: 180, step: 15, value: p.phiDeg, unit: '°',
-        onCommit: commit, onChange: (v) => { p.phiDeg = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.phiDeg = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('g')) {
       body.appendChild(ui.createSelectChips('Gia tốc g (m/s²)', Core.G_PRESETS, p.g, (v) => {
-        commit(); p.g = Number(v); helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.g = Number(v); helpers.redraw(); helpers.rerenderPanel();
       }, 2));
     }
   }

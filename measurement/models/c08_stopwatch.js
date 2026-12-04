@@ -85,7 +85,7 @@
     obj.isRunning = false;
     obj._startedAtPerfMs = null;
     obj._baseElapsedSec = 0;
-    obj.params = validateParams({ ...DEFAULT_PARAMS, kind: (obj.params && obj.params.kind) || 'digital', elapsedSec: 0, laps: [] });
+    Core.syncParamsInPlace(obj, validateParams, { ...DEFAULT_PARAMS, kind: (obj.params && obj.params.kind) || 'digital', elapsedSec: 0, laps: [] }, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
   }
@@ -132,7 +132,7 @@
   function stop(obj, overrideNowMs) {
     if (obj.isRunning) {
       const sec = computeElapsed(obj, overrideNowMs);
-      obj.params = validateParams({ ...obj.params, elapsedSec: Core.roundDec(sec, 3) });
+      Core.syncParamsInPlace(obj, validateParams, { elapsedSec: Core.roundDec(sec, 3) });
     }
     obj.isRunning = false;
     obj._startedAtPerfMs = null;
@@ -143,7 +143,7 @@
     const sec = Core.roundDec(computeElapsed(obj, overrideNowMs), 2);
     const prev = Array.isArray(obj.params.laps) ? obj.params.laps.slice() : [];
     prev.unshift(sec);
-    obj.params = validateParams({ ...obj.params, elapsedSec: sec, laps: prev.slice(0, 4) });
+    Core.syncParamsInPlace(obj, validateParams, { elapsedSec: sec, laps: prev.slice(0, 4) });
   }
 
   function step(obj) {
@@ -198,7 +198,7 @@
     const frac = Core.clamp((deg + 90) / 360, 0, 1);
     const mins = Math.floor(calc.sec / 60);
     const newSec = mins * 60 + Core.roundToStep(frac * 60, Math.max(0.1, calc.params.resolution), 0);
-    obj.params = validateParams({ ...calc.params, elapsedSec: newSec });
+    Core.syncParamsInPlace(obj, validateParams, { elapsedSec: newSec });
     return true;
   }
 
@@ -342,7 +342,7 @@
     const p = calc.params;
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

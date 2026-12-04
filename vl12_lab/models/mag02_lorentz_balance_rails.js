@@ -50,7 +50,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ subMode: obj.params ? obj.params.subMode : 'balance' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { subMode: obj.params ? obj.params.subMode : 'balance' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function drawBalance(ctx, w, h, sc, p, th) {
@@ -257,7 +257,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 440;
     const sc = Math.min(w / 720, h / 440);
     const t = Core.safeNum(obj.time, 0);
@@ -294,55 +294,55 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('subMode')) {
       body.appendChild(ui.createSelectChips('Chọn mô hình Lực từ', [
         { key: 'balance', label: '⚖ Cân dòng điện' },
         { key: 'rails', label: '📐 Thanh ray nghiêng' },
         { key: 'hanging', label: '🪢 Dây treo lệch θ' },
         { key: 'lorentz', label: '🌀 Lực Lorentz' }
-      ], p.subMode, (k) => { commit(); p.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.subMode, (k) => { commit(); obj.params.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('B_T')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Cảm ứng từ B', min: 0.05, max: 2.0, step: 0.05, value: p.B_T, unit: 'T',
-        onCommit: commit, onChange: (v) => { p.B_T = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.B_T = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('currentA') && p.subMode !== 'lorentz') {
       body.appendChild(ui.createTouchSlider({
         label: 'Dòng điện I (âm = đảo chiều)', min: -12, max: 12, step: 0.5, value: p.currentA, unit: 'A',
-        onCommit: commit, onChange: (v) => { p.currentA = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.currentA = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('qSign') && p.subMode === 'lorentz') {
       body.appendChild(ui.createSelectChips('Dấu điện tích q', [
         { key: '1', label: '➕ Dương (+q)' },
         { key: '-1', label: '➖ Âm (−q)' }
-      ], String(p.qSign), (k) => { commit(); p.qSign = parseInt(k, 10); helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], String(p.qSign), (k) => { commit(); obj.params.qSign = parseInt(k, 10); helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('inclineDeg') && p.subMode === 'rails') {
       body.appendChild(ui.createTouchSlider({
         label: 'Góc nghiêng ray β', min: 0, max: 45, step: 5, value: p.inclineDeg, unit: '°',
-        onCommit: commit, onChange: (v) => { p.inclineDeg = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.inclineDeg = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('alphaDeg') && p.subMode === 'balance') {
       body.appendChild(ui.createTouchSlider({
         label: 'Góc α = (I, B)', min: 0, max: 180, step: 5, value: p.alphaDeg, unit: '°',
-        onCommit: commit, onChange: (v) => { p.alphaDeg = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.alphaDeg = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('massGram') && (p.subMode === 'rails' || p.subMode === 'hanging')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Khối lượng thanh m', min: 5, max: 100, step: 5, value: p.massGram, unit: 'g',
-        onCommit: commit, onChange: (v) => { p.massGram = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.massGram = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('v1e6') && p.subMode === 'lorentz') {
       body.appendChild(ui.createTouchSlider({
         label: 'Vận tốc hạt v', min: 0.5, max: 6.0, step: 0.5, value: p.v1e6, unit: '×10⁶ m/s',
-        onCommit: commit, onChange: (v) => { p.v1e6 = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.v1e6 = v; helpers.redraw(); }
       }));
     }
   }

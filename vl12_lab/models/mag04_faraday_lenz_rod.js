@@ -51,7 +51,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ subMode: obj.params ? obj.params.subMode : 'lenz' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { subMode: obj.params ? obj.params.subMode : 'lenz' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function drawLenzMode(ctx, w, h, sc, p, t, th) {
@@ -191,7 +191,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 740, h = obj.h || 450;
     const sc = Math.min(w / 740, h / 450);
     const t = Core.safeNum(obj.time, 0);
@@ -225,50 +225,50 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('subMode')) {
       body.appendChild(ui.createSelectChips('Chọn mô hình Bài 16', [
         { key: 'lenz', label: '🧲 Lenz (4 bước)' },
         { key: 'rod', label: '⚡ Thanh trượt' },
         { key: 'graph_Bt', label: '📈 Đồ thị B(t)' }
-      ], p.subMode, (k) => { commit(); p.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
+      ], p.subMode, (k) => { commit(); obj.params.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 3));
     }
     if (p.subMode === 'lenz') {
       if (visibleIds.has('magDir')) {
         body.appendChild(ui.createSelectChips('Chuyển động nam châm', [
           { key: '1', label: '➡ Đưa LẠI GẦN' },
           { key: '-1', label: '⬅ Đưa RA XA' }
-        ], String(p.magDir), (k) => { commit(); p.magDir = parseInt(k, 10); helpers.redraw(); helpers.rerenderPanel(); }, 2));
+        ], String(p.magDir), (k) => { commit(); obj.params.magDir = parseInt(k, 10); helpers.redraw(); helpers.rerenderPanel(); }, 2));
       }
       if (visibleIds.has('flipNS')) {
         body.appendChild(ui.createToggleBtn(p.flipNS ? '🧭 Đang đưa cực NAM (S)' : '🧭 Đang đưa cực BẮC (N)', p.flipNS, () => {
-          commit(); p.flipNS = !p.flipNS; helpers.redraw(); helpers.rerenderPanel();
+          commit(); obj.params.flipNS = !obj.params.flipNS; helpers.redraw(); helpers.rerenderPanel();
         }, '#D97706'));
       }
     } else if (p.subMode === 'rod') {
       if (visibleIds.has('rodVel')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Vận tốc thanh v', min: -12, max: 12, step: 0.5, value: p.rodVel, unit: 'm/s',
-          onCommit: commit, onChange: (v) => { p.rodVel = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.rodVel = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('B_T')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Cảm ứng từ B', min: 0.1, max: 2.0, step: 0.1, value: p.B_T, unit: 'T',
-          onCommit: commit, onChange: (v) => { p.B_T = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.B_T = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('resOhm')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Điện trở R', min: 1, max: 25, step: 1, value: p.resOhm, unit: 'Ω',
-          onCommit: commit, onChange: (v) => { p.resOhm = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.resOhm = v; helpers.redraw(); }
         }));
       }
     } else {
       if (visibleIds.has('bPeakT')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Đỉnh B_max', min: 0.2, max: 2.0, step: 0.1, value: p.bPeakT, unit: 'T',
-          onCommit: commit, onChange: (v) => { p.bPeakT = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.bPeakT = v; helpers.redraw(); }
         }));
       }
     }

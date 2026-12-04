@@ -95,7 +95,7 @@
       'line-height:1.2'
     ].join(';');
     if (opts && opts.title) b.title = opts.title;
-    b.addEventListener('click', onClick);
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (typeof onClick === 'function') onClick(e); });
     return b;
   }
 
@@ -123,7 +123,8 @@
       b.type = 'button';
       b.textContent = txt;
       b.style.cssText = 'width:32px;height:32px;flex:none;border-radius:7px;border:1px solid rgba(148,163,184,0.35);background:#1E293B;color:#F8FAFC;font-weight:800;font-size:14px;cursor:pointer;line-height:1;padding:0;';
-      b.addEventListener('click', () => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
         if (typeof onCommit === 'function') onCommit();
         const cur = parseFloat(inp.value);
         const next = Math.max(min, Math.min(max, +(cur + delta).toFixed(6)));
@@ -142,7 +143,7 @@
     inp.step = String(step);
     inp.value = String(value);
     inp.style.cssText = 'flex:1;min-width:0;accent-color:#38BDF8;cursor:pointer;height:26px;';
-    inp.addEventListener('pointerdown', () => { dragCommitted = false; });
+    inp.addEventListener('pointerdown', (e) => { e.stopPropagation(); dragCommitted = false; });
     inp.addEventListener('input', () => {
       if (!dragCommitted && typeof onCommit === 'function') {
         dragCommitted = true;

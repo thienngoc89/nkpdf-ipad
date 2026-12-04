@@ -507,8 +507,7 @@
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const uDist = p.unitMode === 'kmh' ? 'km' : 'm';
     const uTime = p.unitMode === 'kmh' ? 'h' : 's';
     const uVel = p.unitMode === 'kmh' ? 'km/h' : 'm/s';
@@ -531,7 +530,7 @@
         { key: 'circular', label: '14. Hai xe trên đường tròn (gặp tuần hoàn)' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0; obj.isRunning = false;
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -543,7 +542,7 @@
         { key: 'si', label: 'm · s · m/s' }
       ], p.unitMode, (u) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, unitMode: u });
+        Core.syncParamsInPlace(obj, validateParams, { unitMode: u });
         helpers.redraw(); helpers.rerenderPanel();
       }, 2));
     }
@@ -551,7 +550,7 @@
     if (isVisible('cars_params')) {
       const updateActor = (idx, patch, commit) => {
         if (commit) helpers.commitUndo();
-        const next = p.actors.map((a, i) => {
+        const next = obj.params.actors.map((a, i) => {
           if (i !== idx) return a;
           const na = { ...a, ...patch };
           if (patch.v0 != null && na.stages.length === 1) {
@@ -559,7 +558,7 @@
           }
           return na;
         });
-        obj.params = validateParams({ ...p, actors: next });
+        Core.syncParamsInPlace(obj, validateParams, { actors: next });
         helpers.redraw();
       };
       container.appendChild(P.createTouchSlider({
@@ -587,13 +586,13 @@
       if (p.preset === 'target_dist') {
         container.appendChild(P.createTouchSlider({
           label: `Khoảng cách mục tiêu D`, value: p.targetD, min: 5, max: 150, step: 5, unit: uDist,
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, targetD: v }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { targetD: v }); helpers.redraw(); }
         }));
       }
       if (p.preset === 'circular') {
         container.appendChild(P.createTouchSlider({
           label: `Chu vi đường tròn C`, value: p.circC, min: 100, max: 1000, step: 50, unit: 'm',
-          onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, circC: v }); helpers.redraw(); }
+          onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { circC: v }); helpers.redraw(); }
         }));
       }
     }

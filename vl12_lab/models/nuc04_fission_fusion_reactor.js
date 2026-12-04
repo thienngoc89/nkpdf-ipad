@@ -40,7 +40,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ subMode: obj.params ? obj.params.subMode : 'chain' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { subMode: obj.params ? obj.params.subMode : 'chain' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function drawChainMode(ctx, w, h, sc, p, t, th) {
@@ -174,7 +174,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 740, h = obj.h || 450;
     const sc = Math.min(w / 740, h / 450);
     const t = Core.safeNum(obj.time, 0);
@@ -203,24 +203,24 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('subMode')) {
       body.appendChild(ui.createSelectChips('Chọn mô hình Bài 24', [
         { key: 'chain', label: '⚛ Dây chuyền & Hệ số k' },
         { key: 'plant', label: '🏭 Nhà máy điện hạt nhân' }
-      ], p.subMode, (k) => { commit(); p.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.subMode, (k) => { commit(); obj.params.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (p.subMode === 'chain' && visibleIds.has('kFactor')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Hệ số nhân neutron k', min: 0.5, max: 2.0, step: 0.05, value: p.kFactor,
         fmt: (v) => `k = ${v.toFixed(2)}`,
-        onCommit: commit, onChange: (v) => { p.kFactor = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.kFactor = v; helpers.redraw(); }
       }));
       const qRow = document.createElement('div');
       qRow.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;';
       [['k=0,7', 0.7], ['k=1,0', 1.0], ['k=1,8', 1.8]].forEach(([lbl, val]) => {
         qRow.appendChild(ui.createBtn(lbl, Math.abs(p.kFactor - val) < 0.06 ? '#0284C7' : '#334155', () => {
-          commit(); p.kFactor = val; helpers.redraw(); helpers.rerenderPanel();
+          commit(); obj.params.kFactor = val; helpers.redraw(); helpers.rerenderPanel();
         }, { minHeight: 28, fontSize: 10.2 }));
       });
       body.appendChild(qRow);
@@ -229,19 +229,19 @@
       if (visibleIds.has('powerMW')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Công suất điện P', min: 200, max: 2000, step: 100, value: p.powerMW, unit: 'MW',
-          onCommit: commit, onChange: (v) => { p.powerMW = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.powerMW = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('effPct')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Hiệu suất H', min: 20, max: 45, step: 1, value: p.effPct, unit: '%',
-          onCommit: commit, onChange: (v) => { p.effPct = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.effPct = v; helpers.redraw(); }
         }));
       }
       if (visibleIds.has('days')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Số ngày hoạt động', min: 1, max: 365, step: 1, value: p.days, unit: 'ngày',
-          onCommit: commit, onChange: (v) => { p.days = Math.round(v); helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.days = Math.round(v); helpers.redraw(); }
         }));
       }
     }

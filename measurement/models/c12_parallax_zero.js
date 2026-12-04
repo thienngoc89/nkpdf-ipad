@@ -74,7 +74,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams(DEFAULT_PARAMS);
+    Core.syncParamsInPlace(obj, validateParams, DEFAULT_PARAMS, true);
     obj.angle = 0;
     obj.teachMode = 'explain';
   }
@@ -144,7 +144,7 @@
     const L = getLocalLayout(obj, calc);
     const deg = Core.clamp(Core.radToDeg(Math.atan2(lx - L.truePx, Math.max(20, L.eyeDistY))), -35, 35);
     const snapped = Math.abs(deg) < 2.5 ? 0 : Math.round(deg);
-    obj.params = validateParams({ ...calc.params, eyeAngleDeg: snapped });
+    Core.syncParamsInPlace(obj, validateParams, { eyeAngleDeg: snapped });
     return true;
   }
 
@@ -254,7 +254,7 @@
     const p = validateParams(obj.params);
     const layers = obj.layers || (obj.layers = {});
     const update = (patch, rerender = false) => {
-      obj.params = validateParams({ ...obj.params, ...patch });
+      Core.syncParamsInPlace(obj, validateParams, patch);
       helpers.redraw();
       if (rerender) helpers.rerenderPanel();
     };

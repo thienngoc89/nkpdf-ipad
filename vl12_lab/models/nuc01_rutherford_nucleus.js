@@ -40,7 +40,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ subMode: obj.params ? obj.params.subMode : 'rutherford' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { subMode: obj.params ? obj.params.subMode : 'rutherford' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function drawRutherford(ctx, w, h, sc, p, t, th) {
@@ -206,7 +206,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 740, h = obj.h || 440;
     const sc = Math.min(w / 740, h / 440);
     const t = Core.safeNum(obj.time, 0);
@@ -234,18 +234,18 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('subMode')) {
       body.appendChild(ui.createSelectChips('Chọn mô hình Bài 21', [
         { key: 'rutherford', label: '🎯 Tán xạ hạt α' },
         { key: 'builder', label: '⚛ Cấu tạo ᴬ_Z X' }
-      ], p.subMode, (k) => { commit(); p.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.subMode, (k) => { commit(); obj.params.subMode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (p.subMode === 'rutherford') {
       if (visibleIds.has('impactB')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Khoảng cách va chạm b', min: 0, max: 2.5, step: 0.05, value: p.impactB,
-          onCommit: commit, onChange: (v) => { p.impactB = v; helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.impactB = v; helpers.redraw(); }
         }));
       }
     } else {
@@ -253,13 +253,13 @@
         body.appendChild(ui.createTouchSlider({
           label: 'Số proton Z', min: 1, max: 20, step: 1, value: p.Z,
           fmt: (v) => `Z = ${v} (${ELEM_SYMBOLS[v] || 'X'})`,
-          onCommit: commit, onChange: (v) => { p.Z = Math.round(v); helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.Z = Math.round(v); helpers.redraw(); }
         }));
       }
       if (visibleIds.has('N')) {
         body.appendChild(ui.createTouchSlider({
           label: 'Số neutron N', min: 0, max: 24, step: 1, value: p.N,
-          onCommit: commit, onChange: (v) => { p.N = Math.round(v); helpers.redraw(); }
+          onCommit: commit, onChange: (v) => { obj.params.N = Math.round(v); helpers.redraw(); }
         }));
       }
     }

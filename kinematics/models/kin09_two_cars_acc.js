@@ -269,8 +269,7 @@
   }
 
   function renderControls(container, obj, helpers, P, isVisible) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
 
     if (isVisible('preset_picker')) {
       container.appendChild(P.createDropdown('📋 Chọn tổ hợp bài toán (8 mẫu):', [
@@ -284,7 +283,7 @@
         { key: 'target_dist_acc', label: '8. Tìm các thời điểm 2 xe cách nhau D' }
       ], p.preset, (k) => {
         helpers.commitUndo();
-        obj.params = validateParams(makePreset(k));
+        Core.syncParamsInPlace(obj, validateParams, makePreset(k), true);
         obj.time = 0; obj.isRunning = false;
         helpers.redraw(); helpers.rerenderPanel();
       }));
@@ -293,30 +292,30 @@
     if (isVisible('car_a_params')) {
       container.appendChild(P.createTouchSlider({
         label: 'Xe A — x₀A', value: p.carA.x0, min: -100, max: 200, step: 5, unit: 'm',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, carA: { ...p.carA, x0: v } }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { carA: { ...obj.params.carA, x0: v } }); helpers.redraw(); }
       }));
       container.appendChild(P.createTouchSlider({
         label: 'Xe A — v₀A', value: p.carA.v0, min: -30, max: 30, step: 1, unit: 'm/s',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, carA: { ...p.carA, v0: v } }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { carA: { ...obj.params.carA, v0: v } }); helpers.redraw(); }
       }));
       container.appendChild(P.createTouchSlider({
         label: 'Xe A — Gia tốc a_A', value: p.carA.a, min: -8, max: 8, step: 0.5, unit: 'm/s²',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, carA: { ...p.carA, a: v } }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { carA: { ...obj.params.carA, a: v } }); helpers.redraw(); }
       }));
     }
 
     if (isVisible('car_b_params')) {
       container.appendChild(P.createTouchSlider({
         label: 'Xe B — x₀B', value: p.carB.x0, min: -100, max: 200, step: 5, unit: 'm',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, carB: { ...p.carB, x0: v } }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { carB: { ...obj.params.carB, x0: v } }); helpers.redraw(); }
       }));
       container.appendChild(P.createTouchSlider({
         label: 'Xe B — v₀B', value: p.carB.v0, min: -30, max: 30, step: 1, unit: 'm/s',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, carB: { ...p.carB, v0: v } }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { carB: { ...obj.params.carB, v0: v } }); helpers.redraw(); }
       }));
       container.appendChild(P.createTouchSlider({
         label: 'Xe B — Gia tốc a_B', value: p.carB.a, min: -8, max: 8, step: 0.5, unit: 'm/s²',
-        onChange: (v, c) => { if (c) helpers.commitUndo(); obj.params = validateParams({ ...p, carB: { ...p.carB, a: v } }); helpers.redraw(); }
+        onChange: (v, c) => { if (c) helpers.commitUndo(); Core.syncParamsInPlace(obj, validateParams, { carB: { ...obj.params.carB, a: v } }); helpers.redraw(); }
       }));
     }
 
@@ -327,7 +326,7 @@
         { key: 'vt', label: 'Chỉ v – t' }
       ], p.graphView, (gv) => {
         helpers.commitUndo();
-        obj.params = validateParams({ ...p, graphView: gv });
+        Core.syncParamsInPlace(obj, validateParams, { graphView: gv });
         helpers.redraw(); helpers.rerenderPanel();
       }, 3));
     }

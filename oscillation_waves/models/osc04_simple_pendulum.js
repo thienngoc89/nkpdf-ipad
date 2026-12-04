@@ -58,7 +58,7 @@
   }
 
   function reset(obj) {
-    obj.params = validateParams({});
+    Core.syncParamsInPlace(obj, validateParams, {}, true);
     const st = Solver.evalPendulum(obj.params, 0);
     obj.tMax = st.T * 3;
     Core.resetTime(obj);
@@ -71,8 +71,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params);
-    obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 680, h = obj.h || 420;
     const sc = Math.min(w / 680, h / 420);
     const layers = obj.layers || {};
@@ -228,42 +227,42 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('L')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Chiều dài dây ℓ', min: 0.2, max: 3.0, step: 0.1, value: p.L, unit: 'm',
-        onCommit: commit, onChange: (v) => { p.L = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.L = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('alpha0Deg')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Biên độ góc α₀', min: 2, max: 60, step: 1, value: p.alpha0Deg, unit: '°',
-        onCommit: commit, onChange: (v) => { p.alpha0Deg = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.alpha0Deg = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('g')) {
       body.appendChild(ui.createSelectChips('Gia tốc g (m/s²)', Core.G_PRESETS, p.g, (v) => {
-        commit(); p.g = Number(v); helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.g = Number(v); helpers.redraw(); helpers.rerenderPanel();
       }, 2));
     }
     if (visibleIds.has('forces')) {
       const row = document.createElement('div');
       row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
-      row.appendChild(ui.createToggleBtn('Lực căng T', p.showTension, () => { commit(); p.showTension = !p.showTension; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
-      row.appendChild(ui.createToggleBtn('Pₜ & Pₙ', p.showWeightParts, () => { commit(); p.showWeightParts = !p.showWeightParts; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
+      row.appendChild(ui.createToggleBtn('Lực căng T', p.showTension, () => { commit(); obj.params.showTension = !obj.params.showTension; helpers.redraw(); helpers.rerenderPanel(); }, '#0284C7'));
+      row.appendChild(ui.createToggleBtn('Pₜ & Pₙ', p.showWeightParts, () => { commit(); obj.params.showWeightParts = !obj.params.showWeightParts; helpers.redraw(); helpers.rerenderPanel(); }, '#EA580C'));
       body.appendChild(row);
     }
     if (visibleIds.has('m')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Khối lượng m', min: 0.05, max: 2.0, step: 0.05, value: p.m, unit: 'kg',
-        onCommit: commit, onChange: (v) => { p.m = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.m = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('compareGhost')) {
       body.appendChild(ui.createToggleBtn(
         p.compareGhost ? '👻 So sánh góc nhỏ/lớn: BẬT' : '👻 So sánh góc nhỏ/lớn: TẮT',
-        p.compareGhost, () => { commit(); p.compareGhost = !p.compareGhost; helpers.redraw(); helpers.rerenderPanel(); }, '#7C3AED'
+        p.compareGhost, () => { commit(); obj.params.compareGhost = !obj.params.compareGhost; helpers.redraw(); helpers.rerenderPanel(); }, '#7C3AED'
       ));
     }
   }

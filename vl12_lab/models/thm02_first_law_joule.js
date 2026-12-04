@@ -42,11 +42,11 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({ mode: obj.params ? obj.params.mode : 'first_law' }); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, { mode: obj.params ? obj.params.mode : 'first_law' }, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 700, h = obj.h || 420;
     const sc = Math.min(w / 700, h / 420);
     const t = Core.safeNum(obj.time, 0);
@@ -199,19 +199,19 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('mode')) {
       body.appendChild(ui.createSelectChips('Mô hình Bài 2', [
         { key: 'first_law', label: '🔥 Quy ước ΔU=A+Q' },
         { key: 'joule', label: '⚙️ TN Joule (H.2.5)' }
-      ], p.mode, (k) => { commit(); p.mode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.mode, (k) => { commit(); obj.params.mode = k; helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (p.mode === 'first_law') {
       if (visibleIds.has('Q')) {
-        body.appendChild(ui.createTouchSlider({ label: 'Nhiệt lượng Q', min: -500, max: 500, step: 20, value: p.Q, unit: 'J', onCommit: commit, onChange: (v) => { p.Q = v; helpers.redraw(); } }));
+        body.appendChild(ui.createTouchSlider({ label: 'Nhiệt lượng Q', min: -500, max: 500, step: 20, value: p.Q, unit: 'J', onCommit: commit, onChange: (v) => { obj.params.Q = v; helpers.redraw(); } }));
       }
       if (visibleIds.has('A')) {
-        body.appendChild(ui.createTouchSlider({ label: 'Công A', min: -500, max: 500, step: 20, value: p.A, unit: 'J', onCommit: commit, onChange: (v) => { p.A = v; helpers.redraw(); } }));
+        body.appendChild(ui.createTouchSlider({ label: 'Công A', min: -500, max: 500, step: 20, value: p.A, unit: 'J', onCommit: commit, onChange: (v) => { obj.params.A = v; helpers.redraw(); } }));
       }
       if (visibleIds.has('presets')) {
         body.appendChild(ui.createSelectChips('4 tình huống SGK', [
@@ -222,15 +222,15 @@
         ], '', (k) => {
           commit();
           const m = { '1': [300, -120], '2': [200, 150], '3': [0, 260], '4': [-220, -100] }[k];
-          if (m) { p.Q = m[0]; p.A = m[1]; helpers.redraw(); helpers.rerenderPanel(); }
+          if (m) { obj.params.Q = m[0]; obj.params.A = m[1]; helpers.redraw(); helpers.rerenderPanel(); }
         }, 2));
       }
     } else {
       if (visibleIds.has('mWeight') || visibleIds.has('Q')) {
-        body.appendChild(ui.createTouchSlider({ label: 'Quả nặng m', min: 2, max: 25, step: 1, value: p.mWeight, unit: 'kg', onCommit: commit, onChange: (v) => { p.mWeight = v; helpers.redraw(); } }));
+        body.appendChild(ui.createTouchSlider({ label: 'Quả nặng m', min: 2, max: 25, step: 1, value: p.mWeight, unit: 'kg', onCommit: commit, onChange: (v) => { obj.params.mWeight = v; helpers.redraw(); } }));
       }
       if (visibleIds.has('drops') || visibleIds.has('A')) {
-        body.appendChild(ui.createTouchSlider({ label: 'Số lần thả n', min: 5, max: 40, step: 5, value: p.drops, onCommit: commit, onChange: (v) => { p.drops = v; helpers.redraw(); } }));
+        body.appendChild(ui.createTouchSlider({ label: 'Số lần thả n', min: 5, max: 40, step: 5, value: p.drops, onCommit: commit, onChange: (v) => { obj.params.drops = v; helpers.redraw(); } }));
       }
     }
   }

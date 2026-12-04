@@ -39,11 +39,11 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({}); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, {}, true); }
   function step() { return false; }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 700, h = obj.h || 420;
     const sc = Math.min(w / 700, h / 420);
     const st = Solver.evalTempScales(p.tempC, p.exactZero, p.x0, p.x100);
@@ -151,29 +151,29 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     if (visibleIds.has('presets')) {
       body.appendChild(ui.createSelectChips('Mốc nhiệt độ chuẩn', [
         { key: -273, label: '0 K (-273°C)' },
         { key: 0, label: 'Đá tan (0°C)' },
         { key: 37, label: 'Cơ thể (37°C)' },
         { key: 100, label: 'Sôi (100°C)' }
-      ], p.tempC, (v) => { commit(); p.tempC = Number(v); helpers.redraw(); helpers.rerenderPanel(); }, 2));
+      ], p.tempC, (v) => { commit(); obj.params.tempC = Number(v); helpers.redraw(); helpers.rerenderPanel(); }, 2));
     }
     if (visibleIds.has('tempC')) {
-      body.appendChild(ui.createTouchSlider({ label: 'Nhiệt độ t', min: -273, max: 150, step: 1, value: p.tempC, unit: '°C', onCommit: commit, onChange: (v) => { p.tempC = v; helpers.redraw(); } }));
+      body.appendChild(ui.createTouchSlider({ label: 'Nhiệt độ t', min: -273, max: 150, step: 1, value: p.tempC, unit: '°C', onCommit: commit, onChange: (v) => { obj.params.tempC = v; helpers.redraw(); } }));
     }
     if (visibleIds.has('showCustomX')) {
-      body.appendChild(ui.createToggleBtn(p.showCustomX ? '📐 Thang đo X (Sai chuẩn): BẬT' : '📐 Thang đo X: TẮT', p.showCustomX, () => { commit(); p.showCustomX = !p.showCustomX; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'));
+      body.appendChild(ui.createToggleBtn(p.showCustomX ? '📐 Thang đo X (Sai chuẩn): BẬT' : '📐 Thang đo X: TẮT', p.showCustomX, () => { commit(); obj.params.showCustomX = !obj.params.showCustomX; helpers.redraw(); helpers.rerenderPanel(); }, '#0F766E'));
     }
     if (p.showCustomX && visibleIds.has('x0')) {
-      body.appendChild(ui.createTouchSlider({ label: 'Mốc 0°C trên thang X (X₀)', min: -20, max: 40, step: 1, value: p.x0, onCommit: commit, onChange: (v) => { p.x0 = v; if (p.x100 < v + 20) p.x100 = v + 20; helpers.redraw(); } }));
+      body.appendChild(ui.createTouchSlider({ label: 'Mốc 0°C trên thang X (X₀)', min: -20, max: 40, step: 1, value: p.x0, onCommit: commit, onChange: (v) => { obj.params.x0 = v; if (p.x100 < v + 20) obj.params.x100 = v + 20; helpers.redraw(); } }));
     }
     if (p.showCustomX && visibleIds.has('x100')) {
-      body.appendChild(ui.createTouchSlider({ label: 'Mốc 100°C trên thang X (X₁₀₀)', min: 30, max: 200, step: 5, value: p.x100, onCommit: commit, onChange: (v) => { p.x100 = v; helpers.redraw(); } }));
+      body.appendChild(ui.createTouchSlider({ label: 'Mốc 100°C trên thang X (X₁₀₀)', min: 30, max: 200, step: 5, value: p.x100, onCommit: commit, onChange: (v) => { obj.params.x100 = v; helpers.redraw(); } }));
     }
     if (visibleIds.has('exactZero')) {
-      body.appendChild(ui.createToggleBtn(p.exactZero ? '273,15 K (Chính xác)' : '273 K (SGK làm tròn)', p.exactZero, () => { commit(); p.exactZero = !p.exactZero; helpers.redraw(); helpers.rerenderPanel(); }, '#7C3AED'));
+      body.appendChild(ui.createToggleBtn(p.exactZero ? '273,15 K (Chính xác)' : '273 K (SGK làm tròn)', p.exactZero, () => { commit(); obj.params.exactZero = !obj.params.exactZero; helpers.redraw(); helpers.rerenderPanel(); }, '#7C3AED'));
     }
   }
 

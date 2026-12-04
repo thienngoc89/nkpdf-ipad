@@ -46,7 +46,7 @@
     };
   }
 
-  function reset(obj) { obj.params = validateParams({}); Core.resetTime(obj); }
+  function reset(obj) { Core.syncParamsInPlace(obj, validateParams, {}, true); Core.resetTime(obj); }
   function step(obj, dt) { return Core.stepTime(obj, dt); }
 
   function drawGasChamber(ctx, box, res, t, showVec, th, sc) {
@@ -121,7 +121,7 @@
   }
 
   function draw(ctx, obj, th) {
-    const p = validateParams(obj.params); obj.params = p;
+    const p = Core.syncParamsInPlace(obj, validateParams);
     const w = obj.w || 720, h = obj.h || 440;
     const sc = Math.min(w / 720, h / 440);
     const t = Core.safeNum(obj.time, 0);
@@ -166,42 +166,42 @@
   ];
 
   function renderControls(body, obj, visibleIds, helpers, ui) {
-    const p = obj.params; const commit = () => helpers.commitUndo && helpers.commitUndo();
+    const p = Core.syncParamsInPlace(obj, validateParams); const commit = () => helpers.commitUndo && helpers.commitUndo();
     const spItems = SPECIES_KEYS.map((k) => ({ key: k, label: `${k} (${Gas.GAS_SPECIES[k].M * 1000})` }));
 
     if (visibleIds.has('compareMode')) {
       body.appendChild(ui.createToggleBtn(p.compareMode ? '⚖ So sánh 2 khí: BẬT' : '⚖ Xem 1 khí', p.compareMode, () => {
-        commit(); p.compareMode = !p.compareMode; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.compareMode = !obj.params.compareMode; helpers.redraw(); helpers.rerenderPanel();
       }, '#0284C7'));
     }
     if (visibleIds.has('speciesA')) {
-      body.appendChild(ui.createDropdown('Chất khí A', spItems, p.speciesA, (k) => { commit(); p.speciesA = k; helpers.redraw(); }));
+      body.appendChild(ui.createDropdown('Chất khí A', spItems, p.speciesA, (k) => { commit(); obj.params.speciesA = k; helpers.redraw(); }));
     }
     if (visibleIds.has('speciesB') && p.compareMode) {
-      body.appendChild(ui.createDropdown('Chất khí B', spItems, p.speciesB, (k) => { commit(); p.speciesB = k; helpers.redraw(); }));
+      body.appendChild(ui.createDropdown('Chất khí B', spItems, p.speciesB, (k) => { commit(); obj.params.speciesB = k; helpers.redraw(); }));
     }
     if (visibleIds.has('tempK')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Nhiệt độ T', min: 100, max: 900, step: 10, value: p.tempK, unit: 'K',
         fmt: (v) => `${v} K (${v - 273}°C)`,
-        onCommit: commit, onChange: (v) => { p.tempK = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.tempK = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('volL')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Thể tích V', min: 2, max: 30, step: 0.5, value: p.volL, unit: 'L',
-        onCommit: commit, onChange: (v) => { p.volL = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.volL = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('nMol')) {
       body.appendChild(ui.createTouchSlider({
         label: 'Số mol n', min: 0.1, max: 3.0, step: 0.1, value: p.nMol, unit: 'mol',
-        onCommit: commit, onChange: (v) => { p.nMol = v; helpers.redraw(); }
+        onCommit: commit, onChange: (v) => { obj.params.nMol = v; helpers.redraw(); }
       }));
     }
     if (visibleIds.has('showVectors')) {
       body.appendChild(ui.createToggleBtn(p.showVectors ? '↗ Vectơ vận tốc: BẬT' : '↗ Vectơ vận tốc: TẮT', p.showVectors, () => {
-        commit(); p.showVectors = !p.showVectors; helpers.redraw(); helpers.rerenderPanel();
+        commit(); obj.params.showVectors = !obj.params.showVectors; helpers.redraw(); helpers.rerenderPanel();
       }, '#16A34A'));
     }
   }
