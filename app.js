@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261203.213425').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.081211').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -10164,10 +10164,6 @@
           : [])
       ],
       ly12: [
-        { id: 'vl12_chuyen_the', label: '🌡️ Đồ thị chuyển thể', action: () => insertPresetShape('vl12_chuyen_the', 'Đồ thị chuyển thể t-τ') },
-        { id: 'vl12_nhiet_dung_rieng', label: '🔥 Đo nhiệt dung riêng', action: () => insertPresetShape('vl12_nhiet_dung_rieng', 'Thí nghiệm nhiệt lượng kế') },
-        { id: 'dang_nhiet_keo', label: '📈 Đẳng nhiệt p=k/V', action: () => { setTool('dung_dang_nhiet'); geomSubmenu.classList.add('hidden'); notify('📈 Kéo trên trang để dựng đường đẳng nhiệt p = k/V.'); } },
-        { id: 'dang_nhiet_2', label: '📊 2 đẳng nhiệt T₂>T₁', action: () => insertPresetShape('dang_nhiet_pv', 'Đồ thị 2 đường đẳng nhiệt T₂ > T₁') },
         ...((typeof NKVL12Lab !== 'undefined' && NKVL12Lab.isEnabled() && typeof NKMeasurementRegistry !== 'undefined')
           ? NKMeasurementRegistry.entries
               .filter((e) => e.subject === 'ly12' && e.mainList !== false)
@@ -14301,7 +14297,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261203.213425';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.081211';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
