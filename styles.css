@@ -3440,6 +3440,16 @@ body.mobile-student-mode .answer-sheet-drawer {
   border-color: #93c5fd;
 }
 
+/* Bảng điều khiển mô phỏng Vật lí dạng NGANG (nằm gọn dưới khung mô phỏng) */
+#nk-physics-ctrl-panel.nk-phys-horiz .nk-phys-ctrl-body {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 8px 10px !important;
+  align-items: start;
+  max-height: 215px !important;
+  padding: 8px 10px !important;
+}
+
 /* ============================================================================
    BỘ CÔNG CỤ MINI ĐỘC LẬP: VẼ MẠCH ĐIỆN
    ============================================================================ */

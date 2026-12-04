@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.164452').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.165923').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -617,6 +617,63 @@
   // Bảng điều khiển độc lập, gọn gàng cho Vật lí (Con lắc đơn, Con lắc lò xo, Đồ thị Sin/Cos, VL10–11–12)
   let physCtrlTarget = null; // { sid, obj }
   let physCtrlPanelEl = null;
+  const PHYS_HORIZ_KEY = 'nkpdf_phys_panel_horiz_v1';
+  let physPanelHoriz = false;
+  try { physPanelHoriz = localStorage.getItem(PHYS_HORIZ_KEY) === '1'; } catch (_) {}
+
+  function positionPhysCtrlPanel(el, obj, sid) {
+    if (!el) return;
+    const isLab = Boolean(obj && (obj.isDynamicsLab || obj.isMeasurementLab || obj.isKinematicsLab || obj.isOscWaveLab || obj.isVL12Lab));
+    el.classList.toggle('nk-phys-horiz', physPanelHoriz);
+    if (!physPanelHoriz) {
+      el.style.width = isLab ? '296px' : '258px';
+      if (!el.dataset.userDragged) {
+        el.style.top = '76px';
+        el.style.right = '18px';
+        el.style.left = 'auto';
+        el.style.bottom = 'auto';
+      }
+      return;
+    }
+    // Chế độ NGANG: tự động đặt ngay bên dưới khung mô phỏng (hoặc góc dưới trái) để chừa toàn bộ phần phải viết vẽ!
+    let placedLeft = 18;
+    let placedTop = Math.max(80, window.innerHeight - 230);
+    let placedW = Math.min(window.innerWidth - 36, 680);
+    if (obj && typeof obj.x === 'number' && typeof obj.y === 'number' && typeof obj.w === 'number' && typeof obj.h === 'number') {
+      const surf = surfaces[sid];
+      if (sid === 'board' && bxInkCanvas) {
+        const br = bxInkCanvas.getBoundingClientRect();
+        const zoom = (state.boardCam && state.boardCam.zoom) || 1;
+        const panX = (state.boardCam && state.boardCam.panX) || 0;
+        const panY = (state.boardCam && state.boardCam.panY) || 0;
+        const sx = br.left + obj.x * zoom + panX;
+        const sw = obj.w * zoom;
+        const sbot = br.top + (obj.y + obj.h) * zoom + panY;
+        placedW = Math.max(460, Math.min(window.innerWidth - 32, Math.round(sw)));
+        placedLeft = Math.max(12, Math.min(window.innerWidth - placedW - 12, Math.round(sx)));
+        if (sbot + 160 < window.innerHeight) {
+          placedTop = Math.max(66, Math.round(sbot + 8));
+        }
+      } else if (surf && surf.wrap) {
+        const wr = surf.wrap.getBoundingClientRect();
+        const sx = wr.left + obj.x;
+        const sw = obj.w;
+        const sbot = wr.top + obj.y + obj.h;
+        placedW = Math.max(460, Math.min(window.innerWidth - 32, Math.round(sw)));
+        placedLeft = Math.max(12, Math.min(window.innerWidth - placedW - 12, Math.round(sx)));
+        if (sbot + 160 < window.innerHeight) {
+          placedTop = Math.max(66, Math.round(sbot + 8));
+        }
+      }
+    }
+    el.style.width = placedW + 'px';
+    if (!el.dataset.userDragged) {
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      el.style.left = placedLeft + 'px';
+      el.style.top = Math.min(Math.max(66, placedTop), Math.max(66, window.innerHeight - 210)) + 'px';
+    }
+  }
 
   function clampPhysCtrlPanelToViewport(el) {
     if (!el || el.style.display === 'none') return;
@@ -657,6 +714,24 @@
     titleSpan.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
     hdr.appendChild(titleSpan);
 
+    const btnOrient = document.createElement('button');
+    btnOrient.type = 'button';
+    btnOrient.textContent = physPanelHoriz ? '⬍ Dọc' : '⬌ Ngang';
+    btnOrient.title = 'Chuyển bảng điều khiển Ngang / Dọc';
+    btnOrient.style.cssText = 'flex:none;height:26px;padding:0 8px;border-radius:6px;background:rgba(2,132,199,0.28);border:1px solid rgba(56,189,248,0.45);color:#E0F2FE;font-size:11px;font-weight:700;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;';
+    btnOrient.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); });
+    btnOrient.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      physPanelHoriz = !physPanelHoriz;
+      try { localStorage.setItem(PHYS_HORIZ_KEY, physPanelHoriz ? '1' : '0'); } catch (_) {}
+      delete el.dataset.userDragged;
+      btnOrient.textContent = physPanelHoriz ? '⬍ Dọc' : '⬌ Ngang';
+      if (physCtrlTarget && physCtrlTarget.obj) {
+        positionPhysCtrlPanel(el, physCtrlTarget.obj, physCtrlTarget.sid);
+      }
+    });
+    hdr.appendChild(btnOrient);
+
     const btnClose = document.createElement('button');
     btnClose.type = 'button';
     btnClose.textContent = '✕';
@@ -677,6 +752,7 @@
       el.style.left = rect.left + 'px';
       el.style.top = rect.top + 'px';
       const onMove = (mv) => {
+        el.dataset.userDragged = '1';
         el.style.left = Math.max(6, Math.min(window.innerWidth - el.offsetWidth - 6, mv.clientX - ox)) + 'px';
         el.style.top = Math.max(6, Math.min(window.innerHeight - el.offsetHeight - 6, mv.clientY - oy)) + 'px';
       };
@@ -697,6 +773,7 @@
 
     el._titleSpan = titleSpan;
     el._bodyEl = body;
+    el._btnOrient = btnOrient;
     document.body.appendChild(el);
     physCtrlPanelEl = el;
     return el;
@@ -735,7 +812,8 @@
       }
     }
     el.style.display = 'block';
-    el.style.width = (obj.isDynamicsLab || obj.isMeasurementLab || obj.isKinematicsLab || obj.isOscWaveLab || obj.isVL12Lab) ? '296px' : '258px';
+    if (el._btnOrient) el._btnOrient.textContent = physPanelHoriz ? '⬍ Dọc' : '⬌ Ngang';
+    positionPhysCtrlPanel(el, obj, sid);
     const title = obj.isVL12Lab && typeof NKVL12Lab !== 'undefined'
       ? NKVL12Lab.getTitle(obj)
       : obj.isOscWaveLab && typeof NKOscWaveLab !== 'undefined'
@@ -14090,10 +14168,6 @@
     if (topStudentBtn) topStudentBtn.classList.toggle('active', enabled);
     if (enabled) {
       if (state.mode === 'board' && typeof openBangXanh === 'function') openBangXanh(false);
-      state.showGrid = false;
-      document.getElementById('rb-grid')?.classList.remove('active');
-      document.getElementById('top-btn-grid')?.classList.remove('active');
-      document.querySelectorAll('.pdf-page-wrapper').forEach((w) => w.classList.remove('show-css-grid'));
       setTool('tay');
       setTimeout(() => { if (typeof fitWidth === 'function') fitWidth(); }, 80);
     } else {
@@ -14622,7 +14696,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.164452';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.165923';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
