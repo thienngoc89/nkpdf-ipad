@@ -926,6 +926,9 @@ body.presenter-mode .pdf-page-wrapper {
 .pdf-ink-canvas {
   touch-action: none;
   cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .ram-badge {
   font-size: 11px;

@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.145325').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.150105').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -1929,14 +1929,41 @@
           const sx0 = e.clientX, sy0 = e.clientY;
           const cachedR0 = inkCanvas.getBoundingClientRect();
           const worldP0 = localPos(e, cachedR0);
+          const isMobileGonPdf = document.body.classList.contains('mobile-student-mode') && typeof sid === 'number';
           clearTouchHold();
           touchHoldTimer = setTimeout(() => {
             touchHoldTimer = null;
             if (isMultiTouch || isPenActiveDown || (performance.now() - lastPenActivityTs < 500)) return;
             if (act && act.mode === 'pan' && act.panStarted) return;
             act = null;
-            showCanvasContextMenu(sid, sx0, sy0, worldP0);
-          }, 480);
+            if (isMobileGonPdf) {
+              ensureStacks(sid);
+              pushUndo(sid);
+              const r = Math.max(13, 17 * (state.zoom || 1));
+              const circleObj = {
+                id: (typeof nextObjId === 'function' ? nextObjId() : ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
+                type: 'elip',
+                isCircle: true,
+                x: worldP0.x - r,
+                y: worldP0.y - r,
+                w: r * 2,
+                h: r * 2,
+                color: '#ef4444',
+                width: Math.max(2.2, 2.5 * (state.zoom || 1)),
+                dashed: false,
+                rotation: 0
+              };
+              if (!Array.isArray(state.annots[sid])) state.annots[sid] = [];
+              state.annots[sid].push(circleObj);
+              state.currentPage = sid;
+              state.activeSurfaceId = sid;
+              redrawSurface(sid);
+              try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) {}
+              notify('⭕ Đã khoanh đáp án (Chạm 2 ngón để Undo)');
+            } else {
+              showCanvasContextMenu(sid, sx0, sy0, worldP0);
+            }
+          }, isMobileGonPdf ? 380 : 480);
           const t0 = performance.now();
           act = {
             mode: 'pan',
@@ -14525,7 +14552,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.145325';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.150105';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
