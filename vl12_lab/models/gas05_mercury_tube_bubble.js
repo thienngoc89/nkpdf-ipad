@@ -63,8 +63,8 @@
       const p = Core.syncParamsInPlace(obj, validateParams);
       const frac = ((obj.time / (obj.tMax || 6)) % 1 + 1) % 1;
       if (p.subMode === 'mercury') p.tiltDeg = Math.round(90 * Math.cos(Core.TWO_PI * frac));
-      else if (p.subMode === 'bubble') p.depthM = Number((40 * (1 - frac)).toFixed(1));
-      else p.tInC = Math.round(40 + 120 * (0.5 - 0.5 * Math.cos(Core.TWO_PI * frac)));
+      else if (p.subMode === 'balloon') p.tInC = Math.round(40 + 120 * (0.5 - 0.5 * Math.cos(Core.TWO_PI * frac)));
+      // For 'bubble' mode, keep lake depth p.depthM fixed while obj.time animates the bubble rising from bottom to surface!
     }
     return adv;
   }
@@ -132,8 +132,10 @@
     ];
   }
 
-  function drawBubbleMode(ctx, w, h, sc, p, th) {
-    const res = Gas.evalAirBubble(p.depthM, 1e5, 1000, 10, p.rBottomMm);
+  function drawBubbleMode(ctx, w, h, sc, p, th, t, tMax) {
+    const p0 = 1e5, rhoW = 1000, g = 10;
+    const H = p.depthM;
+    const res = Gas.evalAirBubble(H, p0, rhoW, g, p.rBottomMm);
     const lakeX = 24 * sc, lakeY = 58 * sc, lakeW = w * 0.52, lakeH = h - 148 * sc;
     ctx.save();
     const grad = ctx.createLinearGradient(0, lakeY, 0, lakeY + lakeH);
@@ -152,21 +154,94 @@
       ctx.fillText(`${d} m`, lakeX + 6 * sc, yy + (d === 0 ? 8 : -7) * sc);
     }
 
-    // Rising bubble trail from bottom H up to surface 0m
-    const bx = lakeX + lakeW * 0.55;
-    for (let k = 0; k <= 4; k++) {
-      const hCur = (p.depthM * k) / 4;
-      const rCur = Gas.evalAirBubble(p.depthM - hCur, 1e5, 1000, 10, p.rBottomMm);
-      const yy = lakeY + ((p.depthM - hCur) / 50) * lakeH;
-      const rr = Core.clamp(rCur.rSurfaceMm * 4.5, 6, 28) * sc;
-      ctx.fillStyle = k === 0 ? (th.isTv3 ? 'rgba(255,213,79,0.55)' : 'rgba(255,255,255,0.45)') : 'rgba(255,255,255,0.16)';
-      ctx.beginPath(); ctx.arc(bx, yy, rr, 0, Core.TWO_PI); ctx.fill();
-      ctx.strokeStyle = k === 0 ? th.accent : th.primary; ctx.lineWidth = (k === 0 ? 2.2 : 1.2) * sc; ctx.stroke();
+    // Lakebed dashed marker at current depth H
+    const bottomY = lakeY + (H / 50) * lakeH;
+    ctx.strokeStyle = th.accent; ctx.lineWidth = 1.6 * sc; ctx.setLineDash([5 * sc, 3 * sc]);
+    ctx.beginPath(); ctx.moveTo(lakeX, bottomY); ctx.lineTo(lakeX + lakeW, bottomY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = th.accent; ctx.font = `800 ${Math.round(8.2 * sc)}px "Be Vietnam Pro", sans-serif`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`Đáy hồ h = ${Core.fmtVi(H, 1)} m`, lakeX + lakeW - 6 * sc, bottomY - 2 * sc);
+
+    // Helper: exact Boyle radius at depth z (0 <= z <= H): R(z) = R_đáy * cbrt((p0 + rho*g*H) / (p0 + rho*g*z))
+    const pBottom = p0 + rhoW * g * H;
+    const baseRPx = Core.clamp(p.rBottomMm * 4.5, 7, 13) * sc;
+    const bubbleAtDepth = (z) => {
+      const pZ = p0 + rhoW * g * Math.max(0, z);
+      const volScale = pBottom / pZ;
+      const radScale = Math.cbrt(volScale);
+      const rr = Core.clamp(baseRPx * radScale, 6 * sc, 28 * sc);
+      const rawY = lakeY + (z / 50) * lakeH;
+      const yy = Core.clamp(rawY, lakeY + rr + 2 * sc, lakeY + lakeH - rr - 2 * sc);
+      return { z, pZ, volScale, radScale, rMm: p.rBottomMm * radScale, rr, yy };
+    };
+
+    const drawSingleBubble = (cx, b, isActive) => {
+      ctx.save();
+      const bGrad = ctx.createRadialGradient(cx - b.rr * 0.3, b.yy - b.rr * 0.3, b.rr * 0.1, cx, b.yy, b.rr);
+      if (isActive) {
+        bGrad.addColorStop(0, 'rgba(255,255,255,0.85)');
+        bGrad.addColorStop(0.55, th.isTv3 ? 'rgba(255,213,79,0.52)' : 'rgba(251,146,60,0.42)');
+        bGrad.addColorStop(1, th.isTv3 ? 'rgba(255,152,0,0.72)' : 'rgba(234,88,12,0.55)');
+      } else {
+        bGrad.addColorStop(0, 'rgba(255,255,255,0.65)');
+        bGrad.addColorStop(1, 'rgba(186,230,253,0.22)');
+      }
+      ctx.fillStyle = bGrad;
+      ctx.beginPath(); ctx.arc(cx, b.yy, b.rr, 0, Core.TWO_PI); ctx.fill();
+      ctx.strokeStyle = isActive ? th.accent : th.primary;
+      ctx.lineWidth = (isActive ? 2.4 : 1.4) * sc;
+      ctx.stroke();
+      // Subtle specular highlight dot inside bubble
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath(); ctx.arc(cx - b.rr * 0.32, b.yy - b.rr * 0.32, Math.max(1.5 * sc, b.rr * 0.18), 0, Core.TWO_PI); ctx.fill();
+      ctx.restore();
+    };
+
+    // Rising bubble strobe snapshots from bottom (z = H, SMALL) up to surface (z = 0, LARGE!)
+    const bx = lakeX + lakeW * 0.46;
+    if (H > 0.5) {
+      // Clean upward direction arrow to the left of bubbles with zero label overlap
+      const bBot = bubbleAtDepth(H);
+      const bTop = bubbleAtDepth(0);
+      if (bBot.yy - bTop.yy > 24 * sc) {
+        const arrX = bx - 24 * sc;
+        Rend.drawVectorArrow(ctx, arrX, bBot.yy, arrX, bTop.yy + 4 * sc, {
+          color: th.tertiary, sc, lineWidth: 1.8, label: 'Nổi lên (p ↓, V ↑)', labelAtMid: true, labelDx: -52, labelDy: 0, halo: th.halo
+        });
+      }
+      for (let k = 0; k <= 4; k++) {
+        const zCur = H * (1 - k / 4); // k=0 -> z=H (đáy, nhỏ nhất), k=4 -> z=0 (mặt thoáng, lớn nhất!)
+        const b = bubbleAtDepth(zCur);
+        drawSingleBubble(bx, b, false);
+        if (k === 0 || k === 4) {
+          ctx.fillStyle = k === 4 ? th.secondary : th.primary;
+          ctx.font = `700 ${Math.round(8.2 * sc)}px "Be Vietnam Pro", sans-serif`;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          const lbl = k === 0
+            ? `Đáy: R₀ = ${Core.fmtVi(b.rMm, 1)} mm`
+            : `Mặt thoáng: R = ${Core.fmtVi(b.rMm, 2)} mm`;
+          const ly = k === 0 ? Math.min(lakeY + lakeH - 10 * sc, b.yy + 11 * sc) : b.yy;
+          ctx.fillText(lbl, bx + b.rr + 8 * sc, ly);
+        }
+      }
+    }
+
+    // Active animated bubble rising smoothly from z = H -> z = 0 as t goes 0 -> tMax
+    const prog = Core.clamp(Core.safeNum(t, 0) / Math.max(0.2, Core.safeNum(tMax, 6)), 0, 1);
+    const zLive = H * (1 - prog);
+    const bLive = bubbleAtDepth(zLive);
+    drawSingleBubble(bx, bLive, true);
+    if (prog > 0.02 && prog < 0.98) {
+      ctx.fillStyle = th.accent;
+      ctx.font = `800 ${Math.round(8.4 * sc)}px "Be Vietnam Pro", sans-serif`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(`z=${Core.fmtVi(zLive, 1)}m · R=${Core.fmtVi(bLive.rMm, 2)}mm (${Core.fmtVi(bLive.volScale, 2)}V₀)`, bx + bLive.rr + 7 * sc, bLive.yy);
     }
     ctx.restore();
 
     Rend.drawReadout(ctx, lakeX + lakeW + 14 * sc, 58 * sc, w - lakeX - lakeW - 30 * sc, [
-      { text: `Bọt khí nổi từ độ sâu h = ${Core.fmtVi(p.depthM, 1)} m`, color: th.accent, bold: true },
+      { text: `Bọt khí nổi từ độ sâu h = ${Core.fmtVi(H, 1)} m`, color: th.accent, bold: true },
       { text: `Áp suất mặt thoáng: p₀ = 10⁵ Pa`, color: th.text },
       { text: `Áp suất ở đáy: p = p₀ + ρgh = ${Core.fmtVi(res.pBottom / 1e5, 2)}·10⁵ Pa`, color: th.primary, bold: true },
       { text: `Thể tích nở ra: V_mặt / V_đáy = ${Core.fmtVi(res.volRatio, 2)} lần`, color: th.tertiary, bold: true },
@@ -176,7 +251,7 @@
 
     return [
       { text: `Bọt khí đẳng nhiệt (T = const):  p₀·V_mặt = (p₀ + ρgh)·V_đáy  ⇒  V tăng ${Core.fmtVi(res.volRatio, 2)} lần, bán kính R tăng ${Core.fmtVi(res.radRatio, 2)} lần!`, color: th.accent, bold: true },
-      { text: `Cứ sâu thêm 10 m nước (ρ = 1000 kg/m³, g = 10 m/s²), áp suất thủy tĩnh tăng thêm đúng 1 atm = 10⁵ Pa.`, color: th.text }
+      { text: `Càng nổi lên gần mặt thoáng, áp suất nước p(z) = p₀ + ρgz càng giảm ⇒ bọt khí NỞ TO DẦN theo R(z) = R_đáy·∛(p_đáy / p(z)).`, color: th.text }
     ];
   }
 
@@ -242,7 +317,7 @@
 
     let lines;
     if (p.subMode === 'mercury') lines = drawMercuryMode(ctx, w, h, sc, p, th);
-    else if (p.subMode === 'bubble') lines = drawBubbleMode(ctx, w, h, sc, p, th);
+    else if (p.subMode === 'bubble') lines = drawBubbleMode(ctx, w, h, sc, p, th, obj.time, obj.tMax);
     else lines = drawBalloonMode(ctx, w, h, sc, p, th);
 
     if (layers.showResults !== false) {
