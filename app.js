@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.091118').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261204.140156').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -14041,6 +14041,162 @@
       document.getElementById('top-btn-de-vat-ly')?.click();
     });
   }
+
+  // ============================================================================
+  // KHO VIDEO BÀI GIẢNG VẬT LÍ 10 · 11 · 12 (#ModalVideoLy)
+  // ============================================================================
+  const videoModal = document.getElementById('ModalVideoLy');
+  const msVideoBtn = document.getElementById('ms-btn-video');
+  if (videoModal) {
+    const videoGradeTabsEl = document.getElementById('VideoGradeTabs');
+    const videoListEl = document.getElementById('VideoLessonList');
+    const videoSearchEl = document.getElementById('video-search-input');
+    const playerPanel = document.getElementById('VideoPlayerPanel');
+    const playerTitle = document.getElementById('video-player-title');
+    const playerEl = document.getElementById('video-ly-player');
+    const prevBtn = document.getElementById('video-btn-prev');
+    const nextBtn = document.getElementById('video-btn-next');
+    const hidePlayerBtn = document.getElementById('video-btn-hide-player');
+
+    let videoCatalog = { grades: { '10': [], '11': [], '12': [] } };
+    let videoActiveGrade = '11';
+    let videoFlatPlaylist = [];
+    let videoCurrentIdx = -1;
+
+    const GRADE_INFO = {
+      '10': { label: '⚡ Vật lí 10', hint: 'Chuyển động cơ, Động lực học, Công & Năng lượng (SGK KNTT)' },
+      '11': { label: '🌊 Vật lí 11', hint: 'Chương 1: Dao động & Chương 2: Sóng (SGK KNTT)' },
+      '12': { label: '🔥 Vật lí 12', hint: 'Vật lí nhiệt, Khí lí tưởng, Từ trường & Hạt nhân (SGK KNTT)' }
+    };
+
+    function stopVideoPlayer(hidePanel = true) {
+      if (playerEl) {
+        try { playerEl.pause(); } catch (_) {}
+      }
+      if (hidePanel && playerPanel) playerPanel.classList.add('hidden');
+    }
+
+    function playVideoAt(idx) {
+      if (idx < 0 || idx >= videoFlatPlaylist.length) return;
+      videoCurrentIdx = idx;
+      const ep = videoFlatPlaylist[idx];
+      if (playerTitle) playerTitle.textContent = `▶ ${ep.title}`;
+      if (playerPanel) playerPanel.classList.remove('hidden');
+      if (playerEl) {
+        playerEl.src = ep.url;
+        playerEl.play().catch(() => {});
+      }
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= videoFlatPlaylist.length - 1;
+      renderVideoList(false);
+    }
+
+    function renderVideoTabs() {
+      if (!videoGradeTabsEl) return;
+      videoGradeTabsEl.innerHTML = '';
+      for (const g of ['10', '11', '12']) {
+        const chaps = (videoCatalog.grades && videoCatalog.grades[g]) || [];
+        const cnt = chaps.reduce((acc, c) => acc + (c.items ? c.items.length : 0), 0);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `de-tab${g === videoActiveGrade ? ' active' : ''}`;
+        btn.innerHTML = `${GRADE_INFO[g].label} <span class="de-cnt">${cnt}</span>`;
+        btn.addEventListener('click', () => {
+          videoActiveGrade = g;
+          renderVideoTabs();
+          renderVideoList(true);
+        });
+        videoGradeTabsEl.appendChild(btn);
+      }
+    }
+
+    function renderVideoList(rebuildPlaylist = true) {
+      if (!videoListEl) return;
+      const q = (videoSearchEl?.value || '').trim().toLowerCase();
+      const chaps = (videoCatalog.grades && videoCatalog.grades[videoActiveGrade]) || [];
+      if (rebuildPlaylist) {
+        videoFlatPlaylist = [];
+        for (const ch of chaps) {
+          for (const it of (ch.items || [])) {
+            videoFlatPlaylist.push({ ...it, chapterTitle: ch.title });
+          }
+        }
+      }
+      videoListEl.innerHTML = '';
+      let matchedTotal = 0;
+      for (const ch of chaps) {
+        const filtered = (ch.items || []).filter((it) => {
+          if (!q) return true;
+          return (it.title || '').toLowerCase().includes(q) || (ch.title || '').toLowerCase().includes(q);
+        });
+        if (!filtered.length) continue;
+        matchedTotal += filtered.length;
+
+        const box = document.createElement('div');
+        box.className = 'video-chapter';
+        const head = document.createElement('button');
+        head.type = 'button';
+        head.className = 'video-chapter-head';
+        head.innerHTML = `<span>📂 ${ch.title}</span><span>${filtered.length} tập</span>`;
+        const itemsWrap = document.createElement('div');
+        itemsWrap.className = 'video-chapter-items';
+        head.addEventListener('click', () => itemsWrap.classList.toggle('hidden'));
+
+        for (const it of filtered) {
+          const flatIdx = videoFlatPlaylist.findIndex((p) => p.url === it.url);
+          const epBtn = document.createElement('button');
+          epBtn.type = 'button';
+          epBtn.className = `video-ep-btn${flatIdx === videoCurrentIdx ? ' active' : ''}`;
+          epBtn.innerHTML = `<span>🎬 ${it.title}</span><span class="video-ep-meta">${it.duration || '00:55'} • ${it.sizeMb || ''} MB</span>`;
+          epBtn.addEventListener('click', () => playVideoAt(flatIdx));
+          itemsWrap.appendChild(epBtn);
+        }
+        box.appendChild(head);
+        box.appendChild(itemsWrap);
+        videoListEl.appendChild(box);
+      }
+
+      if (matchedTotal === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'video-empty-box';
+        const info = GRADE_INFO[videoActiveGrade];
+        empty.innerHTML = q
+          ? `Không tìm thấy video phù hợp với từ khóa "<b>${q}</b>" ở ${info.label}.`
+          : `<b>${info.label}</b>: ${info.hint}<br>⏳ <i>Kho video khối ${videoActiveGrade} đang được Thầy Ngọc tiếp tục dựng và cập nhật!</i>`;
+        videoListEl.appendChild(empty);
+      }
+    }
+
+    async function openVideoLyModal() {
+      videoModal.classList.remove('hidden');
+      try {
+        const resp = await fetch(`./video_ly/catalog.json?t=${Date.now()}`);
+        if (resp.ok) {
+          videoCatalog = await resp.json();
+        }
+      } catch (_) {}
+      const cnt11 = ((videoCatalog.grades && videoCatalog.grades['11']) || []).reduce((a, c) => a + (c.items?.length || 0), 0);
+      if (cnt11 > 0 && !videoFlatPlaylist.length) videoActiveGrade = '11';
+      renderVideoTabs();
+      renderVideoList(true);
+    }
+
+    if (msVideoBtn) msVideoBtn.addEventListener('click', openVideoLyModal);
+    if (videoSearchEl) videoSearchEl.addEventListener('input', () => renderVideoList(false));
+    if (prevBtn) prevBtn.addEventListener('click', () => playVideoAt(videoCurrentIdx - 1));
+    if (nextBtn) nextBtn.addEventListener('click', () => playVideoAt(videoCurrentIdx + 1));
+    if (hidePlayerBtn) hidePlayerBtn.addEventListener('click', () => stopVideoPlayer(true));
+
+    const closeVideo = () => {
+      stopVideoPlayer(false);
+      videoModal.classList.add('hidden');
+    };
+    document.getElementById('close-video-modal')?.addEventListener('click', closeVideo);
+    document.getElementById('ok-video-modal')?.addEventListener('click', closeVideo);
+    videoModal.addEventListener('click', (e) => {
+      if (e.target === videoModal) closeVideo();
+    });
+  }
   if (msDownloadBtn) msDownloadBtn.addEventListener('click', saveAnnotatedPdf);
 
   const checkAutoPhoneMode = () => {
@@ -14359,7 +14515,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.091118';
+        rubikFrameEl.src = './rubik/index.html?v=20261204.140156';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

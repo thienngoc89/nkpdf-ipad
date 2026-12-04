@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nkpdf-ipad-v20261204.091118';
-const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261204.091118';
+const CACHE_NAME = 'nkpdf-ipad-v20261204.140156';
+const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261204.140156';
 const ASSETS = [
   './',
   './index.html',
@@ -135,6 +135,7 @@ const ASSETS = [
   './de_vat_ly/catalog.json',
   './de_toan/catalog.json',
   './de_hoa/catalog.json',
+  './video_ly/catalog.json',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -188,6 +189,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
+  if (reqUrl.pathname.toLowerCase().endsWith('.mp4')) return;
   const isRubik = reqUrl.pathname.includes('/rubik/');
   event.respondWith(
     fetch(event.request)

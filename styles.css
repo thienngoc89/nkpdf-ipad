@@ -3653,3 +3653,130 @@ body.rubik-active #mobile-student-dock {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* ============================================================================
+   NÚT & HỘP THOẠI VIDEO BÀI GIẢNG VẬT LÍ 10 · 11 · 12 (TRONG CHẾ ĐỘ GỌN)
+   ============================================================================ */
+.ms-btn-video {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border-color: #fbbf24;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+.video-player-panel {
+  background: #0b1326;
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  border-radius: 14px;
+  padding: 10px;
+  margin-bottom: 12px;
+  color: #f8fafc;
+}
+.video-player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+.video-player-wrap {
+  display: flex;
+  justify-content: center;
+  background: #020617;
+  border-radius: 10px;
+  overflow: hidden;
+}
+#video-ly-player {
+  width: 100%;
+  max-width: 340px;
+  max-height: 46vh;
+  background: #000;
+  display: block;
+}
+.video-player-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.video-player-nav .mbtn {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 12.5px;
+}
+.video-lesson-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.video-chapter {
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.video-chapter-head {
+  width: 100%;
+  border: none;
+  background: #f1f5f9;
+  color: #0f172a;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+  gap: 8px;
+}
+.video-chapter-head span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: #0284c7;
+}
+.video-chapter-items {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  gap: 6px;
+}
+.video-ep-btn {
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #1e293b;
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+}
+.video-ep-btn.active {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0369a1;
+}
+.video-ep-meta {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748b;
+  white-space: nowrap;
+}
+.video-empty-box {
+  padding: 18px 14px;
+  text-align: center;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px dashed #94a3b8;
+  color: #475569;
+  font-size: 13.5px;
+  line-height: 1.5;
+}

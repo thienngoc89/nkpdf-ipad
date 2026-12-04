@@ -1,0 +1,312 @@
+{
+  "updatedAt": "2026-12-04 14:01:56",
+  "grades": {
+    "10": [
+      {
+        "id": "Chuong_1_Mo_dau",
+        "title": "Chương 1: Mở đầu (SGK KNTT)",
+        "items": [
+          {
+            "id": "L10_C1_Tap1_LamQuenVatLi_AnToan",
+            "title": "Tập 1: Phương pháp nghiên cứu & An toàn TN (Bài 1–2)",
+            "duration": "00:55",
+            "sizeMb": 2.22,
+            "url": "./video_ly/lop_10/Chuong_1_Mo_dau/L10_C1_Tap1_LamQuenVatLi_AnToan.mp4"
+          },
+          {
+            "id": "L10_C1_Tap2_SaiSoPhepDo",
+            "title": "Tập 2: Thực hành tính sai số phép đo (Bài 3)",
+            "duration": "00:55",
+            "sizeMb": 2.46,
+            "url": "./video_ly/lop_10/Chuong_1_Mo_dau/L10_C1_Tap2_SaiSoPhepDo.mp4"
+          }
+        ]
+      },
+      {
+        "id": "Chuong_2_Dong_hoc",
+        "title": "Chương 2: Động học (SGK KNTT)",
+        "items": [
+          {
+            "id": "L10_C2_Tap1_DoDichChuyen_QuangDuong",
+            "title": "Tập 1: Độ dịch chuyển & Quãng đường (Bài 4)",
+            "duration": "00:55",
+            "sizeMb": 2.06,
+            "url": "./video_ly/lop_10/Chuong_2_Dong_hoc/L10_C2_Tap1_DoDichChuyen_QuangDuong.mp4"
+          },
+          {
+            "id": "L10_C2_Tap2_TocDo_VanToc",
+            "title": "Tập 2: Tốc độ, Vận tốc & Cộng vận tốc (Bài 5–6)",
+            "duration": "00:55",
+            "sizeMb": 3.65,
+            "url": "./video_ly/lop_10/Chuong_2_Dong_hoc/L10_C2_Tap2_TocDo_VanToc.mp4"
+          },
+          {
+            "id": "L10_C2_Tap3_DoThi_dt",
+            "title": "Tập 3: Đồ thị độ dịch chuyển – thời gian d–t (Bài 7)",
+            "duration": "00:55",
+            "sizeMb": 2.19,
+            "url": "./video_ly/lop_10/Chuong_2_Dong_hoc/L10_C2_Tap3_DoThi_dt.mp4"
+          },
+          {
+            "id": "L10_C2_Tap4_GiaToc_BienDoiDeu",
+            "title": "Tập 4: Gia tốc & Chuyển động biến đổi đều (Bài 8–9)",
+            "duration": "00:55",
+            "sizeMb": 2.41,
+            "url": "./video_ly/lop_10/Chuong_2_Dong_hoc/L10_C2_Tap4_GiaToc_BienDoiDeu.mp4"
+          },
+          {
+            "id": "L10_C2_Tap5_DoThi_vt",
+            "title": "Tập 5: Đồ thị vận tốc – thời gian v–t (Bài 9)",
+            "duration": "00:55",
+            "sizeMb": 2.04,
+            "url": "./video_ly/lop_10/Chuong_2_Dong_hoc/L10_C2_Tap5_DoThi_vt.mp4"
+          },
+          {
+            "id": "L10_C2_Tap6_SuRoiTuDo",
+            "title": "Tập 6: Sự rơi tự do & Thực hành đo g (Bài 10–11)",
+            "duration": "00:55",
+            "sizeMb": 2.07,
+            "url": "./video_ly/lop_10/Chuong_2_Dong_hoc/L10_C2_Tap6_SuRoiTuDo.mp4"
+          },
+          {
+            "id": "L10_C2_Tap7_ChuyenDongNem",
+            "title": "Tập 7: Chuyển động ném ngang & ném xiên (Bài 12)",
+            "duration": "00:55",
+            "sizeMb": 2.57,
+            "url": "./video_ly/lop_10/Chuong_2_Dong_hoc/L10_C2_Tap7_ChuyenDongNem.mp4"
+          }
+        ]
+      },
+      {
+        "id": "Chuong_3_Dong_luc_hoc",
+        "title": "Chương 3: Động lực học (SGK KNTT)",
+        "items": [
+          {
+            "id": "L10_C3_Tap1_TongHopPhanTichLuc",
+            "title": "Tập 1: Tổng hợp, Phân tích lực & Cân bằng (Bài 13, 22)",
+            "duration": "00:55",
+            "sizeMb": 3.15,
+            "url": "./video_ly/lop_10/Chuong_3_Dong_luc_hoc/L10_C3_Tap1_TongHopPhanTichLuc.mp4"
+          },
+          {
+            "id": "L10_C3_Tap2_DinhLuat1_2_Newton",
+            "title": "Tập 2: Định luật I & II Newton (Bài 14–15)",
+            "duration": "00:55",
+            "sizeMb": 2.47,
+            "url": "./video_ly/lop_10/Chuong_3_Dong_luc_hoc/L10_C3_Tap2_DinhLuat1_2_Newton.mp4"
+          },
+          {
+            "id": "L10_C3_Tap3_DinhLuat3_Newton",
+            "title": "Tập 3: Định luật III Newton — Lực & Phản lực (Bài 16)",
+            "duration": "00:55",
+            "sizeMb": 3.0,
+            "url": "./video_ly/lop_10/Chuong_3_Dong_luc_hoc/L10_C3_Tap3_DinhLuat3_Newton.mp4"
+          },
+          {
+            "id": "L10_C3_Tap4_TrongLuc_LucCang",
+            "title": "Tập 4: Trọng lực, Phản lực & Lực căng dây (Bài 17)",
+            "duration": "00:55",
+            "sizeMb": 1.95,
+            "url": "./video_ly/lop_10/Chuong_3_Dong_luc_hoc/L10_C3_Tap4_TrongLuc_LucCang.mp4"
+          },
+          {
+            "id": "L10_C3_Tap5_LucMaSat",
+            "title": "Tập 5: Ma sát nghỉ, Ma sát trượt & Lăn (Bài 18)",
+            "duration": "00:55",
+            "sizeMb": 2.12,
+            "url": "./video_ly/lop_10/Chuong_3_Dong_luc_hoc/L10_C3_Tap5_LucMaSat.mp4"
+          },
+          {
+            "id": "L10_C3_Tap6_LucCan_LucNang_Moment",
+            "title": "Tập 6: Lực cản, Archimedes & Moment lực (Bài 19–21)",
+            "duration": "00:55",
+            "sizeMb": 2.41,
+            "url": "./video_ly/lop_10/Chuong_3_Dong_luc_hoc/L10_C3_Tap6_LucCan_LucNang_Moment.mp4"
+          }
+        ]
+      }
+    ],
+    "11": [
+      {
+        "id": "Chuong_1_Dao_dong",
+        "title": "Chương 1: Dao động (SGK KNTT)",
+        "items": [
+          {
+            "id": "C1_Tap1_DaoDongDieuHoa",
+            "title": "Tập 1: Dao động điều hoà (Bài 1)",
+            "duration": "00:55",
+            "sizeMb": 6.2,
+            "url": "./video_ly/lop_11/Chuong_1_Dao_dong/C1_Tap1_DaoDongDieuHoa.mp4"
+          },
+          {
+            "id": "C1_Tap2_MoTaDaoDongDieuHoa",
+            "title": "Tập 2: Mô tả dao động điều hoà (Bài 2)",
+            "duration": "00:55",
+            "sizeMb": 6.14,
+            "url": "./video_ly/lop_11/Chuong_1_Dao_dong/C1_Tap2_MoTaDaoDongDieuHoa.mp4"
+          },
+          {
+            "id": "C1_Tap3_VanTocGiaToc",
+            "title": "Tập 3: Vận tốc, gia tốc trong DĐĐH (Bài 3)",
+            "duration": "00:55",
+            "sizeMb": 6.55,
+            "url": "./video_ly/lop_11/Chuong_1_Dao_dong/C1_Tap3_VanTocGiaToc.mp4"
+          },
+          {
+            "id": "C1_Tap4_BaiTapDoThiDaoDong",
+            "title": "Tập 4: Đọc đồ thị & Hệ thức độc lập (Bài 4)",
+            "duration": "00:55",
+            "sizeMb": 2.49,
+            "url": "./video_ly/lop_11/Chuong_1_Dao_dong/C1_Tap4_BaiTapDoThiDaoDong.mp4"
+          },
+          {
+            "id": "C1_Tap5_DongNangTheNang",
+            "title": "Tập 5: Động năng, Thế năng & Cơ năng (Bài 5)",
+            "duration": "00:55",
+            "sizeMb": 2.86,
+            "url": "./video_ly/lop_11/Chuong_1_Dao_dong/C1_Tap5_DongNangTheNang.mp4"
+          },
+          {
+            "id": "C1_Tap6_TatDanCuongBucCongHuong",
+            "title": "Tập 6: Tắt dần, Cưỡng bức & Cộng hưởng (Bài 6–7)",
+            "duration": "00:55",
+            "sizeMb": 2.35,
+            "url": "./video_ly/lop_11/Chuong_1_Dao_dong/C1_Tap6_TatDanCuongBucCongHuong.mp4"
+          }
+        ]
+      },
+      {
+        "id": "Chuong_2_Song",
+        "title": "Chương 2: Sóng (SGK KNTT)",
+        "items": [
+          {
+            "id": "C2_Tap1_MoTaSongCo",
+            "title": "Tập 1: Mô tả sóng cơ & Độ lệch pha (Bài 8)",
+            "duration": "00:55",
+            "sizeMb": 4.92,
+            "url": "./video_ly/lop_11/Chuong_2_Song/C2_Tap1_MoTaSongCo.mp4"
+          },
+          {
+            "id": "C2_Tap2_SongNgang_SongDoc_NangLuong",
+            "title": "Tập 2: Sóng ngang, Sóng dọc & Cường độ sóng (Bài 9)",
+            "duration": "00:55",
+            "sizeMb": 7.19,
+            "url": "./video_ly/lop_11/Chuong_2_Song/C2_Tap2_SongNgang_SongDoc_NangLuong.mp4"
+          },
+          {
+            "id": "C2_Tap3_SongDienTu_ThangSong",
+            "title": "Tập 3: Sóng điện từ & Thang sóng điện từ (Bài 11)",
+            "duration": "00:55",
+            "sizeMb": 6.46,
+            "url": "./video_ly/lop_11/Chuong_2_Song/C2_Tap3_SongDienTu_ThangSong.mp4"
+          },
+          {
+            "id": "C2_Tap4_GiaoThoaSong",
+            "title": "Tập 4: Giao thoa sóng nước & Ánh sáng Y-âng (Bài 12)",
+            "duration": "00:55",
+            "sizeMb": 9.81,
+            "url": "./video_ly/lop_11/Chuong_2_Song/C2_Tap4_GiaoThoaSong.mp4"
+          },
+          {
+            "id": "C2_Tap5_SongDung",
+            "title": "Tập 5: Sóng dừng, Nút – Bụng & Điều kiện (Bài 13)",
+            "duration": "00:55",
+            "sizeMb": 5.43,
+            "url": "./video_ly/lop_11/Chuong_2_Song/C2_Tap5_SongDung.mp4"
+          },
+          {
+            "id": "C2_Tap6_ThucHanhAm_TongHopChuong2",
+            "title": "Tập 6: Thực hành đo f, v âm & Tổng hợp C2 (Bài 10,14,15)",
+            "duration": "00:55",
+            "sizeMb": 4.02,
+            "url": "./video_ly/lop_11/Chuong_2_Song/C2_Tap6_ThucHanhAm_TongHopChuong2.mp4"
+          }
+        ]
+      }
+    ],
+    "12": [
+      {
+        "id": "Chuong_1_Vat_li_nhiet",
+        "title": "Chương 1: Vật lí nhiệt (SGK KNTT)",
+        "items": [
+          {
+            "id": "L12_C1_Tap1_CauTrucChat_ChuyenThe",
+            "title": "Tập 1: Cấu trúc chất 3 thể & Sự chuyển thể (Bài 1)",
+            "duration": "00:55",
+            "sizeMb": 5.24,
+            "url": "./video_ly/lop_12/Chuong_1_Vat_li_nhiet/L12_C1_Tap1_CauTrucChat_ChuyenThe.mp4"
+          },
+          {
+            "id": "L12_C1_Tap2_NoiNang_DinhLuat1",
+            "title": "Tập 2: Nội năng & Định luật I NĐLH (Bài 2)",
+            "duration": "00:55",
+            "sizeMb": 3.58,
+            "url": "./video_ly/lop_12/Chuong_1_Vat_li_nhiet/L12_C1_Tap2_NoiNang_DinhLuat1.mp4"
+          },
+          {
+            "id": "L12_C1_Tap3_ThangNhietDo",
+            "title": "Tập 3: Thang nhiệt độ °C – K & Nhiệt kế (Bài 3)",
+            "duration": "00:55",
+            "sizeMb": 2.33,
+            "url": "./video_ly/lop_12/Chuong_1_Vat_li_nhiet/L12_C1_Tap3_ThangNhietDo.mp4"
+          },
+          {
+            "id": "L12_C1_Tap4_NhietDungRieng",
+            "title": "Tập 4: Nhiệt dung riêng c & Thực hành đo c (Bài 4)",
+            "duration": "00:55",
+            "sizeMb": 2.08,
+            "url": "./video_ly/lop_12/Chuong_1_Vat_li_nhiet/L12_C1_Tap4_NhietDungRieng.mp4"
+          },
+          {
+            "id": "L12_C1_Tap5_NongChay_HoaHoi",
+            "title": "Tập 5: Nhiệt nóng chảy λ, Hoá hơi L & Đồ thị (Bài 5–7)",
+            "duration": "00:55",
+            "sizeMb": 2.17,
+            "url": "./video_ly/lop_12/Chuong_1_Vat_li_nhiet/L12_C1_Tap5_NongChay_HoaHoi.mp4"
+          }
+        ]
+      },
+      {
+        "id": "Chuong_2_Khi_li_tuong",
+        "title": "Chương 2: Khí lí tưởng (SGK KNTT)",
+        "items": [
+          {
+            "id": "L12_C2_Tap1_DongHocPhanTuKhi",
+            "title": "Tập 1: Chuyển động Brown & Khí lí tưởng (Bài 8)",
+            "duration": "00:55",
+            "sizeMb": 2.08,
+            "url": "./video_ly/lop_12/Chuong_2_Khi_li_tuong/L12_C2_Tap1_DongHocPhanTuKhi.mp4"
+          },
+          {
+            "id": "L12_C2_Tap2_DinhLuatBoyle",
+            "title": "Tập 2: Định luật Boyle & Bài toán bọt khí (Bài 9)",
+            "duration": "00:55",
+            "sizeMb": 2.26,
+            "url": "./video_ly/lop_12/Chuong_2_Khi_li_tuong/L12_C2_Tap2_DinhLuatBoyle.mp4"
+          },
+          {
+            "id": "L12_C2_Tap3_DinhLuatCharles",
+            "title": "Tập 3: Định luật Charles & Đồ thị V–T (Bài 10)",
+            "duration": "00:55",
+            "sizeMb": 2.17,
+            "url": "./video_ly/lop_12/Chuong_2_Khi_li_tuong/L12_C2_Tap3_DinhLuatCharles.mp4"
+          },
+          {
+            "id": "L12_C2_Tap4_PhuongTrinhTrangThai",
+            "title": "Tập 4: PT trạng thái & Clapeyron (Bài 11, 13)",
+            "duration": "00:55",
+            "sizeMb": 1.93,
+            "url": "./video_ly/lop_12/Chuong_2_Khi_li_tuong/L12_C2_Tap4_PhuongTrinhTrangThai.mp4"
+          },
+          {
+            "id": "L12_C2_Tap5_ApSuatKhi_DongNang",
+            "title": "Tập 5: Áp suất khí, Động năng & v_rms (Bài 12)",
+            "duration": "00:55",
+            "sizeMb": 4.73,
+            "url": "./video_ly/lop_12/Chuong_2_Khi_li_tuong/L12_C2_Tap5_ApSuatKhi_DongNang.mp4"
+          }
+        ]
+      }
+    ]
+  }
+}
