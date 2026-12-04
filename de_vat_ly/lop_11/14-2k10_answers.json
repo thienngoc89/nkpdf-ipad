@@ -1,0 +1,57 @@
+{
+  "title": "14-2k10",
+  "part1": [
+    "B",
+    "A",
+    "B",
+    "B",
+    "C",
+    "D",
+    "A",
+    "C",
+    "C",
+    "D",
+    "A",
+    "B",
+    "D",
+    "C",
+    "D",
+    "C",
+    "D",
+    "A"
+  ],
+  "part2": [
+    {
+      "a": true,
+      "b": false,
+      "c": true,
+      "d": true
+    },
+    {
+      "a": true,
+      "b": false,
+      "c": false,
+      "d": false
+    },
+    {
+      "a": false,
+      "b": false,
+      "c": true,
+      "d": true
+    },
+    {
+      "a": true,
+      "b": true,
+      "c": false,
+      "d": false
+    }
+  ],
+  "part3": [
+    "7",
+    "6",
+    "0,3",
+    "0,75",
+    "0,5",
+    "50"
+  ]
+}
