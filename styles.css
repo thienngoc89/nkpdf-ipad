@@ -3148,7 +3148,7 @@ body.mobile-student-mode .answer-sheet-fab {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 0 2px;
+  padding: 3px 0 1px;
   background: #eff6ff;
   border-radius: 16px 16px 0 0;
   cursor: ns-resize;
@@ -3156,15 +3156,15 @@ body.mobile-student-mode .answer-sheet-fab {
   flex-shrink: 0;
 }
 .ans-drag-handle span {
-  width: 48px;
-  height: 5px;
+  width: 44px;
+  height: 4px;
   border-radius: 999px;
   background: #93c5fd;
 }
 .ans-head-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-shrink: 0;
 }
 .answer-sheet-drawer.hidden,
@@ -3175,22 +3175,41 @@ body.mobile-student-mode .answer-sheet-fab {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: 5px;
+  padding: 4px 8px;
   background: #eff6ff;
   border-bottom: 1px solid #bfdbfe;
+  flex-shrink: 0;
+}
+.ans-grade-compact-btn {
+  background: #16a34a;
+  color: #ffffff;
+  border: 1px solid #15803d;
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ans-grade-compact-btn:hover {
+  background: #15803d;
 }
 .ans-close-btn {
   background: #dbeafe;
   color: #1e3a8a;
   border: 1px solid #93c5fd;
   border-radius: 8px;
-  padding: 4px 9px;
-  font-size: 12px;
+  padding: 4px 7px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+}
+.ans-drawer-foot:not(:has(button:not(.hidden))) {
+  display: none !important;
 }
 .ans-close-btn:hover {
   background: #bfdbfe;
