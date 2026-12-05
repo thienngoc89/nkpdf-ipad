@@ -72,7 +72,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261204.195400').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261205.104556').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -626,6 +626,7 @@
     const isLab = Boolean(obj && (obj.isDynamicsLab || obj.isMeasurementLab || obj.isKinematicsLab || obj.isOscWaveLab || obj.isVL12Lab));
     el.classList.toggle('nk-phys-horiz', physPanelHoriz);
     if (!physPanelHoriz) {
+      el.style.maxWidth = '';
       el.style.width = isLab ? '296px' : '258px';
       if (!el.dataset.userDragged) {
         el.style.top = '76px';
@@ -635,10 +636,9 @@
       }
       return;
     }
-    // Chế độ NGANG: tự động đặt ngay bên dưới khung mô phỏng (hoặc góc dưới trái) để chừa toàn bộ phần phải viết vẽ!
-    let placedLeft = 18;
-    let placedTop = Math.max(80, window.innerHeight - 230);
-    let placedW = Math.min(window.innerWidth - 36, 680);
+    // Chế độ NGANG 1 hàng siêu gọn: đặt ngay bên dưới khung mô phỏng (hoặc sát đáy màn hình)
+    let placedLeft = 14;
+    let placedTop = Math.max(66, window.innerHeight - 66);
     if (obj && typeof obj.x === 'number' && typeof obj.y === 'number' && typeof obj.w === 'number' && typeof obj.h === 'number') {
       const surf = surfaces[sid];
       if (sid === 'board' && bxInkCanvas) {
@@ -647,31 +647,28 @@
         const panX = (state.boardCam && state.boardCam.panX) || 0;
         const panY = (state.boardCam && state.boardCam.panY) || 0;
         const sx = br.left + obj.x * zoom + panX;
-        const sw = obj.w * zoom;
         const sbot = br.top + (obj.y + obj.h) * zoom + panY;
-        placedW = Math.max(460, Math.min(window.innerWidth - 32, Math.round(sw)));
-        placedLeft = Math.max(12, Math.min(window.innerWidth - placedW - 12, Math.round(sx)));
-        if (sbot + 160 < window.innerHeight) {
+        placedLeft = Math.max(10, Math.min(window.innerWidth - 360, Math.round(sx)));
+        if (sbot + 62 < window.innerHeight) {
           placedTop = Math.max(66, Math.round(sbot + 8));
         }
       } else if (surf && surf.wrap) {
         const wr = surf.wrap.getBoundingClientRect();
         const sx = wr.left + obj.x;
-        const sw = obj.w;
         const sbot = wr.top + obj.y + obj.h;
-        placedW = Math.max(460, Math.min(window.innerWidth - 32, Math.round(sw)));
-        placedLeft = Math.max(12, Math.min(window.innerWidth - placedW - 12, Math.round(sx)));
-        if (sbot + 160 < window.innerHeight) {
+        placedLeft = Math.max(10, Math.min(window.innerWidth - 360, Math.round(sx)));
+        if (sbot + 62 < window.innerHeight) {
           placedTop = Math.max(66, Math.round(sbot + 8));
         }
       }
     }
-    el.style.width = placedW + 'px';
+    el.style.width = 'auto';
+    el.style.maxWidth = Math.max(320, window.innerWidth - 20) + 'px';
     if (!el.dataset.userDragged) {
       el.style.right = 'auto';
       el.style.bottom = 'auto';
       el.style.left = placedLeft + 'px';
-      el.style.top = Math.min(Math.max(66, placedTop), Math.max(66, window.innerHeight - 210)) + 'px';
+      el.style.top = Math.min(Math.max(66, placedTop), Math.max(66, window.innerHeight - 62)) + 'px';
     }
   }
 
@@ -745,8 +742,9 @@
       try { localStorage.setItem(PHYS_HORIZ_KEY, physPanelHoriz ? '1' : '0'); } catch (_) {}
       delete el.dataset.userDragged;
       btnOrient.textContent = physPanelHoriz ? '⬍ Dọc' : '⬌ Ngang';
+      document.querySelectorAll('.nk-horiz-popover').forEach((p) => p.remove());
       if (physCtrlTarget && physCtrlTarget.obj) {
-        positionPhysCtrlPanel(el, physCtrlTarget.obj, physCtrlTarget.sid);
+        renderPhysCtrlPanel();
       }
     });
     hdr.appendChild(btnOrient);
@@ -800,8 +798,270 @@
   }
 
   function closePhysCtrlPanel() {
+    document.querySelectorAll('.nk-horiz-popover').forEach((p) => p.remove());
     if (physCtrlPanelEl) physCtrlPanelEl.style.display = 'none';
     physCtrlTarget = null;
+  }
+
+  function shortPhysParamLabel(raw) {
+    const t = String(raw || '').replace(/\([^)]*\)/g, '').trim();
+    if (!t) return 'x';
+    if (/tốc độ/i.test(t)) return 'Tốc độ';
+    const symMatch = t.match(/([A-Za-zα-ωΑ-ΩΔφθλμω][₀₁₂₀-₉a-zA-Z0-9]*)\s*$/);
+    if (symMatch && symMatch[1].length <= 4) return symMatch[1];
+    return t.length > 10 ? t.slice(0, 9).trim() + '…' : t;
+  }
+
+  function applyPhysHorizStrip(el, body) {
+    document.querySelectorAll('.nk-horiz-popover').forEach((p) => p.remove());
+    const origNodes = Array.from(body.childNodes);
+    const origWrap = document.createElement('div');
+    origWrap.style.display = 'none';
+    origNodes.forEach((n) => origWrap.appendChild(n));
+
+    // 1. Kéo thả di chuyển thanh ngang
+    const grip = document.createElement('div');
+    grip.className = 'nk-horiz-grip';
+    grip.title = 'Kéo để di chuyển thanh điều khiển';
+    grip.textContent = '⋮⋮';
+    grip.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const rect = el.getBoundingClientRect();
+      const ox = ev.clientX - rect.left, oy = ev.clientY - rect.top;
+      el.style.right = 'auto';
+      el.style.left = rect.left + 'px';
+      el.style.top = rect.top + 'px';
+      const onMove = (mv) => {
+        el.dataset.userDragged = '1';
+        el.style.left = Math.max(6, Math.min(window.innerWidth - el.offsetWidth - 6, mv.clientX - ox)) + 'px';
+        el.style.top = Math.max(6, Math.min(window.innerHeight - el.offsetHeight - 6, mv.clientY - oy)) + 'px';
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+    body.appendChild(grip);
+
+    // Thu thập các phần tử điều khiển từ DOM gốc (giữ nguyên closure & sự kiện)
+    const allButtons = Array.from(origWrap.querySelectorAll('button'));
+    const allRanges = Array.from(origWrap.querySelectorAll('input[type="range"]'));
+    const allSelects = Array.from(origWrap.querySelectorAll('select'));
+
+    const sliderStepBtns = new Set();
+    allRanges.forEach((inp) => {
+      const row = inp.parentElement;
+      if (row) row.querySelectorAll('button').forEach((b) => sliderStepBtns.add(b));
+    });
+
+    const isSpeedChip = (txt) => /^\d+(\.\d+)?×$/.test(txt);
+    const isPlaybackBtn = (txt) => /chạy|tạm dừng|dừng|bước|đặt lại|mặc định|ném|reset|phát/i.test(txt) && !isSpeedChip(txt);
+    const isQuickToggleBtn = (txt) => txt.includes(':') || /hiện kq|ẩn kq|đồ thị|ngừng lực|hiện φ|ẩn φ|lưới|trục|vectơ|vẽ/i.test(txt);
+
+    const playbackBtns = [];
+    const quickToggleBtns = [];
+    const modeBtns = [];
+
+    allButtons.forEach((b) => {
+      if (sliderStepBtns.has(b)) return;
+      const txt = (b.textContent || '').trim();
+      if (!txt || txt === '⚙' || txt === '−' || txt === '+' || isSpeedChip(txt)) return;
+      if (isPlaybackBtn(txt)) playbackBtns.push(b);
+      else if (isQuickToggleBtn(txt)) quickToggleBtns.push(b);
+      else modeBtns.push(b);
+    });
+
+    const makeProxyBtn = (origBtn, extraClass) => {
+      const nb = document.createElement('button');
+      nb.type = 'button';
+      nb.className = 'nk-horiz-btn' + (extraClass ? ' ' + extraClass : '');
+      nb.textContent = (origBtn.textContent || '').trim();
+      if (origBtn.title) nb.title = origBtn.title;
+      nb.style.background = origBtn.style.background || '#334155';
+      if (origBtn.style.borderColor) nb.style.borderColor = origBtn.style.borderColor;
+      nb.addEventListener('click', (e) => {
+        e.stopPropagation();
+        origBtn.click();
+      });
+      return nb;
+    };
+
+    // 2. Nút Chạy / Bước / Đặt lại
+    playbackBtns.forEach((b) => body.appendChild(makeProxyBtn(b)));
+
+    // 3. Các tham số dạng nút lên/xuống nhỏ gọn (đưa tham số vật lí lên trước, Tốc độ ra sau cùng)
+    const speedPills = [];
+    const paramPills = [];
+    allRanges.forEach((inp) => {
+      const row = inp.parentElement;
+      const wrap = (row && row.parentElement && row.parentElement !== origWrap) ? row.parentElement : row;
+      let lblText = '';
+      let valSpan = wrap ? wrap.querySelector('[data-val-span="1"]') : null;
+      if (wrap) {
+        const spans = Array.from(wrap.querySelectorAll('span'));
+        const lblSpan = spans.find((s) => s !== valSpan && !s.closest('button'));
+        if (lblSpan) lblText = (lblSpan.textContent || '').trim();
+        if (!valSpan && spans.length >= 2) valSpan = spans[spans.length - 1];
+      }
+      const stepBtns = row ? Array.from(row.querySelectorAll('button')) : [];
+      const minusBtn = stepBtns.find((b) => /[−\-]/.test(b.textContent || '')) || stepBtns[0] || null;
+      const plusBtn = stepBtns.find((b) => /\+/.test(b.textContent || '')) || (stepBtns.length > 1 ? stepBtns[stepBtns.length - 1] : null);
+
+      const pill = document.createElement('div');
+      pill.className = 'nk-horiz-param';
+      pill.title = lblText || 'Tham số';
+
+      const lblEl = document.createElement('span');
+      lblEl.className = 'nk-horiz-param-lbl';
+      lblEl.textContent = shortPhysParamLabel(lblText);
+
+      const valEl = document.createElement('span');
+      valEl.className = 'nk-horiz-param-val';
+      valEl.textContent = valSpan ? (valSpan.textContent || '').trim() : inp.value;
+
+      const stepVal = (dir) => {
+        if (dir < 0 && minusBtn) {
+          minusBtn.click();
+        } else if (dir > 0 && plusBtn) {
+          plusBtn.click();
+        } else {
+          const min = parseFloat(inp.min || '0');
+          const max = parseFloat(inp.max || '100');
+          const st = parseFloat(inp.step || '1') || 1;
+          const cur = parseFloat(inp.value || '0') || 0;
+          const next = Math.max(min, Math.min(max, +(cur + dir * st).toFixed(4)));
+          inp.value = String(next);
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        valEl.textContent = valSpan ? (valSpan.textContent || '').trim() : inp.value;
+      };
+
+      const btnDown = document.createElement('button');
+      btnDown.type = 'button';
+      btnDown.className = 'nk-horiz-step';
+      btnDown.textContent = '▼';
+      btnDown.title = `Giảm ${lblEl.textContent}`;
+      btnDown.addEventListener('click', (e) => { e.stopPropagation(); stepVal(-1); });
+
+      const btnUp = document.createElement('button');
+      btnUp.type = 'button';
+      btnUp.className = 'nk-horiz-step';
+      btnUp.textContent = '▲';
+      btnUp.title = `Tăng ${lblEl.textContent}`;
+      btnUp.addEventListener('click', (e) => { e.stopPropagation(); stepVal(1); });
+
+      pill.appendChild(lblEl);
+      pill.appendChild(valEl);
+      pill.appendChild(btnDown);
+      pill.appendChild(btnUp);
+      if (/tốc độ/i.test(lblText)) speedPills.push(pill);
+      else paramPills.push(pill);
+    });
+    paramPills.forEach((p) => body.appendChild(p));
+    speedPills.forEach((p) => body.appendChild(p));
+
+    // 4. Nút Dọc (quay lại bảng dọc đầy đủ)
+    if (el._btnOrient) {
+      const bVert = document.createElement('button');
+      bVert.type = 'button';
+      bVert.className = 'nk-horiz-btn';
+      bVert.textContent = '⬍ Dọc';
+      bVert.title = 'Mở lại bảng điều khiển dọc đầy đủ';
+      bVert.style.background = 'rgba(2,132,199,0.42)';
+      bVert.style.borderColor = 'rgba(56,189,248,0.65)';
+      bVert.addEventListener('click', (e) => { e.stopPropagation(); el._btnOrient.click(); });
+      body.appendChild(bVert);
+    }
+
+    // 5. Nút Chuyển mô hình / Chế độ (gom các kịch bản con & dropdown vào 1 popover gọn)
+    if (modeBtns.length > 0 || allSelects.length > 0) {
+      const bModel = document.createElement('button');
+      bModel.type = 'button';
+      bModel.className = 'nk-horiz-btn';
+      bModel.textContent = '🔄 Chuyển mô hình ▾';
+      bModel.style.background = '#334155';
+      bModel.style.borderColor = 'rgba(250,204,21,0.55)';
+      bModel.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const existing = document.querySelector('.nk-horiz-popover');
+        if (existing) { existing.remove(); return; }
+        const pop = document.createElement('div');
+        pop.className = 'nk-horiz-popover';
+        ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((evN) => {
+          pop.addEventListener(evN, (ev) => ev.stopPropagation());
+        });
+        if (allSelects.length > 0) {
+          allSelects.forEach((sel) => {
+            const cloneSel = sel.cloneNode(true);
+            cloneSel.value = sel.value;
+            cloneSel.addEventListener('change', () => {
+              sel.value = cloneSel.value;
+              sel.dispatchEvent(new Event('change', { bubbles: true }));
+              pop.remove();
+            });
+            pop.appendChild(cloneSel);
+          });
+        }
+        if (modeBtns.length > 0) {
+          const grid = document.createElement('div');
+          grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+          modeBtns.forEach((mb) => {
+            const cb = makeProxyBtn(mb);
+            cb.addEventListener('click', () => pop.remove());
+            grid.appendChild(cb);
+          });
+          pop.appendChild(grid);
+        }
+        document.body.appendChild(pop);
+        const br = bModel.getBoundingClientRect();
+        const pr = pop.getBoundingClientRect();
+        const left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, br.left));
+        const top = (br.top - pr.height - 8 >= 8) ? (br.top - pr.height - 8) : (br.bottom + 8);
+        pop.style.left = Math.round(left) + 'px';
+        pop.style.top = Math.round(top) + 'px';
+      });
+      body.appendChild(bModel);
+    }
+
+    // 6. Nút Ẩn/Hiện số liệu
+    if (el._btnHideData) {
+      const bData = document.createElement('button');
+      bData.type = 'button';
+      bData.className = 'nk-horiz-btn';
+      const syncDataBtn = () => {
+        bData.textContent = el._btnHideData.textContent;
+        bData.style.background = el._btnHideData.style.background || 'rgba(148,163,184,0.22)';
+        bData.style.borderColor = el._btnHideData.style.borderColor || 'rgba(148,163,184,0.45)';
+      };
+      syncDataBtn();
+      bData.addEventListener('click', (e) => {
+        e.stopPropagation();
+        el._btnHideData.click();
+        syncDataBtn();
+      });
+      body.appendChild(bData);
+    }
+
+    // 7. Các nút bật/tắt nhanh (Hiện KQ, Đồ thị, Lực, Chiếu...)
+    quickToggleBtns.forEach((b) => body.appendChild(makeProxyBtn(b)));
+
+    // 8. Nút đóng bảng điều khiển
+    const bClose = document.createElement('button');
+    bClose.type = 'button';
+    bClose.className = 'nk-horiz-btn';
+    bClose.textContent = '✕';
+    bClose.title = 'Đóng bảng điều khiển';
+    bClose.style.background = 'rgba(148,163,184,0.18)';
+    bClose.addEventListener('click', (e) => { e.stopPropagation(); closePhysCtrlPanel(); });
+    body.appendChild(bClose);
+
+    body.appendChild(origWrap);
   }
 
   function openPhysCtrlPanel(sid, obj) {
@@ -1434,7 +1694,10 @@
       ));
       body.appendChild(row2);
     }
-    if (body) body.scrollTop = prevScrollTop;
+    if (physPanelHoriz) {
+      applyPhysHorizStrip(el, body);
+    }
+    if (body && !physPanelHoriz) body.scrollTop = prevScrollTop;
     clampPhysCtrlPanelToViewport(el);
   }
 
@@ -14722,7 +14985,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261204.195400';
+        rubikFrameEl.src = './rubik/index.html?v=20261205.104556';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
