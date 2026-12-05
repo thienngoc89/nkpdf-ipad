@@ -168,6 +168,7 @@
     dyn_s03: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 306, keywords: ['nhieu mat phang', 'doc ngang'] },
     dyn_s04: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 307, keywords: ['do thi f-t', 'luc giai doan', 'xung luong'] },
     dyn_s05: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 308, keywords: ['he vat noi day', 'luc cang day'] },
+    dyn_friction: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B18'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 308.5, keywords: ['luc ma sat', 'ma sat nghi', 'ma sat truot', 'ma sat lan', 'bai 18', 'con lan'] },
     mp_nghieng: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 309, keywords: ['xe mat phang nghieng'] },
     mp_ngang: { chapterIds: ['vl10_ch3'], lessonIds: ['VL10-B20'], groupLabel: '2. Định luật II Newton & Bài toán Động lực học (Bài 14–20)', order: 310, keywords: ['xe mat phang ngang'] },
     dyn_projectile: { chapterIds: ['vl10_ch2'], lessonIds: ['VL10-B12', 'VL10-B10'], groupLabel: '5. Rơi tự do & Chuyển động ném', order: 213, keywords: ['kin13', 'chuyen dong nem', 'nem ngang', 'nem xien', 'nem len', 'nem xuong', 'roi tu do'] },

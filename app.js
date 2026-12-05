@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261205.113911').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261205.120027').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -10674,6 +10674,7 @@
         { id: 'dyn_s03', label: '⚡ ĐL II: Nhiều MP (D13–D18)', action: () => insertPresetShape('vl10_dyn_s03_multi_surface', 'ĐL II Newton: Nhiều mặt phẳng liên tiếp (D13–D18)') },
         { id: 'dyn_s04', label: '⚡ ĐL II: Lực GĐ & F–t (D37–D45)', action: () => insertPresetShape('vl10_dyn_s04_piecewise_force', 'ĐL II Newton: Lực thay đổi theo giai đoạn & Đồ thị F–t (D37–D45)') },
         { id: 'dyn_s05', label: '⚡ ĐL II: Hệ nối dây (D19,D26,D43)', action: () => insertPresetShape('vl10_dyn_s05_connected_flat', 'ĐL II Newton: Hệ vật nối dây mặt ngang (D19, D26, D43)') },
+        { id: 'dyn_friction', label: '🧱 Bài 18: Lực ma sát (Nghỉ·Trượt·Lăn)', action: () => insertPresetShape('vl10_dyn_friction', 'Bài 18: Lực ma sát (Nghỉ · Trượt · Lăn)') },
         { id: 'newton_lab', label: '⚡ 3 Định luật Newton', action: () => insertPresetShape('vl10_newton_lab', '3 Định luật Newton & Động lực học') },
         { id: 'dong_quy', label: '⚡ 2 lực đồng quy + F', action: () => { if (geomSubmenu) geomSubmenu.classList.add('hidden'); insertConcurrentForcesSample(activeSid()); } },
         { id: 'mp_nghieng', label: '🚗 Xe/Vật MP nghiêng', action: () => insertPresetShape('vat_mat_phang_nghieng', 'Động lực học: Mặt phẳng nghiêng') },
@@ -15083,7 +15084,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261205.113911';
+        rubikFrameEl.src = './rubik/index.html?v=20261205.120027';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
