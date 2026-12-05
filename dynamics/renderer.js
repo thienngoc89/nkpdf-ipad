@@ -253,22 +253,36 @@
     ctx.restore();
   }
 
-  function drawAxes(ctx, cx, cy, angleRad, lenPx, sc, color, halo) {
+  function drawAxes(ctx, cx, cy, angleRad, lenPx, sc, color, halo, opts) {
     ctx.save();
     const ux = Math.cos(angleRad);
     const uy = Math.sin(angleRad);
-    // Outward normal (+y is counter-clockwise 90° from +x in standard screen coordinates where y goes down: (uy, -ux))
-    const nx = uy;
-    const ny = -ux;
+    const oyAng = (opts && typeof opts.oyAngleRad === 'number') ? opts.oyAngleRad : null;
+    const nx = oyAng !== null ? Math.cos(oyAng) : uy;
+    const ny = oyAng !== null ? Math.sin(oyAng) : -ux;
+    const isDashed = Boolean(opts && opts.dashed);
 
-    drawLabeledArrow(ctx, cx - ux * lenPx * 0.4, cy - uy * lenPx * 0.4, cx + ux * lenPx, cy + uy * lenPx, {
-      sc, color, dashed: true, lineWidth: 1.5, label: 'x', fontSize: 13, halo,
-      lxOff: ux * 10 * sc, lyOff: uy * 10 * sc
+    drawLabeledArrow(ctx, cx, cy, cx + ux * lenPx, cy + uy * lenPx, {
+      sc, color, dashed: isDashed, lineWidth: 1.7, label: 'x', fontSize: 13, halo,
+      lxOff: ux * 11 * sc, lyOff: uy * 11 * sc
     });
-    drawLabeledArrow(ctx, cx - nx * lenPx * 0.35, cy - ny * lenPx * 0.35, cx + nx * lenPx * 0.9, cy + ny * lenPx * 0.9, {
-      sc, color, dashed: true, lineWidth: 1.5, label: 'y', fontSize: 13, halo,
-      lxOff: nx * 10 * sc, lyOff: ny * 10 * sc
+    drawLabeledArrow(ctx, cx, cy, cx + nx * lenPx * 0.9, cy + ny * lenPx * 0.9, {
+      sc, color, dashed: isDashed, lineWidth: 1.7, label: 'y', fontSize: 13, halo,
+      lxOff: nx * 11 * sc, lyOff: ny * 11 * sc
     });
+    // Nhãn gốc tọa độ O
+    ctx.font = `700 ${Math.round(12 * sc)}px "Times New Roman", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const oxLbl = cx - (ux + nx) * 10 * sc;
+    const oyLbl = cy - (uy + ny) * 10 * sc;
+    if (halo) {
+      ctx.lineWidth = 3 * sc;
+      ctx.strokeStyle = halo;
+      ctx.strokeText('O', oxLbl, oyLbl);
+    }
+    ctx.fillStyle = color;
+    ctx.fillText('O', oxLbl, oyLbl);
     ctx.restore();
   }
 

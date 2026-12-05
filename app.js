@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261205.162900').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261205.171035').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -640,9 +640,9 @@
       }
       return;
     }
-    // Chế độ NGANG 1 hàng siêu gọn: đặt ngay bên dưới khung mô phỏng (hoặc sát đáy màn hình)
-    let placedLeft = 14;
-    let placedTop = Math.max(66, window.innerHeight - 66);
+    // Chế độ NGANG 2 dòng gọn cho iPad: đặt ngay bên dưới khung mô phỏng (hoặc sát đáy màn hình)
+    let placedLeft = 10;
+    let placedTop = Math.max(66, window.innerHeight - 92);
     if (obj && typeof obj.x === 'number' && typeof obj.y === 'number' && typeof obj.w === 'number' && typeof obj.h === 'number') {
       const surf = surfaces[sid];
       if (sid === 'board' && bxInkCanvas) {
@@ -652,27 +652,27 @@
         const panY = (state.boardCam && state.boardCam.panY) || 0;
         const sx = br.left + obj.x * zoom + panX;
         const sbot = br.top + (obj.y + obj.h) * zoom + panY;
-        placedLeft = Math.max(10, Math.min(window.innerWidth - 360, Math.round(sx)));
-        if (sbot + 62 < window.innerHeight) {
+        placedLeft = Math.max(8, Math.min(window.innerWidth - 460, Math.round(sx)));
+        if (sbot + 92 < window.innerHeight) {
           placedTop = Math.max(66, Math.round(sbot + 8));
         }
       } else if (surf && surf.wrap) {
         const wr = surf.wrap.getBoundingClientRect();
         const sx = wr.left + obj.x;
         const sbot = wr.top + obj.y + obj.h;
-        placedLeft = Math.max(10, Math.min(window.innerWidth - 360, Math.round(sx)));
-        if (sbot + 62 < window.innerHeight) {
+        placedLeft = Math.max(8, Math.min(window.innerWidth - 460, Math.round(sx)));
+        if (sbot + 92 < window.innerHeight) {
           placedTop = Math.max(66, Math.round(sbot + 8));
         }
       }
     }
     el.style.width = 'auto';
-    el.style.maxWidth = Math.max(320, window.innerWidth - 20) + 'px';
+    el.style.maxWidth = Math.max(320, window.innerWidth - 16) + 'px';
     if (!el.dataset.userDragged) {
       el.style.right = 'auto';
       el.style.bottom = 'auto';
       el.style.left = placedLeft + 'px';
-      el.style.top = Math.min(Math.max(66, placedTop), Math.max(66, window.innerHeight - 62)) + 'px';
+      el.style.top = Math.min(Math.max(66, placedTop), Math.max(66, window.innerHeight - 90)) + 'px';
     }
   }
 
@@ -825,6 +825,11 @@
     origWrap.style.display = 'none';
     origNodes.forEach((n) => origWrap.appendChild(n));
 
+    const row1 = document.createElement('div');
+    row1.className = 'nk-horiz-row';
+    const row2 = document.createElement('div');
+    row2.className = 'nk-horiz-row';
+
     // 1. Kéo thả di chuyển thanh ngang
     const grip = document.createElement('div');
     grip.className = 'nk-horiz-grip';
@@ -852,7 +857,7 @@
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     });
-    body.appendChild(grip);
+    row1.appendChild(grip);
 
     // Thu thập các phần tử điều khiển từ DOM gốc (giữ nguyên closure & sự kiện)
     const allButtons = Array.from(origWrap.querySelectorAll('button'));
@@ -897,10 +902,10 @@
       return nb;
     };
 
-    // 2. Nút Chạy / Bước / Đặt lại
-    playbackBtns.forEach((b) => body.appendChild(makeProxyBtn(b)));
+    // 2. Nút Chạy / Bước / Đặt lại (Dòng 1)
+    playbackBtns.forEach((b) => row1.appendChild(makeProxyBtn(b)));
 
-    // 3. Các tham số dạng nút lên/xuống nhỏ gọn (đưa tham số vật lí lên trước, Tốc độ ra sau cùng)
+    // 3. Các tham số dạng nút lên/xuống nhỏ gọn (Dòng 2: đưa tham số vật lí lên trước, Tốc độ ra sau cùng)
     const speedPills = [];
     const paramPills = [];
     allRanges.forEach((inp) => {
@@ -969,10 +974,10 @@
       if (/tốc độ/i.test(lblText)) speedPills.push(pill);
       else paramPills.push(pill);
     });
-    paramPills.forEach((p) => body.appendChild(p));
-    speedPills.forEach((p) => body.appendChild(p));
+    paramPills.forEach((p) => row2.appendChild(p));
+    speedPills.forEach((p) => row2.appendChild(p));
 
-    // 4. Nút Dọc (quay lại bảng dọc đầy đủ)
+    // 4. Nút Dọc (quay lại bảng dọc đầy đủ - Dòng 1)
     if (el._btnOrient) {
       const bVert = document.createElement('button');
       bVert.type = 'button';
@@ -982,10 +987,10 @@
       bVert.style.background = 'rgba(2,132,199,0.42)';
       bVert.style.borderColor = 'rgba(56,189,248,0.65)';
       bVert.addEventListener('click', (e) => { e.stopPropagation(); el._btnOrient.click(); });
-      body.appendChild(bVert);
+      row1.appendChild(bVert);
     }
 
-    // 5. Nút Chuyển mô hình / Chế độ (gom các kịch bản con & dropdown vào 1 popover gọn)
+    // 5. Nút Chuyển mô hình / Chế độ (gom các kịch bản con & dropdown vào 1 popover gọn - Dòng 1)
     if (modeBtns.length > 0 || allSelects.length > 0) {
       const bModel = document.createElement('button');
       bModel.type = 'button';
@@ -1032,7 +1037,7 @@
         pop.style.left = Math.round(left) + 'px';
         pop.style.top = Math.round(top) + 'px';
       });
-      body.appendChild(bModel);
+      row1.appendChild(bModel);
     }
 
     // 6. Nút Ẩn/Hiện số liệu
@@ -1051,11 +1056,47 @@
         el._btnHideData.click();
         syncDataBtn();
       });
-      body.appendChild(bData);
+      row1.appendChild(bData);
     }
 
-    // 7. Các nút bật/tắt nhanh (Hiện KQ, Đồ thị, Lực, Chiếu...)
-    quickToggleBtns.forEach((b) => body.appendChild(makeProxyBtn(b)));
+    // 7. Giữ các nút hay dùng nhất trên dòng 1 (Trục Oxy) & gom các nút phụ vào popover '⚙ Hiển thị ▾'
+    const oxyBtn = quickToggleBtns.find((b) => /oxy/i.test(b.textContent || ''));
+    const extraQuickBtns = quickToggleBtns.filter((b) => b !== oxyBtn);
+    if (oxyBtn) row1.appendChild(makeProxyBtn(oxyBtn));
+    if (extraQuickBtns.length > 0) {
+      const bOpts = document.createElement('button');
+      bOpts.type = 'button';
+      bOpts.className = 'nk-horiz-btn';
+      bOpts.textContent = '⚙ Hiển thị ▾';
+      bOpts.style.background = '#334155';
+      bOpts.style.borderColor = 'rgba(148,163,184,0.45)';
+      bOpts.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const existing = document.querySelector('.nk-horiz-popover');
+        if (existing) { existing.remove(); return; }
+        const pop = document.createElement('div');
+        pop.className = 'nk-horiz-popover';
+        ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((evN) => {
+          pop.addEventListener(evN, (ev) => ev.stopPropagation());
+        });
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+        extraQuickBtns.forEach((eb) => {
+          const cb = makeProxyBtn(eb);
+          cb.addEventListener('click', () => pop.remove());
+          grid.appendChild(cb);
+        });
+        pop.appendChild(grid);
+        document.body.appendChild(pop);
+        const br = bOpts.getBoundingClientRect();
+        const pr = pop.getBoundingClientRect();
+        const left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, br.left));
+        const top = (br.top - pr.height - 8 >= 8) ? (br.top - pr.height - 8) : (br.bottom + 8);
+        pop.style.left = Math.round(left) + 'px';
+        pop.style.top = Math.round(top) + 'px';
+      });
+      row1.appendChild(bOpts);
+    }
 
     // 8. Nút đóng bảng điều khiển
     const bClose = document.createElement('button');
@@ -1065,8 +1106,10 @@
     bClose.title = 'Đóng bảng điều khiển';
     bClose.style.background = 'rgba(148,163,184,0.18)';
     bClose.addEventListener('click', (e) => { e.stopPropagation(); closePhysCtrlPanel(); });
-    body.appendChild(bClose);
+    row1.appendChild(bClose);
 
+    body.appendChild(row1);
+    if (row2.childElementCount > 0) body.appendChild(row2);
     body.appendChild(origWrap);
   }
 
@@ -15086,7 +15129,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261205.162900';
+        rubikFrameEl.src = './rubik/index.html?v=20261205.171035';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

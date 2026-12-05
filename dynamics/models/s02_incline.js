@@ -608,9 +608,15 @@
       ctx.restore();
     }
 
-    // Tilted coordinate axes Ox (uphill), Oy (outward normal)
+    // Hệ trục tọa độ Oxy: Ox cùng chiều chuyển động, Oy vuông góc hướng ra khỏi mặt nghiêng (mặc định ẩn)
     if (obj.showAxes) {
-      Renderer.drawAxes(ctx, g.bx, g.by, -g.alphaRad, 74 * sc, sc, pal.axis, surf.halo);
+      const movingUp = (obj.v > 0.05) || (Math.abs(obj.v) <= 0.05 && ((obj.v0 || 0) > 0.05 || obj.presetCode === 'D07' || obj.presetCode === 'D09' || obj.presetCode === 'D12'));
+      const oxAngle = movingUp ? -g.alphaRad : (Math.PI - g.alphaRad);
+      const oyAngle = -Math.PI * 0.5 - g.alphaRad;
+      const ax = g.xFoot + 95 * sc;
+      const ay = Math.max(g.yTop + 36 * sc, g.yBase - 140 * sc);
+      const axCol = surf.isDark ? '#F8FAFC' : '#1E293B';
+      Renderer.drawAxes(ctx, ax, ay, oxAngle, 64 * sc, sc, axCol, surf.halo, { oyAngleRad: oyAngle });
     }
 
     // Block (rotated parallel to slope; lifts off slightly if N == 0)
@@ -925,6 +931,9 @@
       }));
       grid.appendChild(createBtn(obj.showGraph ? '📈 Đồ thị: Bật' : '📈 Đồ thị: Tắt', obj.showGraph ? '#7C3AED' : '#334155', () => {
         obj.showGraph = !obj.showGraph; helpers.redraw(); helpers.rerenderPanel();
+      }));
+      grid.appendChild(createBtn(obj.showAxes ? '┼ Trục Oxy: Bật' : '┼ Trục Oxy: Tắt', obj.showAxes ? '#0284C7' : '#334155', () => {
+        obj.showAxes = !obj.showAxes; helpers.redraw(); helpers.rerenderPanel();
       }));
       return grid;
     }

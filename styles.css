@@ -3440,25 +3440,26 @@ body.mobile-student-mode .answer-sheet-drawer {
   border-color: #93c5fd;
 }
 
-/* Bảng điều khiển mô phỏng Vật lí dạng NGANG 1 hàng siêu gọn */
+/* Bảng điều khiển mô phỏng Vật lí dạng NGANG 2 dòng siêu gọn cho iPad */
 #nk-physics-ctrl-panel.nk-phys-horiz .nk-phys-ctrl-hdr {
   display: none !important;
 }
 #nk-physics-ctrl-panel.nk-phys-horiz .nk-phys-ctrl-body {
   display: flex !important;
-  flex-direction: row !important;
+  flex-direction: column !important;
   flex-wrap: nowrap !important;
-  align-items: center !important;
+  align-items: stretch !important;
   gap: 5px !important;
-  max-height: 48px !important;
-  padding: 4px 7px !important;
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+  max-height: none !important;
+  padding: 5px 8px !important;
+  overflow: visible !important;
 }
-#nk-physics-ctrl-panel.nk-phys-horiz .nk-phys-ctrl-body::-webkit-scrollbar {
-  display: none;
+.nk-horiz-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
 }
 .nk-horiz-grip {
   flex: none;

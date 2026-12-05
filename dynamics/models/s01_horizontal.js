@@ -738,6 +738,9 @@
       grid.appendChild(createBtn(obj.showGraph ? '📈 Đồ thị: Bật' : '📈 Đồ thị: Tắt', obj.showGraph ? '#7C3AED' : '#334155', () => {
         obj.showGraph = !obj.showGraph; helpers.redraw(); helpers.rerenderPanel();
       }));
+      grid.appendChild(createBtn(obj.showAxes ? '┼ Trục Oxy: Bật' : '┼ Trục Oxy: Tắt', obj.showAxes ? '#0284C7' : '#334155', () => {
+        obj.showAxes = !obj.showAxes; helpers.redraw(); helpers.rerenderPanel();
+      }));
       return grid;
     }
 
