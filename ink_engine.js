@@ -2306,11 +2306,21 @@ window.NKInkEngine = (function () {
         return { x0: obj.x - 6, y0: obj.y - m.ascent - 6, x1: obj.x + m.width + 8, y1: obj.y + m.descent + 6 };
       }
       const fs = obj.fontSize || 20;
-      const lines = String(obj.text || '').split('\n');
-      const maxLen = Math.max(1, ...lines.map((l) => l.length));
-      const w = Math.max(24, maxLen * fs * 0.56 + 14);
-      const h = fs * 1.32 * lines.length;
-      return { x0: obj.x - 6, y0: obj.y - fs, x1: obj.x + w, y1: obj.y - fs + h + 6 };
+      const rawTxt = String(obj.text || '');
+      const lines = rawTxt.split('\n');
+      const hasMath = obj.type === 'chu' && rawTxt.includes('$');
+      const lineH = hasMath ? fs * 1.58 : fs * 1.32;
+      let maxW = 24;
+      if (hasMath) {
+        for (const l of lines) {
+          maxW = Math.max(maxW, measureMixedTextLine(l, fs) + 14);
+        }
+      } else {
+        const maxLen = Math.max(1, ...lines.map((l) => l.length));
+        maxW = Math.max(24, maxLen * fs * 0.56 + 14);
+      }
+      const h = lineH * lines.length;
+      return { x0: obj.x - 6, y0: obj.y - fs, x1: obj.x + maxW, y1: obj.y - fs + h + 6 };
     }
     return { x0: 0, y0: 0, x1: 0, y1: 0 };
   }
@@ -4518,6 +4528,56 @@ window.NKInkEngine = (function () {
     return layoutMathNodes(ast, fontSize);
   }
 
+  let _mixedMeasureCtx = null;
+  function _getMixedMeasureCtx() {
+    if (!_mixedMeasureCtx && typeof document !== 'undefined') {
+      const c = document.createElement('canvas');
+      _mixedMeasureCtx = c.getContext('2d');
+    }
+    return _mixedMeasureCtx;
+  }
+
+  function splitMixedMathTokens(line) {
+    return String(line || '').split(/(\$[^$]+\$)/g).filter(Boolean);
+  }
+
+  function measureMixedTextLine(line, fs) {
+    const mctx = _getMixedMeasureCtx();
+    let totalW = 0;
+    const tokens = splitMixedMathTokens(line);
+    for (const tok of tokens) {
+      if (tok.startsWith('$') && tok.endsWith('$') && tok.length >= 2) {
+        const m = measureMathFormula(tok.slice(1, -1), fs * 1.06);
+        totalW += m.width;
+      } else {
+        if (mctx) {
+          mctx.font = `700 ${fs}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+          totalW += mctx.measureText(tok).width;
+        } else {
+          totalW += tok.length * fs * 0.54;
+        }
+      }
+    }
+    return totalW;
+  }
+
+  function drawMixedTextLine(ctx, line, x, y, fs, color) {
+    let curX = x;
+    const tokens = splitMixedMathTokens(line);
+    for (const tok of tokens) {
+      if (tok.startsWith('$') && tok.endsWith('$') && tok.length >= 2) {
+        const m = measureMathFormula(tok.slice(1, -1), fs * 1.06);
+        renderMathLayout(ctx, m, curX, y, color);
+        curX += m.width;
+      } else {
+        ctx.font = `700 ${fs}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+        ctx.fillStyle = color;
+        ctx.fillText(tok, curX, y);
+        curX += ctx.measureText(tok).width;
+      }
+    }
+  }
+
   function drawMathFormula(ctx, obj) {
     const fs = obj.fontSize || 24;
     const raw = obj.rawTex || obj.text || '';
@@ -6222,11 +6282,21 @@ window.NKInkEngine = (function () {
         return;
       }
       const fs = obj.fontSize || 20;
-      ctx.font = `700 ${fs}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
-      const lines = String(obj.text || '').split('\n');
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, obj.x, obj.y + idx * (fs * 1.32));
-      });
+      const rawTxt = String(obj.text || '');
+      const hasMath = rawTxt.includes('$');
+      const lineH = hasMath ? fs * 1.58 : fs * 1.32;
+      const lines = rawTxt.split('\n');
+      const col = obj.color || '#0066e0';
+      if (hasMath) {
+        lines.forEach((line, idx) => {
+          drawMixedTextLine(ctx, line, obj.x, obj.y + idx * lineH, fs, col);
+        });
+      } else {
+        ctx.font = `700 ${fs}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, obj.x, obj.y + idx * lineH);
+        });
+      }
     } else if (obj.type === 'ghi_chu') {
       const b = getObjectBBox(obj);
       ctx.fillStyle = '#FEF08A'; ctx.strokeStyle = '#D97706'; ctx.lineWidth = 1.4;

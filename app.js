@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261205.111816').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261205.112738').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -8530,6 +8530,100 @@
       });
       selQuickBar.insertBefore(bCtrl, selBtnDashed || selQuickBar.firstChild);
     }
+    if (singleSelObj && !singleSelObj.hidden && (singleSelObj.isDynamicsLab || singleSelObj.isNewtonLab)) {
+      const bTpl = document.createElement('button');
+      bTpl.type = 'button';
+      bTpl.className = 'sel-qbtn sel-force-action';
+      bTpl.style.background = '#0F766E';
+      bTpl.style.borderColor = '#5EEAD4';
+      bTpl.textContent = '📝 Mẫu bài làm';
+      bTpl.title = 'Chèn mẫu bài làm Định luật II Newton (chọn Oxy, chiếu Ox, Oy)';
+      bTpl.addEventListener('click', () => {
+        ensureStacks(sid);
+        pushUndo(sid);
+        const simId = singleSelObj.simId || '';
+        const mode = singleSelObj.mode || '';
+        const ang = Number(singleSelObj.angle || 0);
+        let tplText = '';
+        if (simId === 'dyn_incline') {
+          tplText = [
+            'Chọn hệ trục tọa độ Oxy (Ox dọc mặt nghiêng, Oy vuông góc).',
+            'Áp dụng định luật II Newton:',
+            '$\\vec{P} + \\vec{N} + \\vec{F}_{mst} = m\\vec{a}\\quad (*)$',
+            'Chiếu $(*)$ lên $Oy$: $N - P\\cos\\alpha = 0 \\Rightarrow N = P\\cos\\alpha$',
+            'Chiếu $(*)$ lên $Ox$: $P\\sin\\alpha - F_{mst} = ma$'
+          ].join('\n');
+        } else if (simId === 'dyn_horizontal') {
+          if (mode === 'release') {
+            tplText = [
+              'Chọn hệ trục tọa độ Oxy như hình vẽ.',
+              'Áp dụng định luật II Newton:',
+              '$\\vec{F}_{mst} + \\vec{P} + \\vec{N} = m\\vec{a}\\quad (*)$',
+              'Chiếu $(*)$ lên $Oy$: $N = P$',
+              'Chiếu $(*)$ lên $Ox$: $-F_{mst} = ma$'
+            ].join('\n');
+          } else if (mode === 'pull_up' || ang > 0.5) {
+            tplText = [
+              'Chọn hệ trục tọa độ Oxy như hình vẽ.',
+              'Áp dụng định luật II Newton:',
+              '$\\vec{F} + \\vec{F}_{mst} + \\vec{P} + \\vec{N} = m\\vec{a}\\quad (*)$',
+              'Chiếu $(*)$ lên $Oy$: $N + F\\sin\\beta - P = 0 \\Rightarrow N = P - F\\sin\\beta$',
+              'Chiếu $(*)$ lên $Ox$: $F\\cos\\beta - F_{mst} = ma$'
+            ].join('\n');
+          } else if (mode === 'push_down' || ang < -0.5) {
+            tplText = [
+              'Chọn hệ trục tọa độ Oxy như hình vẽ.',
+              'Áp dụng định luật II Newton:',
+              '$\\vec{F} + \\vec{F}_{mst} + \\vec{P} + \\vec{N} = m\\vec{a}\\quad (*)$',
+              'Chiếu $(*)$ lên $Oy$: $N - F\\sin|\\beta| - P = 0 \\Rightarrow N = P + F\\sin|\\beta|$',
+              'Chiếu $(*)$ lên $Ox$: $F\\cos|\\beta| - F_{mst} = ma$'
+            ].join('\n');
+          } else if (mode === 'multi') {
+            tplText = [
+              'Chọn hệ trục tọa độ Oxy như hình vẽ.',
+              'Áp dụng định luật II Newton:',
+              '$\\vec{F}_1 + \\vec{F}_2 + \\vec{F}_{mst} + \\vec{P} + \\vec{N} = m\\vec{a}\\quad (*)$',
+              'Chiếu $(*)$ lên $Oy$: $N - P + F_{1y} + F_{2y} = 0$',
+              'Chiếu $(*)$ lên $Ox$: $F_{1x} + F_{2x} - F_{mst} = ma$'
+            ].join('\n');
+          } else {
+            tplText = [
+              'Chọn hệ trục tọa độ Oxy như hình vẽ.',
+              'Áp dụng định luật II Newton:',
+              '$\\vec{F} + \\vec{F}_{mst} + \\vec{P} + \\vec{N} = m\\vec{a}\\quad (*)$',
+              'Chiếu $(*)$ lên $Oy$: $N = P$',
+              'Chiếu $(*)$ lên $Ox$: $F - F_{mst} = ma$'
+            ].join('\n');
+          }
+        } else {
+          tplText = [
+            'Chọn hệ trục tọa độ Oxy như hình vẽ.',
+            'Áp dụng định luật II Newton:',
+            '$\\vec{F} + \\vec{F}_{ms} + \\vec{P} + \\vec{N} = m\\vec{a}\\quad (*)$',
+            'Chiếu $(*)$ lên $Oy$: $N = P$',
+            'Chiếu $(*)$ lên $Ox$: $F - F_{ms} = ma$'
+          ].join('\n');
+        }
+        const isDarkBoard = sid === 'board' && (state.boardTheme === 'green' || state.boardTheme === 'black');
+        const col = isDarkBoard ? '#F8FAFC' : '#0F172A';
+        const tx = Math.round((singleSelObj.x || 80) + 32);
+        const ty = Math.round((singleSelObj.y || 90) + 46);
+        list.push({
+          type: 'chu',
+          x: tx,
+          y: ty,
+          text: tplText,
+          color: col,
+          fontSize: 18
+        });
+        state.selectedIndices = [list.length - 1];
+        setTool('chon');
+        updateSelectionToolbar();
+        redrawSurface(sid);
+        notify('📝 Đã tạo mẫu bài làm Định luật II Newton (chạm đúp để sửa, kéo để di chuyển)!');
+      });
+      selQuickBar.insertBefore(bTpl, selBtnDashed || selQuickBar.firstChild);
+    }
     if (singleSelObj && !singleSelObj.hidden && singleSelObj.type === 'shape3d') {
       const add3DBtn = (txt, bg, bc, fn) => {
         const b = document.createElement('button');
@@ -14989,7 +15083,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261205.111816';
+        rubikFrameEl.src = './rubik/index.html?v=20261205.112738';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
