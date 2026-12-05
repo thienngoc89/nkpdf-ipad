@@ -24,8 +24,9 @@
   }
   hydrateAllIcons();
 
+  let swUpdateDismissed = false;
   function showSwUpdateBanner() {
-    if (document.getElementById('nk-sw-update-toast')) return;
+    if (swUpdateDismissed || document.getElementById('nk-sw-update-toast')) return;
     const bar = document.createElement('div');
     bar.id = 'nk-sw-update-toast';
     bar.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:999999;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:rgba(15,23,42,0.95);color:#F8FAFC;border:1px solid rgba(56,189,248,0.65);box-shadow:0 10px 28px rgba(0,0,0,0.42);font-size:12.5px;font-weight:600;';
@@ -38,15 +39,18 @@
     btnNow.addEventListener('click', () => {
       window.location.reload();
     });
-    const btnLater = document.createElement('button');
-    btnLater.type = 'button';
-    btnLater.textContent = '✕';
-    btnLater.title = 'Để sau (giữ nguyên bài đang viết)';
-    btnLater.style.cssText = 'padding:2px 6px;border-radius:6px;border:none;background:transparent;color:#94A3B8;font-size:13px;cursor:pointer;';
-    btnLater.addEventListener('click', () => bar.remove());
+    const btnDecline = document.createElement('button');
+    btnDecline.type = 'button';
+    btnDecline.textContent = 'Từ chối';
+    btnDecline.title = 'Từ chối cập nhật và ẩn thông báo này';
+    btnDecline.style.cssText = 'padding:4px 10px;border-radius:7px;border:1px solid rgba(148,163,184,0.45);background:rgba(51,65,85,0.85);color:#E2E8F0;font-weight:700;font-size:12px;cursor:pointer;';
+    btnDecline.addEventListener('click', () => {
+      swUpdateDismissed = true;
+      bar.remove();
+    });
     bar.appendChild(txt);
     bar.appendChild(btnNow);
-    bar.appendChild(btnLater);
+    bar.appendChild(btnDecline);
     document.body.appendChild(bar);
   }
 
@@ -72,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261205.105524').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261205.111816').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -14985,7 +14989,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261205.105524';
+        rubikFrameEl.src = './rubik/index.html?v=20261205.111816';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
