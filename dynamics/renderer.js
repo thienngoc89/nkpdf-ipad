@@ -203,6 +203,56 @@
     return { x2, y2 };
   }
 
+  function drawAnchoredText(ctx, text, ax, ay, opts) {
+    const sc = (opts && opts.sc) || 1;
+    const hostObj = opts && opts.obj ? opts.obj : null;
+    const lblKey = (opts && opts.labelKey) || normalizeLabelKey(text);
+    const customOff = hostObj && hostObj.labelOffsets && lblKey ? hostObj.labelOffsets[lblKey] : null;
+    const hasCustom = Boolean(customOff && typeof customOff.dx === 'number' && typeof customOff.dy === 'number');
+    const lx = hasCustom ? (ax + customOff.dx * sc) : (ax + ((opts && opts.dx) || 0) * sc);
+    const ly = hasCustom ? (ay + customOff.dy * sc) : (ay + ((opts && opts.dy) || 0) * sc);
+
+    ctx.save();
+    const fontSize = Math.round(((opts && opts.fontSize) || 10) * sc);
+    ctx.font = (opts && opts.font) || `700 ${fontSize}px "Be Vietnam Pro", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const mW = (typeof ctx.measureText === 'function' && ctx.measureText(text))
+      ? (ctx.measureText(text).width || fontSize * 0.62 * String(text).length)
+      : fontSize * 0.62 * String(text).length;
+    const halfW = Math.max(10 * sc, mW * 0.5);
+    const halfH = Math.max(8 * sc, fontSize * 0.6);
+
+    if (hostObj && lblKey) {
+      if (!hostObj._labelAnchors) hostObj._labelAnchors = {};
+      hostObj._labelAnchors[lblKey] = {
+        ax, ay, lx, ly, halfW, halfH, sc,
+        key: lblKey,
+        label: String(text)
+      };
+      if (hostObj._activeDragLabelKey === lblKey) {
+        ctx.beginPath();
+        ctx.arc(ax, ay, Math.max(8 * sc, Math.hypot(lx - ax, ly - ay)), 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3 * sc, 3 * sc]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    if (opts && opts.halo) {
+      ctx.lineWidth = 3 * sc;
+      ctx.strokeStyle = opts.halo;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(text, lx, ly);
+    }
+    ctx.fillStyle = (opts && opts.color) || '#F8FAFC';
+    ctx.fillText(text, lx, ly);
+    ctx.restore();
+  }
+
   function drawAxes(ctx, cx, cy, angleRad, lenPx, sc, color, halo) {
     ctx.save();
     const ux = Math.cos(angleRad);
@@ -466,6 +516,7 @@
     getSurfaceColors,
     drawRoundedRect,
     drawLabeledArrow,
+    drawAnchoredText,
     drawAxes,
     drawLiveGraph,
     drawHudCard

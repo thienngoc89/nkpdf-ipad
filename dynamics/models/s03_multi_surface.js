@@ -756,22 +756,20 @@
       }
       ctx.restore();
 
-      // Segment label (α, μ, L) below midpoint
+      // Segment label (α, μ, L) below midpoint (kéo di chuyển được tự do)
       const midX = (p0.x + p1.x) * 0.5;
       const midY = (p0.y + p1.y) * 0.5;
       const angTxt = Math.abs(r.slopeDownDeg) > 0.5 ? `${Math.round(Math.abs(r.slopeDownDeg))}°·` : '';
       const segLbl = `(${i + 1}) ${angTxt}μ=${Core.fmt(r.mu, 2)}·${Core.fmt(r.len, 1)}m`;
-      ctx.save();
-      ctx.font = `700 ${Math.round(9.8 * sc)}px "Be Vietnam Pro", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.lineWidth = 3 * sc;
-      ctx.strokeStyle = surf.halo;
-      const ly = Math.min(g.yBottom + 7 * sc, midY + 13 * sc);
-      ctx.strokeText(segLbl, midX, ly);
-      ctx.fillStyle = segCol;
-      ctx.fillText(segLbl, midX, ly);
-      ctx.restore();
+      const ly = Math.min(g.yBottom + 13 * sc, midY + 18 * sc);
+      R.drawAnchoredText(ctx, segLbl, midX, ly, {
+        sc,
+        obj,
+        labelKey: `seg_${i}`,
+        fontSize: 9.8,
+        color: segCol,
+        halo: surf.halo
+      });
     }
 
     // Horizontal ground baseline reference
