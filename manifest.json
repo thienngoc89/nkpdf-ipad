@@ -2,7 +2,7 @@
   "id": "./",
   "name": "NKPDF 2.9",
   "short_name": "NKPDF 2.9",
-  "description": "Phần mềm giảng dạy PDF & Bảng xanh thông minh — Tác giả: Nguyễn Đức Hiền & Trần Văn Thiện Ngọc",
+  "description": "Phần mềm giảng dạy PDF & Bảng xanh thông minh",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
