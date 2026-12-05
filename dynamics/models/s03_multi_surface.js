@@ -762,7 +762,7 @@
       const angTxt = Math.abs(r.slopeDownDeg) > 0.5 ? `${Math.round(Math.abs(r.slopeDownDeg))}°·` : '';
       const segLbl = `(${i + 1}) ${angTxt}μ=${Core.fmt(r.mu, 2)}·${Core.fmt(r.len, 1)}m`;
       const ly = Math.min(g.yBottom + 13 * sc, midY + 18 * sc);
-      R.drawAnchoredText(ctx, segLbl, midX, ly, {
+      Renderer.drawAnchoredText(ctx, segLbl, midX, ly, {
         sc,
         obj,
         labelKey: `seg_${i}`,
