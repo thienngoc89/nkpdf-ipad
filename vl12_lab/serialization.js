@@ -33,9 +33,9 @@
       return { showVectors: false, showGuides: true, showDimensions: true, showGraph: false, showFormulas: false, showResults: false };
     }
     if (teachMode === 'simulate') {
-      return { showVectors: true, showGuides: true, showDimensions: true, showGraph: true, showFormulas: false, showResults: true };
+      return { showVectors: true, showGuides: true, showDimensions: true, showGraph: false, showFormulas: false, showResults: true };
     }
-    return { showVectors: true, showGuides: true, showDimensions: true, showGraph: true, showFormulas: true, showResults: true };
+    return { showVectors: true, showGuides: true, showDimensions: true, showGraph: false, showFormulas: true, showResults: true };
   }
 
   function serialize(obj) {

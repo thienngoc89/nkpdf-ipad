@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261205.120027').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261205.162528').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -726,10 +726,12 @@
       ev.stopPropagation();
       if (!physCtrlTarget || !physCtrlTarget.obj) return;
       const tObj = physCtrlTarget.obj;
-      tObj.hideDataBox = !tObj.hideDataBox;
-      btnHideData.textContent = tObj.hideDataBox ? '📊 Hiện số liệu' : '📊 Ẩn số liệu';
-      btnHideData.style.background = tObj.hideDataBox ? 'rgba(217,119,6,0.45)' : 'rgba(148,163,184,0.16)';
-      btnHideData.style.borderColor = tObj.hideDataBox ? '#F59E0B' : 'rgba(148,163,184,0.38)';
+      const currentlyHidden = tObj.hideDataBox !== false;
+      tObj.hideDataBox = !currentlyHidden;
+      const nowHidden = tObj.hideDataBox !== false;
+      btnHideData.textContent = nowHidden ? '📊 Hiện số liệu' : '📊 Ẩn số liệu';
+      btnHideData.style.background = nowHidden ? 'rgba(217,119,6,0.45)' : 'rgba(148,163,184,0.16)';
+      btnHideData.style.borderColor = nowHidden ? '#F59E0B' : 'rgba(148,163,184,0.38)';
       if (typeof redrawSurface === 'function') redrawSurface(physCtrlTarget.sid);
     });
     hdr.appendChild(btnHideData);
@@ -1098,7 +1100,7 @@
     el.style.display = 'block';
     if (el._btnOrient) el._btnOrient.textContent = physPanelHoriz ? '⬍ Dọc' : '⬌ Ngang';
     if (el._btnHideData) {
-      const hiddenData = Boolean(obj.hideDataBox);
+      const hiddenData = obj.hideDataBox !== false;
       el._btnHideData.textContent = hiddenData ? '📊 Hiện số liệu' : '📊 Ẩn số liệu';
       el._btnHideData.style.background = hiddenData ? 'rgba(217,119,6,0.45)' : 'rgba(148,163,184,0.16)';
       el._btnHideData.style.borderColor = hiddenData ? '#F59E0B' : 'rgba(148,163,184,0.38)';
@@ -15084,7 +15086,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261205.120027';
+        rubikFrameEl.src = './rubik/index.html?v=20261205.162528';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

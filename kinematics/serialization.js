@@ -52,7 +52,7 @@
         showVectors: true,
         showGuides: true,
         showTrajectory: true,
-        showGraph: true,
+        showGraph: false,
         showFormulas: false,
         showResults: true
       };
@@ -65,7 +65,7 @@
       showVectors: true,
       showGuides: true,
       showTrajectory: true,
-      showGraph: true,
+      showGraph: false,
       showFormulas: true,
       showResults: true
     };

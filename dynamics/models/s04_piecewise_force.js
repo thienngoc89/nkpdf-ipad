@@ -41,7 +41,7 @@
         stageMode: 'time', useStage3: false, brakeMode: false,
         F1: 12, t1: 2.0, s1: 8.0, F2: 0, t2: 4.0, F3: 0,
         trackLenM: 28, x0: 1.5,
-        showForces: true, showDecomp: false, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: false, showGraph: false, graphType: 'vt'
       }
     },
     D38: {
@@ -53,7 +53,7 @@
         stageMode: 'distance', useStage3: false, brakeMode: false,
         F1: 12, t1: 2.0, s1: 8.0, F2: 0, t2: 4.0, F3: 0,
         trackLenM: 28, x0: 1.5,
-        showForces: true, showDecomp: false, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: false, showGraph: false, graphType: 'vt'
       }
     },
     D39: {
@@ -65,7 +65,7 @@
         stageMode: 'time', useStage3: false, brakeMode: false,
         F1: 12, t1: 2.0, s1: 8.0, F2: 6, t2: 4.0, F3: 0,
         trackLenM: 36, x0: 1.5,
-        showForces: true, showDecomp: false, showGraph: true, graphType: 'ft'
+        showForces: true, showDecomp: false, showGraph: false, graphType: 'ft'
       }
     },
     D40: {
@@ -77,7 +77,7 @@
         stageMode: 'time', useStage3: false, brakeMode: false,
         F1: 10, t1: 2.0, s1: 8.0, F2: -10, t2: 5.0, F3: 0,
         trackLenM: 22, x0: 4.5,
-        showForces: true, showDecomp: false, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: false, showGraph: false, graphType: 'vt'
       }
     },
     D41: {
@@ -89,7 +89,7 @@
         stageMode: 'time', useStage3: true, brakeMode: false,
         F1: 10, t1: 2.0, s1: 8.0, F2: 4, t2: 4.0, F3: -6,
         trackLenM: 68, x0: 2.0,
-        showForces: true, showDecomp: false, showGraph: true, graphType: 'ft'
+        showForces: true, showDecomp: false, showGraph: false, graphType: 'ft'
       }
     },
     D42: {
@@ -101,7 +101,7 @@
         stageMode: 'time', useStage3: true, brakeMode: false,
         F1: 12, t1: 2.0, s1: 8.0, F2: 4, t2: 4.0, F3: 0,
         trackLenM: 45, x0: 1.5,
-        showForces: true, showDecomp: false, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: false, showGraph: false, graphType: 'vt'
       }
     },
     D44: {
@@ -113,7 +113,7 @@
         stageMode: 'time', useStage3: false, brakeMode: true,
         F1: 4, t1: 1.0, s1: 10.0, F2: -12, t2: 4.0, F3: 0,
         trackLenM: 22, x0: 1.5,
-        showForces: true, showDecomp: false, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: false, showGraph: false, graphType: 'vt'
       }
     },
     D45: {
@@ -125,7 +125,7 @@
         stageMode: 'time', useStage3: false, brakeMode: false,
         F1: 16, t1: 1.5, s1: 6.0, F2: 0, t2: 4.0, F3: 0,
         trackLenM: 18, x0: 2.0,
-        showForces: true, showDecomp: true, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: true, showGraph: false, graphType: 'vt'
       }
     }
   };
@@ -202,7 +202,7 @@
       showAxes: false,
       showNetForce: false,
       showEquations: true,
-      showGraph: true,
+      showGraph: false,
       graphType: 'vt', // 'ft' | 'at' | 'vt' | 'xt'
       hideResults: false,
       darkCard: false,

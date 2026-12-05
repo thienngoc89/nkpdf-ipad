@@ -47,7 +47,7 @@
       code: 'D04',
       label: 'D04 Ngừng lực',
       title: 'D04: Ngừng lực → trượt đến dừng',
-      params: { m: 2, F1: 10, beta1Deg: 0, F2: 0, beta2Deg: 180, muStatic: 0.30, muKinetic: 0.30, separateMu: false, v0: 0, cutTime: 1.5, x0: 1.0, showForces: true, showDecomp: false, showNetForce: false, showGraph: true, graphType: 'vt' }
+      params: { m: 2, F1: 10, beta1Deg: 0, F2: 0, beta2Deg: 180, muStatic: 0.30, muKinetic: 0.30, separateMu: false, v0: 0, cutTime: 1.5, x0: 1.0, showForces: true, showDecomp: false, showNetForce: false, showGraph: false, graphType: 'vt' }
     },
     D05: {
       code: 'D05',

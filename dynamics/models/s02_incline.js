@@ -42,7 +42,7 @@
       code: 'D07',
       label: 'D07 Lên dốc v₀',
       title: 'D07: Truyền v₀ đi lên dốc (dừng ở đỉnh)',
-      params: { m: 2, alphaDeg: 25, F1: 0, beta1Deg: 0, forceRef: 'slope', muStatic: 0.60, muKinetic: 0.50, separateMu: true, v0: 8.0, x0: 1.0, cutTime: 0, showForces: true, showDecomp: true, showNetForce: false, showGraph: true, graphType: 'vt' }
+      params: { m: 2, alphaDeg: 25, F1: 0, beta1Deg: 0, forceRef: 'slope', muStatic: 0.60, muKinetic: 0.50, separateMu: true, v0: 8.0, x0: 1.0, cutTime: 0, showForces: true, showDecomp: true, showNetForce: false, showGraph: false, graphType: 'vt' }
     },
     D08: {
       code: 'D08',
@@ -72,7 +72,7 @@
       code: 'D12',
       label: 'D12 Lên→Xuống',
       title: 'D12: Lên dốc, dừng rồi trượt xuống (ma sát đổi chiều)',
-      params: { m: 2, alphaDeg: 30, F1: 0, beta1Deg: 0, forceRef: 'slope', muStatic: 0.25, muKinetic: 0.20, separateMu: true, v0: 7.5, x0: 1.0, cutTime: 0, showForces: true, showDecomp: true, showNetForce: false, showGraph: true, graphType: 'vt' }
+      params: { m: 2, alphaDeg: 30, F1: 0, beta1Deg: 0, forceRef: 'slope', muStatic: 0.25, muKinetic: 0.20, separateMu: true, v0: 7.5, x0: 1.0, cutTime: 0, showForces: true, showDecomp: true, showNetForce: false, showGraph: false, graphType: 'vt' }
     }
   };
 

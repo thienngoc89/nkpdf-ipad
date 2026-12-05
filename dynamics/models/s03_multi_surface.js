@@ -40,7 +40,7 @@
           { len: 5.0, slopeDownDeg: 30, mu: 0.15, name: 'Dốc xuống' },
           { len: 8.0, slopeDownDeg: 0, mu: 0.25, name: 'Mặt ngang' }
         ],
-        showForces: true, showDecomp: true, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: true, showGraph: false, graphType: 'vt'
       }
     },
     D14: {
@@ -53,7 +53,7 @@
           { len: 4.5, slopeDownDeg: 0, mu: 0.15, name: 'Mặt ngang' },
           { len: 6.5, slopeDownDeg: -25, mu: 0.20, name: 'Lên dốc' }
         ],
-        showForces: true, showDecomp: true, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: true, showGraph: false, graphType: 'vt'
       }
     },
     D15: {
@@ -67,7 +67,7 @@
           { len: 4.0, slopeDownDeg: 0, mu: 0.15, name: 'Đoạn ngang' },
           { len: 5.5, slopeDownDeg: -26, mu: 0.15, name: 'Dốc lên' }
         ],
-        showForces: true, showDecomp: false, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: false, showGraph: false, graphType: 'vt'
       }
     },
     D16: {
@@ -80,7 +80,7 @@
           { len: 5.0, slopeDownDeg: 0, mu: 0.10, name: 'Vùng 1 (nhẵn)' },
           { len: 7.0, slopeDownDeg: 0, mu: 0.45, name: 'Vùng 2 (nhám)' }
         ],
-        showForces: true, showDecomp: false, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: false, showGraph: false, graphType: 'vt'
       }
     },
     D17: {
@@ -93,7 +93,7 @@
           { len: 4.5, slopeDownDeg: 38, mu: 0.15, name: 'Dốc 1 (gắt)' },
           { len: 6.5, slopeDownDeg: 14, mu: 0.15, name: 'Dốc 2 (thoải)' }
         ],
-        showForces: true, showDecomp: true, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: true, showGraph: false, graphType: 'vt'
       }
     },
     D18: {
@@ -106,7 +106,7 @@
           { len: 4.5, slopeDownDeg: -25, mu: 0.15, name: 'Lên dốc' },
           { len: 7.0, slopeDownDeg: 0, mu: 0.25, name: 'Đỉnh ngang' }
         ],
-        showForces: true, showDecomp: true, showGraph: true, graphType: 'vt'
+        showForces: true, showDecomp: true, showGraph: false, graphType: 'vt'
       }
     }
   };
@@ -225,7 +225,7 @@
       showNetForce: false,
       showAxes: false,
       showEquations: true,
-      showGraph: true,
+      showGraph: false,
       graphType: 'vt',
       hideResults: false,
       darkCard: false,

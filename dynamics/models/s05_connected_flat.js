@@ -46,7 +46,7 @@
         blockCount: 2, m1: 2, m2: 3, m3: 5,
         F: 20, betaDeg: 0, mu: 0.2, individualMu: false, mu1: 0.2, mu2: 0.2, mu3: 0.2,
         g: 10, autoCutTime: 0, enableTmax: false, tMax: 12,
-        trackLenM: 28, showForces: true, showTensionPair: true, showDecomp: false, showGraph: true, graphType: 'vt'
+        trackLenM: 28, showForces: true, showTensionPair: true, showDecomp: false, showGraph: false, graphType: 'vt'
       }
     },
     D19_b: {
@@ -57,7 +57,7 @@
         blockCount: 2, m1: 2, m2: 3, m3: 5,
         F: 25, betaDeg: 30, mu: 0.2, individualMu: false, mu1: 0.2, mu2: 0.2, mu3: 0.2,
         g: 10, autoCutTime: 0, enableTmax: false, tMax: 12,
-        trackLenM: 28, showForces: true, showTensionPair: true, showDecomp: true, showGraph: true, graphType: 'vt'
+        trackLenM: 28, showForces: true, showTensionPair: true, showDecomp: true, showGraph: false, graphType: 'vt'
       }
     },
     D26: {
@@ -68,7 +68,7 @@
         blockCount: 3, m1: 2, m2: 3, m3: 5,
         F: 40, betaDeg: 0, mu: 0.2, individualMu: false, mu1: 0.2, mu2: 0.2, mu3: 0.2,
         g: 10, autoCutTime: 0, enableTmax: false, tMax: 25,
-        trackLenM: 32, showForces: true, showTensionPair: true, showDecomp: false, showGraph: true, graphType: 'tt'
+        trackLenM: 32, showForces: true, showTensionPair: true, showDecomp: false, showGraph: false, graphType: 'tt'
       }
     },
     D43: {
@@ -79,7 +79,7 @@
         blockCount: 2, m1: 2, m2: 3, m3: 5,
         F: 20, betaDeg: 0, mu: 0.2, individualMu: false, mu1: 0.2, mu2: 0.2, mu3: 0.2,
         g: 10, autoCutTime: 2.0, enableTmax: false, tMax: 12,
-        trackLenM: 32, showForces: true, showTensionPair: true, showDecomp: false, showGraph: true, graphType: 'vt'
+        trackLenM: 32, showForces: true, showTensionPair: true, showDecomp: false, showGraph: false, graphType: 'vt'
       }
     },
     D36_s05: {
@@ -90,7 +90,7 @@
         blockCount: 2, m1: 2, m2: 3, m3: 5,
         F: 24, betaDeg: 0, mu: 0.2, individualMu: false, mu1: 0.2, mu2: 0.2, mu3: 0.2,
         g: 10, autoCutTime: 0, enableTmax: true, tMax: 12,
-        trackLenM: 28, showForces: true, showTensionPair: true, showDecomp: false, showGraph: true, graphType: 'tt'
+        trackLenM: 28, showForces: true, showTensionPair: true, showDecomp: false, showGraph: false, graphType: 'tt'
       }
     }
   };
@@ -162,7 +162,7 @@
       showDecomp: false,
       showAxes: false,
       showEquations: true,
-      showGraph: true,
+      showGraph: false,
       graphType: 'vt', // 'vt' | 'tt' | 'at' | 'xt'
       hideResults: false,
       darkCard: false,

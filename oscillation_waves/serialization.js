@@ -49,7 +49,7 @@
         showDimensions: true,
         showVectors: true,
         showGuides: true,
-        showGraph: true,
+        showGraph: false,
         showFormulas: false,
         showResults: true
       };
@@ -60,7 +60,7 @@
       showDimensions: true,
       showVectors: true,
       showGuides: true,
-      showGraph: true,
+      showGraph: false,
       showFormulas: true,
       showResults: true
     };

@@ -159,7 +159,7 @@
       teachMode: 'explain',
       time: 0, tMax: Math.max(0.3, tDrop), isRunning: false, playSpeed: 0.5, pauseAtEvents: true,
       colorScheme: (style && style.colorScheme) || 'auto',
-      layers: { showAxis: true, showPath: true, showVectors: false, showGraph: true, showStrobe: false, showTable: true, showFormula: true, showEvents: true, showResults: true },
+      layers: { showAxis: true, showPath: true, showVectors: false, showGraph: false, showStrobe: false, showTable: true, showFormula: true, showEvents: true, showResults: true },
       params: p
     };
   }

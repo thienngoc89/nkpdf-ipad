@@ -257,7 +257,7 @@
       teachMode: 'explain',
       time: 0, tMax: sol.tMax, isRunning: false, playSpeed: 1, pauseAtEvents: true,
       colorScheme: (style && style.colorScheme) || 'auto',
-      layers: { showAxis: true, showPath: true, showVectors: true, showGraph: true, showStrobe: false, showTable: false, showFormula: true, showEvents: true, showResults: true },
+      layers: { showAxis: true, showPath: true, showVectors: true, showGraph: false, showStrobe: false, showTable: false, showFormula: true, showEvents: true, showResults: true },
       params: p
     };
   }

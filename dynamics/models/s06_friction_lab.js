@@ -43,7 +43,7 @@
       params: {
         mode: 'horiz', m: 2.0, F: 0.0, muStatic: 0.40, muKinetic: 0.25, muRoll: 0.03,
         alphaDeg: 20, material: 'wood', autoRamp: false, rampRate: 1.8,
-        useRollers: false, showMicro: true, showGraph: true, showForces: true, showDecomp: false
+        useRollers: false, showMicro: true, showGraph: false, showForces: true, showDecomp: false
       }
     },
     MS2: {
