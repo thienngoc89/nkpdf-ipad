@@ -443,19 +443,21 @@
     ctx.globalAlpha = 1;
 
     // Meter ticks every 2 m
-    ctx.font = `600 ${Math.round(10 * sc)}px monospace`;
-    ctx.fillStyle = surf.subText;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    for (let m = 0; m <= TRACK_LEN_M; m += 2) {
-      const tx = g.trackX1 + m * g.pxPerM;
-      ctx.strokeStyle = surf.subText;
-      ctx.lineWidth = 1.2 * sc;
-      ctx.beginPath();
-      ctx.moveTo(tx, g.yGround);
-      ctx.lineTo(tx, g.yGround + 5 * sc);
-      ctx.stroke();
-      ctx.fillText(`${m}m`, tx, g.yGround + 9 * sc);
+    if (obj.showTrackScale) {
+      ctx.font = `600 ${Math.round(10 * sc)}px monospace`;
+      ctx.fillStyle = surf.subText;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let m = 0; m <= TRACK_LEN_M; m += 2) {
+        const tx = g.trackX1 + m * g.pxPerM;
+        ctx.strokeStyle = surf.subText;
+        ctx.lineWidth = 1.2 * sc;
+        ctx.beginPath();
+        ctx.moveTo(tx, g.yGround);
+        ctx.lineTo(tx, g.yGround + 5 * sc);
+        ctx.stroke();
+        ctx.fillText(`${m}m`, tx, g.yGround + 9 * sc);
+      }
     }
 
     // Start marker x0

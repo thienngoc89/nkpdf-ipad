@@ -567,17 +567,19 @@
     ctx.fillStyle = surf.subText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    for (let m = 0; m <= SLOPE_LEN_M; m += 2) {
-      const tx = g.xFoot + g.ux * (m * g.pxPerM);
-      const ty = g.yBase + g.uy * (m * g.pxPerM);
-      ctx.strokeStyle = surf.subText;
-      ctx.lineWidth = 1.1 * sc;
-      ctx.beginPath();
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(tx - g.nx * 5 * sc, ty - g.ny * 5 * sc);
-      ctx.stroke();
-      if (m > 0 && m < SLOPE_LEN_M) {
-        ctx.fillText(`${m}m`, tx - g.nx * 10 * sc, ty - g.ny * 10 * sc);
+    if (obj.showTrackScale) {
+      for (let m = 0; m <= SLOPE_LEN_M; m += 2) {
+        const tx = g.xFoot + g.ux * (m * g.pxPerM);
+        const ty = g.yBase + g.uy * (m * g.pxPerM);
+        ctx.strokeStyle = surf.subText;
+        ctx.lineWidth = 1.1 * sc;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - g.nx * 5 * sc, ty - g.ny * 5 * sc);
+        ctx.stroke();
+        if (m > 0 && m < SLOPE_LEN_M) {
+          ctx.fillText(`${m}m`, tx - g.nx * 10 * sc, ty - g.ny * 10 * sc);
+        }
       }
     }
     ctx.restore();

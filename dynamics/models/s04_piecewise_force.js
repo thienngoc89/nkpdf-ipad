@@ -850,17 +850,19 @@
     ctx.fillStyle = surf.subText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    for (let mVal = 0; mVal <= g.trackLenM + 0.01; mVal += stepM) {
-      const tx = g.startX + g.ux * mVal * g.pxPerM;
-      const ty = g.startY + g.uy * mVal * g.pxPerM;
-      ctx.beginPath();
-      ctx.strokeStyle = surf.subText;
-      ctx.lineWidth = 1.0 * sc;
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(tx - g.nx * 5 * sc, ty - g.ny * 5 * sc);
-      ctx.stroke();
-      if (Math.abs(g.alphaDeg) < 2) {
-        ctx.fillText(`${mVal}m`, tx, ty + 8 * sc);
+    if (obj.showTrackScale) {
+      for (let mVal = 0; mVal <= g.trackLenM + 0.01; mVal += stepM) {
+        const tx = g.startX + g.ux * mVal * g.pxPerM;
+        const ty = g.startY + g.uy * mVal * g.pxPerM;
+        ctx.beginPath();
+        ctx.strokeStyle = surf.subText;
+        ctx.lineWidth = 1.0 * sc;
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - g.nx * 5 * sc, ty - g.ny * 5 * sc);
+        ctx.stroke();
+        if (Math.abs(g.alphaDeg) < 2) {
+          ctx.fillText(`${mVal}m`, tx, ty + 8 * sc);
+        }
       }
     }
     ctx.restore();
