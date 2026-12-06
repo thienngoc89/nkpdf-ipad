@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261206.122328').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261206.195303').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -5703,6 +5703,7 @@
       { id: 'toggle_diem_dung', ico: '👁', lbl: 'Điểm dựng', name: '👁 Hiện/ẩn điểm dựng', kind: 'action' },
       { id: 'toggle_nhan', ico: '🏷', lbl: 'Nhãn', name: '🏷 Hiện/ẩn nhãn A, B, C...', kind: 'action' },
       // --- Toàn bộ công cụ DỰNG HÌNH ĐỘNG ---
+      { id: 'duong_qua_2_diem', ico: '⟷', lbl: 'Đ.thẳng 2Đ', name: '⟷ Đường thẳng đi qua 2 điểm (kéo dài 2 đầu)', kind: 'geom' },
       { id: 'trung_truc', ico: '⊥', lbl: 'Tr.trực', name: '⊥ Dựng Đường trung trực', kind: 'geom' },
       { id: 'song_song', ico: '∥', lbl: 'Song song', name: '∥ Dựng Đường thẳng song song', kind: 'geom' },
       { id: 'vuong_goc', ico: '⊥', lbl: 'Vuông góc', name: '⊥ Dựng Đường thẳng vuông góc', kind: 'geom' },
@@ -6053,6 +6054,29 @@
       }
     }
     if (!obj || obj.type !== 'duong' || (role !== 'p1' && role !== 'p2')) return false;
+    if (obj.lineThroughRef) {
+      const lt = obj.lineThroughRef;
+      const p1 = resolvePointRef(list, lt.p1Ref);
+      const p2 = resolvePointRef(list, lt.p2Ref);
+      if (!p1 || !p2) return false;
+      const dx = p2.x - p1.x, dy = p2.y - p1.y, segLen = Math.hypot(dx, dy);
+      if (segLen < 1e-4) return false;
+      const ux = dx / segLen, uy = dy / segLen;
+      const curExt1 = typeof lt.ext1 === 'number' ? lt.ext1 : 90;
+      const curExt2 = typeof lt.ext2 === 'number' ? lt.ext2 : 90;
+      if (role === 'p1') {
+        const nextExt1 = -((pos.x - p1.x) * ux + (pos.y - p1.y) * uy);
+        if (segLen + nextExt1 + curExt2 >= 16) lt.ext1 = nextExt1;
+      } else {
+        const nextExt2 = (pos.x - p2.x) * ux + (pos.y - p2.y) * uy;
+        if (segLen + curExt1 + nextExt2 >= 16) lt.ext2 = nextExt2;
+      }
+      const e1 = typeof lt.ext1 === 'number' ? lt.ext1 : 90;
+      const e2 = typeof lt.ext2 === 'number' ? lt.ext2 : 90;
+      obj.x1 = p1.x - ux * e1; obj.y1 = p1.y - uy * e1;
+      obj.x2 = p2.x + ux * e2; obj.y2 = p2.y + uy * e2;
+      return true;
+    }
     let ref = null, ax = 0, ay = 0, vx = 1, vy = 0, defHalf = 110;
     if (obj.perpBisectorRef) {
       const pb = obj.perpBisectorRef;
@@ -6419,7 +6443,13 @@
       const o1 = list.find((o) => o && o.id === ir.id1);
       const o2 = list.find((o) => o && o.id === ir.id2);
       if (o1 && o2) {
-        const ip = computeObjectIntersection(o1, ir.segIdx1, o2, ir.segIdx2, { x: obj.x, y: obj.y });
+        const cands = computeObjectIntersections(o1, ir.segIdx1, o2, ir.segIdx2);
+        let ip = null;
+        if (typeof ir.candIdx === 'number' && cands[ir.candIdx]) {
+          ip = cands[ir.candIdx];
+        } else if (cands.length > 0) {
+          ip = pickClosestCandidate(cands, { x: obj.x, y: obj.y });
+        }
         if (ip) { obj.x = ip.x; obj.y = ip.y; }
       }
     }
@@ -6457,6 +6487,21 @@
     }
     for (const obj of list) {
       if (!obj) continue;
+      if (obj.type === 'duong' && obj.lineThroughRef) {
+        const lt = obj.lineThroughRef;
+        const p1 = resolvePointRef(list, lt.p1Ref);
+        const p2 = resolvePointRef(list, lt.p2Ref);
+        if (p1 && p2) {
+          const dx = p2.x - p1.x, dy = p2.y - p1.y, segLen = Math.hypot(dx, dy);
+          if (segLen > 1e-4) {
+            const ux = dx / segLen, uy = dy / segLen;
+            const e1 = typeof lt.ext1 === 'number' ? lt.ext1 : 90;
+            const e2 = typeof lt.ext2 === 'number' ? lt.ext2 : 90;
+            obj.x1 = p1.x - ux * e1; obj.y1 = p1.y - uy * e1;
+            obj.x2 = p2.x + ux * e2; obj.y2 = p2.y + uy * e2;
+          }
+        }
+      }
       if (obj.type === 'duong' && obj.perpBisectorRef) {
         const pb = obj.perpBisectorRef;
         let a = null, b = null;
@@ -7669,9 +7714,37 @@
       s.className = 'sel-more-sep';
       selMoreMenu.appendChild(s);
     };
+    if (selObjs.length === 1 && (selObjs[0].type === 'diem' || selObjs[0].type === 'duong' || selObjs[0].type === 'mui_ten')) {
+      const rObj = selObjs[0];
+      selMoreMenu.appendChild(mkItem('✏️', 'Đổi tên nhãn', () => {
+        const nextName = prompt('Nhập tên nhãn mới (để trống để ẩn):', rObj.text || '');
+        if (nextName === null) return;
+        pushUndo(sid);
+        rObj.text = nextName.trim();
+        if (rObj.text) state.showLabels = true;
+        redrawSurface(sid);
+        notify(rObj.text ? `🏷 Đã đổi nhãn thành "${rObj.text}"` : '🏷 Đã ẩn nhãn');
+      }));
+    }
     if (selObjs.length === 1 && geomSegs.length === 1) {
       const segObj = geomSegs[0];
       addGeomSep();
+      if (segObj.type === 'duong' && segObj.p1Ref && segObj.p2Ref && !segObj.lineThroughRef) {
+        selMoreMenu.appendChild(mkItem('⟷', 'Kéo dài thành đường thẳng', () => {
+          const p1 = resolvePointRef(list, segObj.p1Ref) || { x: segObj.x1, y: segObj.y1 };
+          const p2 = resolvePointRef(list, segObj.p2Ref) || { x: segObj.x2, y: segObj.y2 };
+          const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.max(1e-4, Math.hypot(dx, dy));
+          const ux = dx / len, uy = dy / len, ext = 90;
+          pushUndo(sid);
+          segObj.lineThroughRef = { p1Ref: segObj.p1Ref, p2Ref: segObj.p2Ref, ext1: ext, ext2: ext };
+          delete segObj.p1Ref;
+          delete segObj.p2Ref;
+          segObj.x1 = p1.x - ux * ext; segObj.y1 = p1.y - uy * ext;
+          segObj.x2 = p2.x + ux * ext; segObj.y2 = p2.y + uy * ext;
+          redrawSurface(sid);
+          notify('⟷ Đã chuyển thành đường thẳng qua 2 điểm (kéo 2 mút tùy ý!)');
+        }));
+      }
       selMoreMenu.appendChild(mkItem('📍', 'Dựng trung điểm', () => {
         pushUndo(sid);
         const midPt = {
@@ -7752,6 +7825,23 @@
         list.push(ln);
         redrawSurface(sid);
         notify('╱ Đã nối đoạn thẳng!');
+      }));
+      selMoreMenu.appendChild(mkItem('⟷', 'Đường thẳng qua 2 điểm (kéo dài)', () => {
+        pushUndo(sid);
+        const dx = pb.x - pa.x, dy = pb.y - pa.y, len = Math.max(1e-4, Math.hypot(dx, dy));
+        const ux = dx / len, uy = dy / len, ext = 90;
+        const ln = {
+          type: 'duong',
+          x1: pa.x - ux * ext, y1: pa.y - uy * ext,
+          x2: pb.x + ux * ext, y2: pb.y + uy * ext,
+          lineThroughRef: { p1Ref, p2Ref, ext1: ext, ext2: ext },
+          color: activeColor(), width: activeWidth()
+        };
+        ensureGeomId(ln);
+        list.push(ln);
+        syncLinkedEndpoints(list);
+        redrawSurface(sid);
+        notify('⟷ Đã dựng đường thẳng qua 2 điểm (kéo 2 mút để chỉnh độ dài!)');
       }));
       selMoreMenu.appendChild(mkItem('⊥', 'Dựng đường trung trực', () => {
         pushUndo(sid);
@@ -7915,6 +8005,17 @@
           }));
           selMoreMenu.appendChild(mkItem('⭕', 'Đường tròn ngoại tiếp', () => {
             createTriangleCircleFromRefs(sid, list, 'circum', triRefs(), activeColor(), activeWidth(), state.dashed);
+          }));
+          selMoreMenu.appendChild(mkItem('🏷️', 'Đổi tên các đỉnh (VD: A, B, C)', () => {
+            ensurePolyPts(pObj);
+            const cur = Array.isArray(pObj.vertexLabels) ? pObj.vertexLabels.join(', ') : 'A, B, C';
+            const raw = prompt('Nhập tên 3 đỉnh cách nhau bởi dấu phẩy:', cur);
+            if (raw === null) return;
+            pushUndo(sid);
+            pObj.vertexLabels = raw.split(',').map((s) => s.trim()).slice(0, 3);
+            state.showLabels = true;
+            redrawSurface(sid);
+            notify('🏷️ Đã cập nhật nhãn các đỉnh!');
           }));
         }
       }
@@ -8285,10 +8386,11 @@
           if (nextName === null) return;
           pushUndo(sid);
           sObj.text = nextName.trim();
+          if (sObj.text) state.showLabels = true;
           redrawSurface(sid);
           notify(sObj.text ? `🏷 Đã đổi nhãn thành "${sObj.text}"` : '🏷 Đã ẩn nhãn');
         });
-        selQuickBar.appendChild(bRename);
+        selQuickBar.insertBefore(bRename, selBtnDashed || selQuickBar.firstChild);
       }
     }
     const waveSelObj = state.selectedIndices.map((idx) => list[idx]).find((o) => o && !o.hidden && o.waveGroupId);
@@ -9482,28 +9584,14 @@
         bInt.textContent = '✕ Giao điểm';
         bInt.addEventListener('click', () => {
           const o1 = intObjs[0], o2 = intObjs[1];
-          const b1 = NKInkEngine.getObjectBBox(o1), b2 = NKInkEngine.getObjectBBox(o2);
-          const hint = {
-            x: ((b1.x0 + b1.x1) * 0.5 + (b2.x0 + b2.x1) * 0.5) * 0.5,
-            y: ((b1.y0 + b1.y1) * 0.5 + (b2.y0 + b2.y1) * 0.5) * 0.5
-          };
-          const ip = computeObjectIntersection(o1, 0, o2, 0, hint);
-          if (!ip) { notify('⚠️ Hai đối tượng không cắt nhau!'); return; }
-          pushUndo(sid);
-          const lbl = nextPointLabel();
-          const ptObj = {
-            type: 'diem',
-            x: ip.x,
-            y: ip.y,
-            text: lbl,
-            color: activeColor(),
-            intersectRef: { id1: ensureGeomId(o1), segIdx1: 0, id2: ensureGeomId(o2), segIdx2: 0 }
-          };
-          ensureGeomId(ptObj);
-          list.push(ptObj);
-          state.selectedIndices = [list.length - 1];
+          const created = createAllIntersectionsForPair(sid, list, o1, 0, o2, 0, activeColor());
+          if (!created.length) { notify('⚠️ Hai đối tượng không cắt nhau!'); return; }
+          state.selectedIndices = [list.indexOf(created[created.length - 1])];
           redrawSurface(sid);
-          notify(`✕ Đã dựng giao điểm ${lbl}!`);
+          const lbls = created.map((p) => p.text).filter(Boolean).join(', ');
+          notify(created.length > 1
+            ? `✕ Đã dựng ${created.length} giao điểm: ${lbls}!`
+            : `✕ Đã dựng giao điểm ${lbls}!`);
         });
         selQuickBar.insertBefore(bInt, selBtnDelete || null);
       }
@@ -9748,6 +9836,7 @@
       vuong_goc: '⟂ <b>Đường vuông góc:</b> Bước 1: Chạm vào <b>đoạn/đường thẳng gốc</b>.',
       chan_vuong_goc: '📐 <b>Chân đường cao &amp; Góc vuông:</b> Bước 1: Chạm vào <b>đoạn/đường thẳng đáy</b>.',
       giao_diem: '✕ <b>Giao điểm 2 đường/đoạn:</b> Bước 1: Chạm vào <b>đoạn/đường thứ nhất</b>.',
+      duong_qua_2_diem: '⟷ <b>Đường thẳng qua 2 điểm:</b> Bước 1: Chạm vào <b>điểm thứ nhất</b> (hoặc vùng trống để tạo điểm).',
       tron_noi_tiep: '⭕ <b>Đường tròn nội tiếp:</b> Chạm vào <b>tam giác</b> (hoặc lần lượt 3 đỉnh A, B, C).',
       tron_ngoai_tiep: '⭕ <b>Đường tròn ngoại tiếp:</b> Chạm vào <b>tam giác</b> (hoặc lần lượt 3 đỉnh A, B, C).',
       tiep_tuyen: '📐 <b>Tiếp tuyến đường tròn:</b> Bước 1: Chạm vào <b>đường tròn</b>.',
@@ -9817,7 +9906,7 @@
     return best;
   }
 
-  function computeObjectIntersection(obj1, segIdx1, obj2, segIdx2, hint) {
+  function computeObjectIntersections(obj1, segIdx1, obj2, segIdx2) {
     const s1 = getObjectStraightSegment(obj1, segIdx1);
     const s2 = getObjectStraightSegment(obj2, segIdx2);
 
@@ -9826,8 +9915,8 @@
       const a1 = s1.p2.y - s1.p1.y, b1 = s1.p1.x - s1.p2.x, c1 = a1 * s1.p1.x + b1 * s1.p1.y;
       const a2 = s2.p2.y - s2.p1.y, b2 = s2.p1.x - s2.p2.x, c2 = a2 * s2.p1.x + b2 * s2.p1.y;
       const det = a1 * b2 - a2 * b1;
-      if (Math.abs(det) < 1e-4) return null;
-      return { x: (b2 * c1 - b1 * c2) / det, y: (a1 * c2 - a2 * c1) / det };
+      if (Math.abs(det) < 1e-4) return [];
+      return [{ x: (b2 * c1 - b1 * c2) / det, y: (a1 * c2 - a2 * c1) / det }];
     }
 
     // 2. Đường thẳng cắt Đường tròn (giải tích chính xác)
@@ -9839,17 +9928,17 @@
       const dx = seg.p2.x - seg.p1.x, dy = seg.p2.y - seg.p1.y;
       const fx = seg.p1.x - cx, fy = seg.p1.y - cy;
       const A = dx * dx + dy * dy;
-      if (A < 1e-6) return null;
+      if (A < 1e-6) return [];
       const B = 2 * (fx * dx + fy * dy);
       const C = fx * fx + fy * fy - r * r;
       const disc = B * B - 4 * A * C;
-      if (disc < -1e-3) return null;
+      if (disc < -1e-3) return [];
       const sq = Math.sqrt(Math.max(0, disc));
       const t1 = (-B - sq) / (2 * A);
       const t2 = (-B + sq) / (2 * A);
       const cands = [{ x: seg.p1.x + t1 * dx, y: seg.p1.y + t1 * dy }];
       if (sq > 1e-3) cands.push({ x: seg.p1.x + t2 * dx, y: seg.p1.y + t2 * dy });
-      return pickClosestCandidate(cands, hint);
+      return cands;
     }
 
     // 3. Đường tròn cắt Đường tròn (giải tích chính xác)
@@ -9857,20 +9946,20 @@
       const x0 = obj1.x + obj1.w * 0.5, y0 = obj1.y + obj1.h * 0.5, r0 = Math.abs(obj1.w * 0.5);
       const x1 = obj2.x + obj2.w * 0.5, y1 = obj2.y + obj2.h * 0.5, r1 = Math.abs(obj2.w * 0.5);
       const d = Math.hypot(x1 - x0, y1 - y0);
-      if (d < 1e-4 || d > r0 + r1 + 1e-3 || d < Math.abs(r0 - r1) - 1e-3) return null;
+      if (d < 1e-4 || d > r0 + r1 + 1e-3 || d < Math.abs(r0 - r1) - 1e-3) return [];
       const a = (r0 * r0 - r1 * r1 + d * d) / (2 * d);
       const h = Math.sqrt(Math.max(0, r0 * r0 - a * a));
       const xm = x0 + (a * (x1 - x0)) / d, ym = y0 + (a * (y1 - y0)) / d;
       const rx = -(y1 - y0) * (h / d), ry = (x1 - x0) * (h / d);
       const cands = [{ x: xm + rx, y: ym + ry }];
       if (h > 1e-3) cands.push({ x: xm - rx, y: ym - ry });
-      return pickClosestCandidate(cands, hint);
+      return cands;
     }
 
     // 4. Đường cong / Elip / Đa tuyến cắt nhau
     const p1 = sampleObjectPolyline(obj1, segIdx1);
     const p2 = sampleObjectPolyline(obj2, segIdx2);
-    if (!p1 || !p2 || p1.length < 2 || p2.length < 2) return null;
+    if (!p1 || !p2 || p1.length < 2 || p2.length < 2) return [];
     const cands = [];
     for (let i = 0; i < p1.length - 1; i++) {
       const a = p1[i], b = p1[i + 1];
@@ -9885,7 +9974,38 @@
         }
       }
     }
-    return pickClosestCandidate(cands, hint);
+    return cands;
+  }
+
+  function computeObjectIntersection(obj1, segIdx1, obj2, segIdx2, hint) {
+    return pickClosestCandidate(computeObjectIntersections(obj1, segIdx1, obj2, segIdx2), hint);
+  }
+
+  function createAllIntersectionsForPair(sid, list, o1, segIdx1, o2, segIdx2, col) {
+    const cands = computeObjectIntersections(o1, segIdx1, o2, segIdx2);
+    if (!cands.length) return [];
+    const id1 = ensureGeomId(o1);
+    const id2 = ensureGeomId(o2);
+    pushUndo(sid);
+    state.showLabels = true;
+    const created = [];
+    cands.forEach((ip, idx) => {
+      const dup = list.find((o) => o && !o.hidden && o.type === 'diem' && Math.hypot(o.x - ip.x, o.y - ip.y) < 4);
+      if (dup) { created.push(dup); return; }
+      const lbl = nextPointLabel(list);
+      const ptObj = {
+        type: 'diem',
+        x: ip.x,
+        y: ip.y,
+        text: lbl,
+        color: col,
+        intersectRef: { id1, segIdx1, id2, segIdx2, candIdx: idx }
+      };
+      ensureGeomId(ptObj);
+      list.push(ptObj);
+      created.push(ptObj);
+    });
+    return created;
   }
 
   function findNearestIntersectTarget(list, x, y, tol = 36, excludeTarget = null) {
@@ -10056,11 +10176,16 @@
   function nextPointLabel(listArg) {
     const labels = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const curList = Array.isArray(listArg) ? listArg : (state.annots[activeSid()] || []);
-    const used = new Set(
-      curList
-        .filter((o) => o && !o.hidden && o.text)
-        .map((o) => String(o.text).trim())
-    );
+    const used = new Set();
+    curList.forEach((o) => {
+      if (!o || o.hidden) return;
+      if (o.text) used.add(String(o.text).trim());
+      if (Array.isArray(o.vertexLabels)) {
+        o.vertexLabels.forEach((vl) => {
+          if (vl && String(vl).trim()) used.add(String(vl).trim());
+        });
+      }
+    });
     for (let round = 0; round < 20; round++) {
       for (let i = 0; i < labels.length; i++) {
         const cand = round === 0 ? labels[i] : `${labels[i]}${round}`;
@@ -10297,6 +10422,51 @@
       return;
     }
 
+    if (gs.mode === 'duong_qua_2_diem') {
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) {
+        setGeomGuide('Bước 2: Chạm vào <b>điểm thứ hai</b> (hoặc vùng trống để tạo điểm).');
+        redrawSurface(sid);
+        return;
+      }
+      const p1Ref = gs.picks[0], p2Ref = gs.picks[1];
+      const pa = resolvePointRef(list, p1Ref) || p1Ref;
+      const pb = resolvePointRef(list, p2Ref) || p2Ref;
+      const dx = pb.x - pa.x, dy = pb.y - pa.y, len = Math.hypot(dx, dy);
+      if (len < 1e-3) {
+        notify('⚠️ Hai điểm trùng nhau, hãy chọn điểm thứ 2 khác vị trí!');
+        gs.picks.pop();
+        return;
+      }
+      const ux = dx / len, uy = dy / len, ext = 90;
+      pushUndo(sid);
+      const ln = {
+        type: 'duong',
+        x1: pa.x - ux * ext, y1: pa.y - uy * ext,
+        x2: pb.x + ux * ext, y2: pb.y + uy * ext,
+        lineThroughRef: { p1Ref, p2Ref, ext1: ext, ext2: ext },
+        color: col, width: w
+      };
+      ensureGeomId(ln);
+      list.push(ln);
+      syncLinkedEndpoints(list);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify('⟷ Đã dựng đường thẳng qua 2 điểm (kéo 2 mút tùy ý!)');
+      return;
+    }
+
     if (gs.mode === 'giao_diem') {
       const pickTol = 36 / zoom;
       const firstPick = gs.picks.length > 0 ? gs.picks[0] : null;
@@ -10313,35 +10483,19 @@
         notify('Đã chọn đường thứ 1 — chạm tiếp đường thứ 2.');
         return;
       }
-      const ip = computeObjectIntersection(firstPick.obj, firstPick.segIdx, target.obj, target.segIdx, pos);
-      if (!ip) {
+      const created = createAllIntersectionsForPair(sid, list, firstPick.obj, firstPick.segIdx, target.obj, target.segIdx, col);
+      if (!created.length) {
         notify('⚠️ Hai đường này không cắt nhau (hoặc song song)! Hãy chạm đường khác.');
         return;
       }
-      ensureGeomId(firstPick.obj);
-      ensureGeomId(target.obj);
-      const lbl = nextPointLabel();
-      pushUndo(sid);
-      const ptObj = {
-        type: 'diem',
-        x: ip.x,
-        y: ip.y,
-        text: lbl,
-        color: col,
-        intersectRef: {
-          id1: firstPick.obj.id,
-          segIdx1: firstPick.segIdx,
-          id2: target.obj.id,
-          segIdx2: target.segIdx
-        }
-      };
-      ensureGeomId(ptObj);
-      list.push(ptObj);
       geomConstructState = null;
       setTool('chinh_hinh_dong');
       setGeomGuide('Sẵn sàng.');
       redrawSurface(sid);
-      notify(`✕ Đã dựng giao điểm ${lbl} (tự động chạy theo khi kéo đường!)`);
+      const lbls = created.map((p) => p.text).filter(Boolean).join(', ');
+      notify(created.length > 1
+        ? `✕ Đã dựng ${created.length} giao điểm ${lbls} (tự động chạy theo khi kéo hình!)`
+        : `✕ Đã dựng giao điểm ${lbls} (tự động chạy theo khi kéo đường!)`);
     }
 
     if (gs.mode === 'ky_hieu_goc') {
@@ -10745,6 +10899,7 @@
     return {
       toan: [
         { id: 'diem_truot', label: '🎯 Điểm trượt trên hình', action: () => startGeomConstruction('diem_tren_doi_tuong') },
+        { id: 'duong_qua_2_diem', label: '⟷ Đường thẳng qua 2 điểm', action: () => startGeomConstruction('duong_qua_2_diem') },
         { id: 'trung_diem', label: '📍 Trung điểm', action: () => startGeomConstruction('trung_diem') },
         { id: 'trung_truc', label: '📐 Đường trung trực', action: () => startGeomConstruction('trung_truc') },
         { id: 'song_song', label: '⫽ Đường song song', action: () => startGeomConstruction('song_song') },
@@ -15176,7 +15331,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261206.122328';
+        rubikFrameEl.src = './rubik/index.html?v=20261206.195303';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
