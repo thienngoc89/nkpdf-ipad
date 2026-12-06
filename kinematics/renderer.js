@@ -44,28 +44,32 @@
   }
 
   function drawFrame(ctx, w, h, title, th, sc = 1, badgeRight = '') {
-    ctx.save();
-    if (Guide && Guide.drawRoundedRect) Guide.drawRoundedRect(ctx, 6 * sc, 6 * sc, w - 12 * sc, h - 12 * sc, 12 * sc);
-    else { ctx.beginPath(); ctx.rect(6 * sc, 6 * sc, w - 12 * sc, h - 12 * sc); }
-    ctx.fillStyle = th.cardFill;
-    ctx.fill();
-    ctx.lineWidth = 1.6 * sc;
-    ctx.strokeStyle = th.cardBorder;
-    ctx.stroke();
-
-    if (title) {
-      ctx.fillStyle = th.disp;
-      ctx.font = `800 ${Math.round(12 * sc)}px "Be Vietnam Pro", sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(title, 18 * sc, 24 * sc, w - (badgeRight ? 130 : 36) * sc);
+    // Mặc định vẽ trực tiếp lên nền bảng xanh / trang PDF (không đóng khung hộp nền tối che bảng)
+    if (typeof window !== 'undefined' && window._nkCurrentObjShowCardFrame) {
+      ctx.save();
+      if (Guide && Guide.drawRoundedRect) Guide.drawRoundedRect(ctx, 6 * sc, 6 * sc, w - 12 * sc, h - 12 * sc, 12 * sc);
+      else { ctx.beginPath(); ctx.rect(6 * sc, 6 * sc, w - 12 * sc, h - 12 * sc); }
+      ctx.fillStyle = th.cardFill;
+      ctx.fill();
+      ctx.lineWidth = 1.6 * sc;
+      ctx.strokeStyle = th.cardBorder;
+      ctx.stroke();
+      if (title) {
+        ctx.fillStyle = th.disp;
+        ctx.font = `800 ${Math.round(12 * sc)}px "Be Vietnam Pro", sans-serif`;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(title, 18 * sc, 24 * sc, w - (badgeRight ? 130 : 36) * sc);
+      }
+      ctx.restore();
     }
-    if (badgeRight) {
+    if (badgeRight && !(typeof window !== 'undefined' && window._nkCurrentObjHideDataBox)) {
+      ctx.save();
       ctx.fillStyle = th.actorA;
       ctx.font = `700 ${Math.round(10.5 * sc)}px "Be Vietnam Pro", sans-serif`;
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       ctx.fillText(badgeRight, w - 18 * sc, 24 * sc);
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   function drawVectorArrow(ctx, x1, y1, x2, y2, opts) {

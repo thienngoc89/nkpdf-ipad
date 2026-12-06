@@ -320,12 +320,7 @@
     const scale = Math.min(stage.w * 0.42, stage.h * 0.42) / maxCoord;
 
     ctx.save();
-    ctx.fillStyle = th.isLight ? 'rgba(248,250,252,0.92)' : 'rgba(15,23,42,0.55)';
-    ctx.fillRect(stage.x, stage.y, stage.w, stage.h);
-    ctx.strokeStyle = th.cardBorder; ctx.lineWidth = 1.2 * sc;
-    ctx.strokeRect(stage.x, stage.y, stage.w, stage.h);
-
-    // Perpendicular roads Ox & Oy
+    // Perpendicular roads Ox & Oy drawn directly on board background
     ctx.strokeStyle = th.axis; ctx.lineWidth = 2 * sc;
     ctx.beginPath();
     ctx.moveTo(stage.x + 16 * sc, cy); ctx.lineTo(stage.x + stage.w - 16 * sc, cy);
@@ -369,11 +364,6 @@
     const R = Math.min(stage.w, stage.h) * 0.38;
 
     ctx.save();
-    ctx.fillStyle = th.isLight ? 'rgba(248,250,252,0.92)' : 'rgba(15,23,42,0.55)';
-    ctx.fillRect(stage.x, stage.y, stage.w, stage.h);
-    ctx.strokeStyle = th.cardBorder; ctx.lineWidth = 1.2 * sc;
-    ctx.strokeRect(stage.x, stage.y, stage.w, stage.h);
-
     ctx.strokeStyle = th.axis; ctx.lineWidth = 3 * sc;
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
 
