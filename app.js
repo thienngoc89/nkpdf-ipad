@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261206.113914').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261206.120542').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -6058,7 +6058,7 @@
       const pb = obj.perpBisectorRef;
       let a = null, b = null;
       if (pb.kind === 'seg') {
-        const baseObj = list.find((o) => o && !o.hidden && o.id === pb.objId);
+        const baseObj = list.find((o) => o && o.id === pb.objId);
         const seg = baseObj ? getObjectStraightSegment(baseObj, pb.segIdx) : null;
         if (seg) { a = seg.p1; b = seg.p2; }
       } else if (pb.kind === 'pts') {
@@ -6073,7 +6073,7 @@
       ref = pb;
     } else if (obj.lineConstraintRef) {
       const lc = obj.lineConstraintRef;
-      const baseObj = list.find((o) => o && !o.hidden && o.id === lc.baseObjId);
+      const baseObj = list.find((o) => o && o.id === lc.baseObjId);
       const seg = baseObj ? getObjectStraightSegment(baseObj, lc.baseSegIdx) : null;
       const passPt = resolvePointRef(list, lc.ptRef);
       if (!seg || !passPt) return false;
@@ -6086,7 +6086,7 @@
       ref = lc;
     } else if (obj.tangentLineRef) {
       const tl = obj.tangentLineRef;
-      const cir = list.find((o) => o && !o.hidden && o.id === tl.circleId);
+      const cir = list.find((o) => o && o.id === tl.circleId);
       const tPt = resolvePointRef(list, tl.ptRef);
       if (!cir || !tPt) return false;
       const cx = cir.x + cir.w * 0.5, cy = cir.y + cir.h * 0.5, r = Math.abs(cir.w * 0.5);
@@ -6100,7 +6100,7 @@
       const br = obj.bisectorRef;
       let ip = null, u1 = null, u2 = null;
       if (br.kind === 'poly') {
-        const pObj = list.find((o) => o && !o.hidden && o.id === br.objId);
+        const pObj = list.find((o) => o && o.id === br.objId);
         if (pObj && Array.isArray(pObj.points) && pObj.points.length >= 3) {
           const n = pObj.points.length, vi = br.vIdx % n;
           const V = pObj.points[vi], P1 = pObj.points[(vi - 1 + n) % n], P2 = pObj.points[(vi + 1) % n];
@@ -6362,6 +6362,7 @@
         }
       }
     }
+    for (let _gPass = 0; _gPass < 2; _gPass++) {
     for (const obj of list) {
       if (!obj || obj.type !== 'diem' || !obj.onObjRef || !obj.onObjRef.id || obj.waveDetached) continue;
       const parentObj = list.find((o) => o && o.id === obj.onObjRef.id);
@@ -6372,7 +6373,7 @@
     }
     for (const obj of list) {
       if (!obj || obj.type !== 'diem' || !obj.shapeCenterRef) continue;
-      const host = list.find((o) => o && !o.hidden && o.id === obj.shapeCenterRef.hostId);
+      const host = list.find((o) => o && o.id === obj.shapeCenterRef.hostId);
       if (!host) continue;
       if (host.type === 'hcn') {
         obj.x = host.x + host.w * 0.5;
@@ -6386,8 +6387,8 @@
     }
     for (const obj of list) {
       if (!obj || obj.type !== 'diem' || !obj.cosProjRef) continue;
-      const cir = list.find((o) => o && !o.hidden && o.id === obj.cosProjRef.circleId);
-      const src = list.find((o) => o && !o.hidden && o.id === obj.cosProjRef.ptId);
+      const cir = list.find((o) => o && o.id === obj.cosProjRef.circleId);
+      const src = list.find((o) => o && o.id === obj.cosProjRef.ptId);
       if (cir && src) {
         obj.x = src.x;
         obj.y = cir.y + cir.h * 0.5;
@@ -6396,7 +6397,7 @@
     for (const obj of list) {
       if (!obj) continue;
       if (obj.type === 'diem' && obj.midSegRef) {
-        const baseObj = list.find((o) => o && !o.hidden && o.id === obj.midSegRef.objId);
+        const baseObj = list.find((o) => o && o.id === obj.midSegRef.objId);
         const seg = baseObj ? getObjectStraightSegment(baseObj, obj.midSegRef.segIdx) : null;
         if (seg) {
           obj.x = (seg.p1.x + seg.p2.x) * 0.5;
@@ -6415,8 +6416,8 @@
     for (const obj of list) {
       if (!obj || obj.type !== 'diem' || !obj.intersectRef) continue;
       const ir = obj.intersectRef;
-      const o1 = list.find((o) => o && !o.hidden && o.id === ir.id1);
-      const o2 = list.find((o) => o && !o.hidden && o.id === ir.id2);
+      const o1 = list.find((o) => o && o.id === ir.id1);
+      const o2 = list.find((o) => o && o.id === ir.id2);
       if (o1 && o2) {
         const ip = computeObjectIntersection(o1, ir.segIdx1, o2, ir.segIdx2, { x: obj.x, y: obj.y });
         if (ip) { obj.x = ip.x; obj.y = ip.y; }
@@ -6425,7 +6426,7 @@
     for (const obj of list) {
       if (!obj || obj.type !== 'diem' || !obj.tangentPtRef) continue;
       const tr = obj.tangentPtRef;
-      const cir = list.find((o) => o && !o.hidden && o.id === tr.circleId);
+      const cir = list.find((o) => o && o.id === tr.circleId);
       const extPt = resolvePointRef(list, tr.ptRef);
       if (cir && extPt) {
         const cx = cir.x + cir.w * 0.5, cy = cir.y + cir.h * 0.5, r = Math.abs(cir.w * 0.5);
@@ -6440,7 +6441,7 @@
     for (const obj of list) {
       if (obj && obj.type === 'diem' && obj.footPerpRef) {
         const fp = obj.footPerpRef;
-        const baseObj = list.find((o) => o && !o.hidden && o.id === fp.baseObjId);
+        const baseObj = list.find((o) => o && o.id === fp.baseObjId);
         const seg = baseObj ? getObjectStraightSegment(baseObj, fp.baseSegIdx) : null;
         const extPt = resolvePointRef(list, fp.ptRef);
         if (seg && extPt) {
@@ -6460,7 +6461,7 @@
         const pb = obj.perpBisectorRef;
         let a = null, b = null;
         if (pb.kind === 'seg') {
-          const baseObj = list.find((o) => o && !o.hidden && o.id === pb.objId);
+          const baseObj = list.find((o) => o && o.id === pb.objId);
           const seg = baseObj ? getObjectStraightSegment(baseObj, pb.segIdx) : null;
           if (seg) { a = seg.p1; b = seg.p2; }
         } else if (pb.kind === 'pts') {
@@ -6480,7 +6481,7 @@
       }
       if (obj.type === 'duong' && obj.lineConstraintRef) {
         const lc = obj.lineConstraintRef;
-        const baseObj = list.find((o) => o && !o.hidden && o.id === lc.baseObjId);
+        const baseObj = list.find((o) => o && o.id === lc.baseObjId);
         const seg = baseObj ? getObjectStraightSegment(baseObj, lc.baseSegIdx) : null;
         const passPt = resolvePointRef(list, lc.ptRef);
         if (seg && passPt) {
@@ -6500,7 +6501,7 @@
         const cr = obj.cornerRightAngleRef;
         const s = cr.size || 13;
         if (cr.kind === 'poly') {
-          const pObj = list.find((o) => o && !o.hidden && o.id === cr.objId);
+          const pObj = list.find((o) => o && o.id === cr.objId);
           if (pObj && Array.isArray(pObj.points) && pObj.points.length >= 3) {
             const n = pObj.points.length, vi = cr.vIdx;
             const V = pObj.points[vi], P1 = pObj.points[(vi - 1 + n) % n], P2 = pObj.points[(vi + 1) % n];
@@ -6516,8 +6517,8 @@
             }
           }
         } else if (cr.kind === 'segs') {
-          const s1 = list.find((o) => o && !o.hidden && o.id === cr.id1);
-          const s2 = list.find((o) => o && !o.hidden && o.id === cr.id2);
+          const s1 = list.find((o) => o && o.id === cr.id1);
+          const s2 = list.find((o) => o && o.id === cr.id2);
           if (s1 && s2) {
             const ip = computeLineIntersection({ x: s1.x1, y: s1.y1 }, { x: s1.x2, y: s1.y2 }, { x: s2.x1, y: s2.y1 }, { x: s2.x2, y: s2.y2 });
             if (ip) {
@@ -6542,7 +6543,7 @@
         const br = obj.bisectorRef;
         let ip = null, u1 = null, u2 = null;
         if (br.kind === 'poly') {
-          const pObj = list.find((o) => o && !o.hidden && o.id === br.objId);
+          const pObj = list.find((o) => o && o.id === br.objId);
           if (pObj && Array.isArray(pObj.points) && pObj.points.length >= 3) {
             const n = pObj.points.length, vi = br.vIdx % n;
             const V = pObj.points[vi], P1 = pObj.points[(vi - 1 + n) % n], P2 = pObj.points[(vi + 1) % n];
@@ -6554,8 +6555,8 @@
             }
           }
         } else {
-          const s1 = list.find((o) => o && !o.hidden && o.id === br.id1);
-          const s2 = list.find((o) => o && !o.hidden && o.id === br.id2);
+          const s1 = list.find((o) => o && o.id === br.id1);
+          const s2 = list.find((o) => o && o.id === br.id2);
           if (s1 && s2) {
             ip = computeLineIntersection({ x: s1.x1, y: s1.y1 }, { x: s1.x2, y: s1.y2 }, { x: s2.x1, y: s2.y1 }, { x: s2.x2, y: s2.y2 });
             if (ip) {
@@ -6583,7 +6584,7 @@
       }
       if (obj.type === 'but' && obj.rightAngleRef) {
         const ra = obj.rightAngleRef;
-        const baseObj = list.find((o) => o && !o.hidden && o.id === ra.baseObjId);
+        const baseObj = list.find((o) => o && o.id === ra.baseObjId);
         const seg = baseObj ? getObjectStraightSegment(baseObj, ra.baseSegIdx) : null;
         const extPt = resolvePointRef(list, ra.ptRef);
         const hPt = list.find((o) => o && o.id === ra.footId);
@@ -6626,16 +6627,16 @@
         }
       }
       if (obj.type === 'diem' && obj.symPointRef) {
-        const s = list.find((o) => o && !o.hidden && o.id === obj.symPointRef.srcId);
-        const c = list.find((o) => o && !o.hidden && o.id === obj.symPointRef.centerId);
+        const s = list.find((o) => o && o.id === obj.symPointRef.srcId);
+        const c = list.find((o) => o && o.id === obj.symPointRef.centerId);
         if (s && c) {
           obj.x = 2 * c.x - s.x;
           obj.y = 2 * c.y - s.y;
         }
       }
       if (obj.type === 'diem' && obj.symLineRef) {
-        const s = list.find((o) => o && !o.hidden && o.id === obj.symLineRef.srcId);
-        const ln = list.find((o) => o && !o.hidden && o.id === obj.symLineRef.lineId);
+        const s = list.find((o) => o && o.id === obj.symLineRef.srcId);
+        const ln = list.find((o) => o && o.id === obj.symLineRef.lineId);
         if (s && ln) {
           const dx = ln.x2 - ln.x1, dy = ln.y2 - ln.y1;
           const l2 = dx * dx + dy * dy;
@@ -6673,7 +6674,7 @@
       }
       if (obj.type === 'duong' && obj.tangentLineRef) {
         const tl = obj.tangentLineRef;
-        const cir = list.find((o) => o && !o.hidden && o.id === tl.circleId);
+        const cir = list.find((o) => o && o.id === tl.circleId);
         const tPt = resolvePointRef(list, tl.ptRef);
         if (cir && tPt) {
           const cx = cir.x + cir.w * 0.5, cy = cir.y + cir.h * 0.5, r = Math.abs(cir.w * 0.5);
@@ -6691,12 +6692,13 @@
         }
       }
     }
+    }
     for (const obj of list) {
       if (!obj || obj.type !== 'diem' || !obj.sumTipRef) continue;
       const sr = obj.sumTipRef;
       const p0 = resolvePointRef(list, sr.p0Ref);
-      const v1 = list.find((o) => o && !o.hidden && o.id === sr.v1Id);
-      const v2 = list.find((o) => o && !o.hidden && o.id === sr.v2Id);
+      const v1 = list.find((o) => o && o.id === sr.v1Id);
+      const v2 = list.find((o) => o && o.id === sr.v2Id);
       if (p0 && v1 && v2) {
         obj.x = p0.x + (v1.x2 - v1.x1) + (v2.x2 - v2.x1);
         obj.y = p0.y + (v1.y2 - v1.y1) + (v2.y2 - v2.y1);
@@ -6704,7 +6706,7 @@
     }
     for (const obj of list) {
       if (!obj || obj.type !== 'diem' || !obj.oppTipRef) continue;
-      const v = list.find((o) => o && !o.hidden && o.id === obj.oppTipRef.vecId);
+      const v = list.find((o) => o && o.id === obj.oppTipRef.vecId);
       if (v) {
         obj.x = 2 * v.x1 - v.x2;
         obj.y = 2 * v.y1 - v.y2;
@@ -8668,6 +8670,25 @@
         notify('📝 Đã tạo mẫu bài làm Định luật II Newton (chạm đúp để sửa, kéo để di chuyển)!');
       });
       selQuickBar.insertBefore(bTpl, selBtnDashed || selQuickBar.firstChild);
+    }
+    if (state.selectedIndices.length > 0 && state.selectedIndices.some((idx) => list[idx] && !list[idx].hidden)) {
+      const bHideObj = document.createElement('button');
+      bHideObj.type = 'button';
+      bHideObj.className = 'sel-qbtn sel-force-action';
+      bHideObj.style.background = '#475569';
+      bHideObj.style.borderColor = '#94A3B8';
+      bHideObj.textContent = '🙈 Ẩn';
+      bHideObj.title = 'Ẩn đối tượng này (vẫn giữ ràng buộc hình học; vào Dựng hình → Hiện/Ẩn để hiện lại)';
+      bHideObj.addEventListener('click', () => {
+        ensureStacks(sid);
+        pushUndo(sid);
+        state.selectedIndices.forEach((idx) => { if (list[idx]) list[idx].hidden = true; });
+        state.selectedIndices = [];
+        updateSelectionToolbar();
+        redrawSurface(sid);
+        notify('🙈 Đã ẩn đối tượng (ràng buộc hình học vẫn hoạt động bình thường).');
+      });
+      selQuickBar.insertBefore(bHideObj, selBtnDashed || selQuickBar.firstChild);
     }
     if (singleSelObj && !singleSelObj.hidden && singleSelObj.type === 'shape3d') {
       const add3DBtn = (txt, bg, bc, fn) => {
@@ -15129,7 +15150,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261206.113914';
+        rubikFrameEl.src = './rubik/index.html?v=20261206.120542';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
