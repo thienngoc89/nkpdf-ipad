@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261206.120542').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261206.122328').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -7904,6 +7904,18 @@
               notify(`⎯ Đã dựng đường trung tuyến từ đỉnh ${vLbl}!`);
             }));
           }
+          addGeomSep();
+          const triRefs = () => {
+            ensurePolyPts(pObj);
+            const pid = ensureGeomId(pObj);
+            return [0, 1, 2].map((vIdx) => ({ kind: 'poly', id: pid, vIdx, x: pObj.points[vIdx].x, y: pObj.points[vIdx].y }));
+          };
+          selMoreMenu.appendChild(mkItem('⭕', 'Đường tròn nội tiếp', () => {
+            createTriangleCircleFromRefs(sid, list, 'in', triRefs(), activeColor(), activeWidth(), state.dashed);
+          }));
+          selMoreMenu.appendChild(mkItem('⭕', 'Đường tròn ngoại tiếp', () => {
+            createTriangleCircleFromRefs(sid, list, 'circum', triRefs(), activeColor(), activeWidth(), state.dashed);
+          }));
         }
       }
     } else if (selObjs.length === 2 && selObjs.some((o) => o.type === 'elip') && selObjs.some((o) => o.type === 'diem')) {
@@ -7968,6 +7980,16 @@
         syncLinkedEndpoints(list);
         redrawSurface(sid);
         notify('∠ Đã đặt ký hiệu góc động (tự chuyển vuông góc khi 90°)!');
+      }));
+    }
+    if (geomPts.length === 3) {
+      addGeomSep();
+      const pt3Refs = () => geomPts.map((p) => ({ kind: 'diem', id: ensureGeomId(p), x: p.x, y: p.y }));
+      selMoreMenu.appendChild(mkItem('⭕', 'Đường tròn nội tiếp (3 điểm)', () => {
+        createTriangleCircleFromRefs(sid, list, 'in', pt3Refs(), activeColor(), activeWidth(), state.dashed);
+      }));
+      selMoreMenu.appendChild(mkItem('⭕', 'Đường tròn ngoại tiếp (3 điểm)', () => {
+        createTriangleCircleFromRefs(sid, list, 'circum', pt3Refs(), activeColor(), activeWidth(), state.dashed);
       }));
     }
 
@@ -9963,6 +9985,40 @@
     return { cx, cy, r };
   }
 
+  function createTriangleCircleFromRefs(sid, list, tcMode, ptRefs, col, w, dashed) {
+    const pA = resolvePointRef(list, ptRefs[0]);
+    const pB = resolvePointRef(list, ptRefs[1]);
+    const pC = resolvePointRef(list, ptRefs[2]);
+    const res = computeTriangleCircle(tcMode, pA, pB, pC);
+    if (!res) {
+      notify('⚠️ 3 điểm thẳng hàng, không dựng được đường tròn!');
+      return false;
+    }
+    pushUndo(sid);
+    const centerObj = { type: 'diem', x: res.cx, y: res.cy, text: nextPointLabel(list), color: col };
+    ensureGeomId(centerObj);
+    list.push(centerObj);
+    list.push({
+      type: 'elip',
+      isCircle: true,
+      x: res.cx - res.r,
+      y: res.cy - res.r,
+      w: res.r * 2,
+      h: res.r * 2,
+      centerRef: { kind: 'diem', id: centerObj.id, x: res.cx, y: res.cy },
+      triangleCircleRef: { mode: tcMode, pts: ptRefs, centerId: centerObj.id },
+      color: col,
+      width: w,
+      dashed: !!dashed
+    });
+    syncLinkedEndpoints(list);
+    redrawSurface(sid);
+    notify(tcMode === 'in'
+      ? `⭕ Đã dựng đường tròn nội tiếp tam giác (tâm ${centerObj.text})!`
+      : `⭕ Đã dựng đường tròn ngoại tiếp tam giác (tâm ${centerObj.text})!`);
+    return true;
+  }
+
   function findNearestTriangleForGeom(list, x, y, tol = 36) {
     let best = null, bestD = tol;
     for (let i = list.length - 1; i >= 0; i--) {
@@ -10465,40 +10521,10 @@
         }
         ptRefs = gs.picks.slice(0, 3);
       }
-      const pA = resolvePointRef(list, ptRefs[0]);
-      const pB = resolvePointRef(list, ptRefs[1]);
-      const pC = resolvePointRef(list, ptRefs[2]);
-      const res = computeTriangleCircle(tcMode, pA, pB, pC);
-      if (!res) {
-        notify('⚠️ 3 điểm thẳng hàng, không dựng được đường tròn!');
-        geomConstructState = null;
-        setTool('chinh_hinh_dong');
-        return;
-      }
-      pushUndo(sid);
-      const centerObj = { type: 'diem', x: res.cx, y: res.cy, text: nextPointLabel(list), color: col };
-      ensureGeomId(centerObj);
-      list.push(centerObj);
-      list.push({
-        type: 'elip',
-        isCircle: true,
-        x: res.cx - res.r,
-        y: res.cy - res.r,
-        w: res.r * 2,
-        h: res.r * 2,
-        centerRef: { kind: 'diem', id: centerObj.id, x: res.cx, y: res.cy },
-        triangleCircleRef: { mode: tcMode, pts: ptRefs, centerId: centerObj.id },
-        color: col,
-        width: w,
-        dashed: state.dashed
-      });
+      createTriangleCircleFromRefs(sid, list, tcMode, ptRefs, col, w, state.dashed);
       geomConstructState = null;
       setTool('chinh_hinh_dong');
       setGeomGuide('Sẵn sàng.');
-      redrawSurface(sid);
-      notify(tcMode === 'in'
-        ? `⭕ Đã dựng đường tròn nội tiếp tam giác (tâm ${finalLbl})!`
-        : `⭕ Đã dựng đường tròn ngoại tiếp tam giác (tâm ${finalLbl})!`);
       return;
     }
 
@@ -15150,7 +15176,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261206.120542';
+        rubikFrameEl.src = './rubik/index.html?v=20261206.122328';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
