@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261206.200537').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261206.200832').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -6732,6 +6732,30 @@
           obj.y = c.y - obj.h * 0.5;
         }
       }
+      if (obj.type === 'elip' && obj.circlePtsRef) {
+        const cp = obj.circlePtsRef;
+        const p1 = resolvePointRef(list, cp.p1Ref);
+        const p2 = resolvePointRef(list, cp.p2Ref);
+        if (p1 && p2) {
+          let cx = 0, cy = 0, r = 0;
+          if (cp.kind === 'diam') {
+            cx = (p1.x + p2.x) * 0.5;
+            cy = (p1.y + p2.y) * 0.5;
+            r = Math.hypot(p2.x - p1.x, p2.y - p1.y) * 0.5;
+            if (cp.centerId) {
+              const cPt = list.find((o) => o && o.id === cp.centerId);
+              if (cPt) { cPt.x = cx; cPt.y = cy; }
+            }
+          } else {
+            cx = p1.x; cy = p1.y;
+            r = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          }
+          if (r > 1) {
+            obj.x = cx - r; obj.y = cy - r;
+            obj.w = r * 2; obj.h = r * 2;
+          }
+        }
+      }
       if (obj.type === 'elip' && obj.triangleCircleRef) {
         const tc = obj.triangleCircleRef;
         const pA = resolvePointRef(list, tc.pts[0]);
@@ -7891,6 +7915,12 @@
         list.push(lineObj);
         redrawSurface(sid);
         notify('⊥ Đã dựng đường trung trực!');
+      }));
+      selMoreMenu.appendChild(mkItem('⭕', `Đường tròn (Tâm ${pa.text || '#1'}, qua ${pb.text || '#2'})`, () => {
+        createDynamicCircleFrom2Pts(sid, list, 'center_pt', p1Ref, p2Ref, activeColor(), activeWidth(), state.dashed);
+      }));
+      selMoreMenu.appendChild(mkItem('⭕', `Đường tròn (Đường kính ${pa.text || '#1'}${pb.text || '#2'})`, () => {
+        createDynamicCircleFrom2Pts(sid, list, 'diam', p1Ref, p2Ref, activeColor(), activeWidth(), state.dashed);
       }));
     } else if (selObjs.length === 2 && geomSegs.length === 1 && geomPts.length === 1) {
       const segObj = geomSegs[0], ptObj = geomPts[0];
@@ -9869,6 +9899,8 @@
       chan_vuong_goc: '📐 <b>Chân đường cao &amp; Góc vuông:</b> Bước 1: Chạm vào <b>đoạn/đường thẳng đáy</b>.',
       giao_diem: '✕ <b>Giao điểm 2 đường/đoạn:</b> Bước 1: Chạm vào <b>đoạn/đường thứ nhất</b>.',
       duong_qua_2_diem: '⟷ <b>Đường thẳng qua 2 điểm:</b> Bước 1: Chạm vào <b>điểm thứ nhất</b> (hoặc vùng trống để tạo điểm).',
+      duong_tron_tam_diem: '⭕ <b>Đường tròn (Tâm &amp; 1 điểm):</b> Bước 1: Chạm <b>tâm đường tròn</b>.',
+      duong_tron_duong_kinh: '⭕ <b>Đường tròn đường kính 2 điểm:</b> Bước 1: Chạm <b>đầu mút thứ nhất</b> của đường kính.',
       tron_noi_tiep: '⭕ <b>Đường tròn nội tiếp:</b> Chạm vào <b>tam giác</b> (hoặc lần lượt 3 đỉnh A, B, C).',
       tron_ngoai_tiep: '⭕ <b>Đường tròn ngoại tiếp:</b> Chạm vào <b>tam giác</b> (hoặc lần lượt 3 đỉnh A, B, C).',
       tiep_tuyen: '📐 <b>Tiếp tuyến đường tròn:</b> Bước 1: Chạm vào <b>đường tròn</b>.',
@@ -10135,6 +10167,47 @@
     const r = Math.hypot(A.x - cx, A.y - cy);
     if (!Number.isFinite(r) || r < 1 || r > 5000) return null;
     return { cx, cy, r };
+  }
+
+  function createDynamicCircleFrom2Pts(sid, list, mode, p1Ref, p2Ref, col, w, dashed) {
+    const p1 = resolvePointRef(list, p1Ref) || p1Ref;
+    const p2 = resolvePointRef(list, p2Ref) || p2Ref;
+    if (!p1 || !p2) return false;
+    const d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    if (d < 2) {
+      notify('⚠️ Hai điểm quá gần nhau, không dựng được đường tròn!');
+      return false;
+    }
+    pushUndo(sid);
+    state.showLabels = true;
+    let cx = p1.x, cy = p1.y, r = d, centerRef = p1Ref, centerId = p1Ref.id || null;
+    if (mode === 'diam') {
+      cx = (p1.x + p2.x) * 0.5;
+      cy = (p1.y + p2.y) * 0.5;
+      r = d * 0.5;
+      const cPt = { type: 'diem', x: cx, y: cy, text: nextPointLabel(list), color: col };
+      ensureGeomId(cPt);
+      list.push(cPt);
+      centerId = cPt.id;
+      centerRef = { kind: 'diem', id: cPt.id, x: cx, y: cy };
+    }
+    const cir = {
+      type: 'elip',
+      isCircle: true,
+      x: cx - r, y: cy - r,
+      w: r * 2, h: r * 2,
+      centerRef,
+      circlePtsRef: { kind: mode, p1Ref, p2Ref, centerId },
+      color: col, width: w, dashed: !!dashed
+    };
+    ensureGeomId(cir);
+    list.push(cir);
+    syncLinkedEndpoints(list);
+    redrawSurface(sid);
+    notify(mode === 'diam'
+      ? '⭕ Đã dựng đường tròn theo đường kính động!'
+      : '⭕ Đã dựng đường tròn theo tâm và 1 điểm động!');
+    return true;
   }
 
   function createTriangleCircleFromRefs(sid, list, tcMode, ptRefs, col, w, dashed) {
@@ -10496,6 +10569,33 @@
       setGeomGuide('Sẵn sàng.');
       redrawSurface(sid);
       notify('⟷ Đã dựng đường thẳng qua 2 điểm (kéo 2 mút tùy ý!)');
+      return;
+    }
+
+    if (gs.mode === 'duong_tron_tam_diem' || gs.mode === 'duong_tron_duong_kinh') {
+      const cMode = gs.mode === 'duong_tron_duong_kinh' ? 'diam' : 'center_pt';
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) {
+        setGeomGuide(cMode === 'diam'
+          ? 'Bước 2: Chạm <b>đầu mút thứ hai</b> của đường kính.'
+          : 'Bước 2: Chạm <b>1 điểm nằm trên đường tròn</b>.');
+        redrawSurface(sid);
+        return;
+      }
+      const ok = createDynamicCircleFrom2Pts(sid, list, cMode, gs.picks[0], gs.picks[1], col, w, state.dashed);
+      if (!ok) { gs.picks.pop(); return; }
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
       return;
     }
 
@@ -10942,6 +11042,8 @@
         { id: 'giao_diem', label: '✕ Giao điểm 2 đường', action: () => startGeomConstruction('giao_diem') },
         { id: 'noi_tiep', label: '⭕ ĐT nội tiếp Δ', action: () => startGeomConstruction('tron_noi_tiep') },
         { id: 'ngoai_tiep', label: '⭕ ĐT ngoại tiếp Δ', action: () => startGeomConstruction('tron_ngoai_tiep') },
+        { id: 'dt_tam_diem', label: '⭕ ĐT (Tâm & 1 điểm)', action: () => startGeomConstruction('duong_tron_tam_diem') },
+        { id: 'dt_duong_kinh', label: '⭕ ĐT đường kính 2 điểm', action: () => startGeomConstruction('duong_tron_duong_kinh') },
         { id: 'tiep_tuyen', label: '📐 Tiếp tuyến ĐT', action: () => startGeomConstruction('tiep_tuyen') },
         { id: 'nua_dt', label: '🌓 Nửa đường tròn (O, AB)', action: () => insertPresetShape('nua_duong_tron', 'Nửa đường tròn tâm O, đường kính AB') },
         { id: 'cung_quet', label: '↪ Cung quét ngoài ĐT', action: () => startGeomConstruction('cung_quet_tron') },
@@ -15363,7 +15465,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261206.200537';
+        rubikFrameEl.src = './rubik/index.html?v=20261206.200832';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
