@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261206.195303').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261206.200537').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -2600,11 +2600,34 @@
             }
           }
 
-          // Kiểm tra chạm vào nhãn tên điểm/đoạn để kéo xoay quanh đối tượng (bán kính 8..36px giống EXE)
+          // Kiểm tra chạm vào nhãn tên điểm/đoạn/đỉnh đa giác để kéo xoay quanh đối tượng (bán kính 8..36px giống EXE)
           if (state.showLabels) {
             for (let objIdx = list.length - 1; objIdx >= 0; objIdx--) {
               const obj = list[objIdx];
-              if (!obj || obj.hidden || !obj.text) continue;
+              if (!obj || obj.hidden) continue;
+              if (Array.isArray(obj.points) && Array.isArray(obj.vertexLabels)) {
+                const offs = Array.isArray(obj.vertexLabelOffsets) ? obj.vertexLabelOffsets : [];
+                for (let vIdx = 0; vIdx < obj.points.length; vIdx++) {
+                  const vLbl = obj.vertexLabels[vIdx];
+                  if (!vLbl) continue;
+                  const vp = obj.points[vIdx];
+                  const off = offs[vIdx];
+                  const lox = (off && typeof off.dx === 'number') ? off.dx : 6;
+                  const loy = (off && typeof off.dy === 'number') ? off.dy : -6;
+                  const lx = vp.x + lox + 4, ly = vp.y + loy - 5;
+                  const dLbl = Math.hypot(pos.x - lx, pos.y - ly);
+                  const dAnchor = Math.hypot(pos.x - vp.x, pos.y - vp.y);
+                  if (dLbl <= 20 * hitScale && dLbl <= dAnchor + 4) {
+                    pushUndo(sid);
+                    state.selectedIndices = [objIdx];
+                    redrawSurface(sid);
+                    act = { mode: 'drag_label', rect: cachedRect, objIdx, vertexIdx: vIdx };
+                    notify(`🏷 Nhãn "${vLbl}": Kéo quanh đỉnh để đổi vị trí.`);
+                    return;
+                  }
+                }
+              }
+              if (!obj.text) continue;
               if (obj.type !== 'diem' && obj.type !== 'duong' && obj.type !== 'mui_ten') continue;
               const ax = obj.type === 'diem' ? obj.x : (obj.x1 + obj.x2) * 0.5;
               const ay = obj.type === 'diem' ? obj.y : (obj.y1 + obj.y2) * 0.5;
@@ -2613,7 +2636,7 @@
               const lx = ax + lox + 4, ly = ay + loy - 5;
               const dLbl = Math.hypot(pos.x - lx, pos.y - ly);
               const dAnchor = Math.hypot(pos.x - ax, pos.y - ay);
-              if (dLbl <= 16 * hitScale && dLbl <= dAnchor) {
+              if (dLbl <= 18 * hitScale && dLbl <= dAnchor + 4) {
                 pushUndo(sid);
                 state.selectedIndices = [objIdx];
                 redrawSurface(sid);
@@ -3031,17 +3054,26 @@
       if (act.mode === 'drag_label') {
         const obj = list[act.objIdx];
         if (obj) {
-          const ax = obj.type === 'diem' ? obj.x : (obj.x1 + obj.x2) * 0.5;
-          const ay = obj.type === 'diem' ? obj.y : (obj.y1 + obj.y2) * 0.5;
+          const isPolyVert = typeof act.vertexIdx === 'number' && Array.isArray(obj.points) && obj.points[act.vertexIdx];
+          const ax = isPolyVert ? obj.points[act.vertexIdx].x : (obj.type === 'diem' ? obj.x : (obj.x1 + obj.x2) * 0.5);
+          const ay = isPolyVert ? obj.points[act.vertexIdx].y : (obj.type === 'diem' ? obj.y : (obj.y1 + obj.y2) * 0.5);
           const dx = pos.x - ax, dy = pos.y - ay;
           const dist = Math.hypot(dx, dy);
           const MIN_R = 8.0, MAX_R = 36.0;
+          let offDx = 6, offDy = -6;
           if (dist < 0.001) {
-            obj.labelDx = 7; obj.labelDy = -6;
+            offDx = isPolyVert ? 6 : 7; offDy = -6;
           } else {
             const clampedR = Math.max(MIN_R, Math.min(dist, MAX_R));
-            obj.labelDx = Number((dx * clampedR / dist).toFixed(2));
-            obj.labelDy = Number((dy * clampedR / dist).toFixed(2));
+            offDx = Number((dx * clampedR / dist).toFixed(2));
+            offDy = Number((dy * clampedR / dist).toFixed(2));
+          }
+          if (isPolyVert) {
+            if (!Array.isArray(obj.vertexLabelOffsets)) obj.vertexLabelOffsets = [];
+            obj.vertexLabelOffsets[act.vertexIdx] = { dx: offDx, dy: offDy };
+          } else {
+            obj.labelDx = offDx;
+            obj.labelDy = offDy;
           }
           redrawSurface(sid);
         }
@@ -15331,7 +15363,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261206.195303';
+        rubikFrameEl.src = './rubik/index.html?v=20261206.200537';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

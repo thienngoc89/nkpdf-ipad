@@ -6269,8 +6269,14 @@ window.NKInkEngine = (function () {
         }
         if (showLabels && obj.vertexLabels) {
           ctx.font = 'bold 14px "Times New Roman", serif';
+          const offs = Array.isArray(obj.vertexLabelOffsets) ? obj.vertexLabelOffsets : [];
           pts.forEach((p, idx) => {
-            if (obj.vertexLabels[idx]) ctx.fillText(obj.vertexLabels[idx], p.x + 6, p.y - 6);
+            if (obj.vertexLabels[idx]) {
+              const off = offs[idx];
+              const lox = (off && typeof off.dx === 'number') ? off.dx : 6;
+              const loy = (off && typeof off.dy === 'number') ? off.dy : -6;
+              ctx.fillText(obj.vertexLabels[idx], p.x + lox, p.y + loy);
+            }
           });
         }
       }
