@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261206.113639').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261206.113914').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -871,7 +871,7 @@
     });
 
     const isSpeedChip = (txt) => /^\d+(\.\d+)?×$/.test(txt);
-    const isPlaybackBtn = (txt) => /chạy|tạm dừng|dừng|bước|đặt lại|mặc định|ném|reset|phát/i.test(txt) && !isSpeedChip(txt);
+    const isPlaybackBtn = (txt) => (/chạy|tạm dừng|dừng|bước|đặt lại|mặc định|ném|reset|phát|⏮|⏭|\bt\s*=\s*0\b|\bSK\b|lùi|tiến|điểm đặc biệt/i.test(txt) || txt.startsWith('↺')) && !isSpeedChip(txt) && !/mô phỏng/i.test(txt);
     const isQuickToggleBtn = (txt) => txt.includes(':') || /hiện kq|ẩn kq|đồ thị|ngừng lực|hiện φ|ẩn φ|lưới|trục|vectơ|vẽ/i.test(txt);
 
     const playbackBtns = [];
@@ -15129,7 +15129,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261206.113639';
+        rubikFrameEl.src = './rubik/index.html?v=20261206.113914';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
