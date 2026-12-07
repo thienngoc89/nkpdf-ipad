@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261206.200832').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261207.091515').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -2486,7 +2486,8 @@
           const gSnap = snapSmartGridPoint(sid, pos);
           if (gSnap) pos = { x: gSnap.x, y: gSnap.y };
         }
-        const lbl = '';
+        const lbl = nextPointLabel(list);
+        state.showLabels = true;
         pushUndo(sid);
         const newPt = { type: 'diem', x: pos.x, y: pos.y, text: lbl, color: activeColor() };
         if (intersectRefVal) newPt.intersectRef = intersectRefVal;
@@ -2494,7 +2495,7 @@
         ensureGeomId(newPt);
         list.push(newPt);
         redrawSurface(sid);
-        notify(intersectRefVal ? '✕ Đã dựng giao điểm!' : (attachedRef ? '🎯 Đã dựng điểm trượt gắn trên đường!' : '• Đã dựng điểm'));
+        notify(intersectRefVal ? `✕ Đã dựng giao điểm ${lbl}!` : (attachedRef ? `🎯 Đã dựng điểm ${lbl} gắn trên đường!` : `• Đã dựng điểm ${lbl}`));
         return;
       }
 
@@ -8453,6 +8454,27 @@
           notify(sObj.text ? `🏷 Đã đổi nhãn thành "${sObj.text}"` : '🏷 Đã ẩn nhãn');
         });
         selQuickBar.insertBefore(bRename, selBtnDashed || selQuickBar.firstChild);
+      }
+      const unlabeledPts = state.selectedIndices.map((idx) => list[idx]).filter((o) => o && !o.hidden && o.type === 'diem' && !o.text);
+      if (unlabeledPts.length > 0) {
+        const bAutoLbl = document.createElement('button');
+        bAutoLbl.type = 'button';
+        bAutoLbl.className = 'sel-qbtn sel-force-action';
+        bAutoLbl.style.background = '#0D9488';
+        bAutoLbl.textContent = unlabeledPts.length > 1 ? `🏷️ Gán nhãn (${unlabeledPts.length})` : '🏷️ Gán nhãn';
+        bAutoLbl.title = 'Tự động đặt nhãn A, B, C... cho các điểm chưa có nhãn';
+        bAutoLbl.addEventListener('click', () => {
+          pushUndo(sid);
+          state.showLabels = true;
+          const assigned = [];
+          unlabeledPts.forEach((pt) => {
+            pt.text = nextPointLabel(list);
+            assigned.push(pt.text);
+          });
+          redrawSurface(sid);
+          notify(`🏷️ Đã gán nhãn: ${assigned.join(', ')}`);
+        });
+        selQuickBar.insertBefore(bAutoLbl, selBtnDashed || selQuickBar.firstChild);
       }
     }
     const waveSelObj = state.selectedIndices.map((idx) => list[idx]).find((o) => o && !o.hidden && o.waveGroupId);
@@ -15465,7 +15487,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261206.200832';
+        rubikFrameEl.src = './rubik/index.html?v=20261207.091515';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
