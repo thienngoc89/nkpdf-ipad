@@ -616,7 +616,7 @@
       const ax = g.xFoot + 95 * sc;
       const ay = Math.max(g.yTop + 36 * sc, g.yBase - 140 * sc);
       const axCol = surf.isDark ? '#F8FAFC' : '#1E293B';
-      Renderer.drawAxes(ctx, ax, ay, oxAngle, 64 * sc, sc, axCol, surf.halo, { oyAngleRad: oyAngle });
+      Renderer.drawAxes(ctx, ax, ay, oxAngle, 64 * sc, sc, axCol, surf.halo, { oyAngleRad: oyAngle, hostObj: obj });
     }
 
     // Block (rotated parallel to slope; lifts off slightly if N == 0)

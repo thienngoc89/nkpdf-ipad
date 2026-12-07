@@ -892,7 +892,7 @@
 
     // Optional coordinate axes Ox, Oy
     if (obj.showAxes) {
-      Renderer.drawAxes(ctx, g.bx, g.by, Math.atan2(g.uy, g.ux), 62 * sc, sc, pal.axis, surf.halo);
+      Renderer.drawAxes(ctx, g.bx, g.by, Math.atan2(g.uy, g.ux), 62 * sc, sc, pal.axis, surf.halo, { hostObj: obj });
     }
 
     // Sliding block (clean without overlapping mass text inside!)

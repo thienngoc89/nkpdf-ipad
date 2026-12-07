@@ -121,9 +121,10 @@
       if (!info) return false;
       const sc = Math.max(0.4, info.sc || 1);
       const rend = (typeof globalThis !== 'undefined' && globalThis.NKDynamicsRenderer) || null;
-      const isFree = Boolean(info.freeMove || key.startsWith('seg_'));
+      const isUnlimited = Boolean(info.unlimitedMove || key === 'axes_origin');
+      const isFree = Boolean(isUnlimited || info.freeMove || key.startsWith('seg_'));
       const minR = isFree ? 0 : ((rend && rend.MIN_LABEL_RADIUS) || 8);
-      const maxR = isFree ? 180 : ((rend && rend.MAX_LABEL_RADIUS) || 40);
+      const maxR = isUnlimited ? 5000 : (isFree ? 180 : ((rend && rend.MAX_LABEL_RADIUS) || 40));
       let dx = (newX - info.ax) / sc;
       let dy = (newY - info.ay) / sc;
       const dist = Math.hypot(dx, dy);

@@ -475,8 +475,8 @@
     // Coordinate Axes Ox, Oy placed cleanly at top-left of track (away from block forces)
     if (obj.showAxes) {
       const axX = g.trackX1 + 6 * sc;
-      const axY = g.yGround - g.blockH - 68 * sc;
-      Renderer.drawAxes(ctx, axX, axY, 0, 54 * sc, sc, pal.axis, surf.halo);
+      const axY = g.yGround - g.blockH - 82 * sc;
+      Renderer.drawAxes(ctx, axX, axY, 0, 54 * sc, sc, pal.axis, surf.halo, { hostObj: obj });
     }
 
     // Block body (lifts slightly if N == 0!)

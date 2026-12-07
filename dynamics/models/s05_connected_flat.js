@@ -801,7 +801,7 @@
 
     // Optional coordinate axes on lead block
     if (obj.showAxes) {
-      Renderer.drawAxes(ctx, g.bx[g.n - 1], g.blockCenterY, 0, 58 * sc, sc, pal.axis, surf.halo);
+      Renderer.drawAxes(ctx, g.bx[g.n - 1], g.blockCenterY, 0, 58 * sc, sc, pal.axis, surf.halo, { hostObj: obj });
     }
 
     // Draw each block (NO center mass text inside block — clean origin dot G + crisp small m₁/m₂/m₃ tag!)

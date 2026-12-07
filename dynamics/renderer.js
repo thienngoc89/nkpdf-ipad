@@ -255,6 +255,12 @@
 
   function drawAxes(ctx, cx, cy, angleRad, lenPx, sc, color, halo, opts) {
     ctx.save();
+    const hostObj = opts && opts.hostObj;
+    const axesKey = (opts && opts.axesKey) || 'axes_origin';
+    const savedOff = hostObj && hostObj.labelOffsets && hostObj.labelOffsets[axesKey];
+    const effCx = cx + (savedOff && Number.isFinite(savedOff.dx) ? savedOff.dx * sc : 0);
+    const effCy = cy + (savedOff && Number.isFinite(savedOff.dy) ? savedOff.dy * sc : 0);
+
     const ux = Math.cos(angleRad);
     const uy = Math.sin(angleRad);
     const oyAng = (opts && typeof opts.oyAngleRad === 'number') ? opts.oyAngleRad : null;
@@ -262,20 +268,44 @@
     const ny = oyAng !== null ? Math.sin(oyAng) : -ux;
     const isDashed = Boolean(opts && opts.dashed);
 
-    drawLabeledArrow(ctx, cx, cy, cx + ux * lenPx, cy + uy * lenPx, {
+    drawLabeledArrow(ctx, effCx, effCy, effCx + ux * lenPx, effCy + uy * lenPx, {
       sc, color, dashed: isDashed, lineWidth: 1.7, label: 'x', fontSize: 13, halo,
       lxOff: ux * 11 * sc, lyOff: uy * 11 * sc
     });
-    drawLabeledArrow(ctx, cx, cy, cx + nx * lenPx * 0.9, cy + ny * lenPx * 0.9, {
+    drawLabeledArrow(ctx, effCx, effCy, effCx + nx * lenPx * 0.9, effCy + ny * lenPx * 0.9, {
       sc, color, dashed: isDashed, lineWidth: 1.7, label: 'y', fontSize: 13, halo,
       lxOff: nx * 11 * sc, lyOff: ny * 11 * sc
     });
+
+    // Điểm nắm gốc tọa độ O để kéo tự do hệ trục Oxy
+    if (hostObj) {
+      const isActive = hostObj._activeDragLabelKey === axesKey;
+      if (isActive) {
+        ctx.beginPath();
+        ctx.arc(effCx, effCy, 11 * sc, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 213, 79, 0.25)';
+        ctx.fill();
+        ctx.lineWidth = 1.4 * sc;
+        ctx.strokeStyle = '#FFD54F';
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(effCx, effCy, (isActive ? 4.2 : 3.2) * sc, 0, Math.PI * 2);
+      ctx.fillStyle = isActive ? '#FFD54F' : color;
+      ctx.fill();
+      if (halo) {
+        ctx.lineWidth = 1.2 * sc;
+        ctx.strokeStyle = halo;
+        ctx.stroke();
+      }
+    }
+
     // Nhãn gốc tọa độ O
     ctx.font = `700 ${Math.round(12 * sc)}px "Times New Roman", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const oxLbl = cx - (ux + nx) * 10 * sc;
-    const oyLbl = cy - (uy + ny) * 10 * sc;
+    const oxLbl = effCx - (ux + nx) * 10 * sc;
+    const oyLbl = effCy - (uy + ny) * 10 * sc;
     if (halo) {
       ctx.lineWidth = 3 * sc;
       ctx.strokeStyle = halo;
@@ -283,6 +313,22 @@
     }
     ctx.fillStyle = color;
     ctx.fillText('O', oxLbl, oyLbl);
+
+    if (hostObj) {
+      if (!hostObj._labelAnchors) hostObj._labelAnchors = {};
+      hostObj._labelAnchors[axesKey] = {
+        ax: cx,
+        ay: cy,
+        lx: effCx,
+        ly: effCy,
+        sc,
+        label: 'Gốc O (Oxy)',
+        freeMove: true,
+        unlimitedMove: true,
+        halfW: 22 * sc,
+        halfH: 22 * sc
+      };
+    }
     ctx.restore();
   }
 

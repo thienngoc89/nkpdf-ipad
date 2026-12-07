@@ -819,7 +819,7 @@
 
     // Coordinate Axes on block (tilted with current segment)
     if (obj.showAxes) {
-      Renderer.drawAxes(ctx, g.bx, g.by, g.rad, 66 * sc, sc, pal.axis, surf.halo);
+      Renderer.drawAxes(ctx, g.bx, g.by, g.rad, 66 * sc, sc, pal.axis, surf.halo, { hostObj: obj });
     }
 
     // Block rotated to current segment tangent

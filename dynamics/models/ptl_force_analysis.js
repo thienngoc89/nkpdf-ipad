@@ -1591,7 +1591,7 @@
     // 2. Coordinate Axes Ox, Oy (auto-rotates along incline for model 7!)
     if (obj.showAxes) {
       const axisAng = phys.modelId === 'm7_mp_nghieng_day' ? phys.alphaRad : 0;
-      Renderer.drawAxes(ctx, g.origin.x, g.origin.y, axisAng, 78 * sc, sc, pal.axis, surf.halo);
+      Renderer.drawAxes(ctx, g.origin.x, g.origin.y, axisAng, 78 * sc, sc, pal.axis, surf.halo, { hostObj: obj });
     }
 
     // 3. Method Overlays (Oxy projections &/or Parallelogram) drawn BEFORE main arrows so solid arrows pop on top
