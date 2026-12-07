@@ -472,9 +472,11 @@
     ctx.stroke();
     ctx.restore();
 
-    // Coordinate Axes Ox, Oy centered on block G
+    // Coordinate Axes Ox, Oy placed cleanly at top-left of track (away from block forces)
     if (obj.showAxes) {
-      Renderer.drawAxes(ctx, g.bx, g.by, 0, 74 * sc, sc, pal.axis, surf.halo);
+      const axX = g.trackX1 + 6 * sc;
+      const axY = g.yGround - g.blockH - 68 * sc;
+      Renderer.drawAxes(ctx, axX, axY, 0, 54 * sc, sc, pal.axis, surf.halo);
     }
 
     // Block body (lifts slightly if N == 0!)
