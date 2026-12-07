@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261207.154314').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261207.155424').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -11052,6 +11052,177 @@
       const dot = ((P1.x - V.x) * (P2.x - V.x) + (P1.y - V.y) * (P2.y - V.y)) / (d1 * d2);
       const deg = (Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI).toFixed(1);
       const bx = (P1.x - V.x) / d1 + (P2.x - V.x) / d2;
+      const by = (P1.y - V.y) / d1 + (P2.y - V.y) / d2;
+      const bl = Math.hypot(bx, by) || 1;
+      pushUndo(sid);
+      const lblObj = {
+        type: 'chu',
+        x: V.x + (bx / bl) * 28 - 14,
+        y: V.y + (by / bl) * 28 - 8,
+        text: `${deg}°`,
+        fontSize: 15,
+        color: col,
+        measureAngleRef: { p1Ref, vRef, p2Ref }
+      };
+      ensureGeomId(lblObj);
+      list.push(lblObj);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify(`📐 Góc đo được: ${deg}° (tự động cập nhật khi kéo đỉnh!)`);
+      return;
+    }
+
+    if (gs.mode === 'duong_qua_2_diem') {
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) {
+        setGeomGuide('Bước 2: Chạm vào <b>điểm thứ hai</b> (hoặc vùng trống để tạo điểm).');
+        redrawSurface(sid);
+        return;
+      }
+      const p1Ref = gs.picks[0], p2Ref = gs.picks[1];
+      const pa = resolvePointRef(list, p1Ref) || p1Ref;
+      const pb = resolvePointRef(list, p2Ref) || p2Ref;
+      const dx = pb.x - pa.x, dy = pb.y - pa.y, len = Math.hypot(dx, dy);
+      if (len < 1e-3) {
+        notify('⚠️ Hai điểm trùng nhau, hãy chọn điểm thứ 2 khác vị trí!');
+        gs.picks.pop();
+        return;
+      }
+      const ux = dx / len, uy = dy / len, ext = 90;
+      pushUndo(sid);
+      const ln = {
+        type: 'duong',
+        x1: pa.x - ux * ext, y1: pa.y - uy * ext,
+        x2: pb.x + ux * ext, y2: pb.y + uy * ext,
+        lineThroughRef: { p1Ref, p2Ref, ext1: ext, ext2: ext },
+        color: col, width: w
+      };
+      ensureGeomId(ln);
+      list.push(ln);
+      syncLinkedEndpoints(list);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify('⟷ Đã dựng đường thẳng qua 2 điểm (kéo 2 mút tùy ý!)');
+      return;
+    }
+
+    if (gs.mode === 'duong_tron_tam_diem' || gs.mode === 'duong_tron_duong_kinh') {
+      const cMode = gs.mode === 'duong_tron_duong_kinh' ? 'diam' : 'center_pt';
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) {
+        setGeomGuide(cMode === 'diam'
+          ? 'Bước 2: Chạm <b>đầu mút thứ hai</b> của đường kính.'
+          : 'Bước 2: Chạm <b>1 điểm nằm trên đường tròn</b>.');
+        redrawSurface(sid);
+        return;
+      }
+      const ok = createDynamicCircleFrom2Pts(sid, list, cMode, gs.picks[0], gs.picks[1], col, w, state.dashed);
+      if (!ok) { gs.picks.pop(); return; }
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      return;
+    }
+
+    if (gs.mode === 'giao_diem') {
+      const pickTol = 36 / zoom;
+      const firstPick = gs.picks.length > 0 ? gs.picks[0] : null;
+      const target = findNearestIntersectTarget(list, pos.x, pos.y, pickTol, firstPick);
+      if (!target) {
+        notify(firstPick
+          ? '⚠️ Hãy chạm gần vào đường/cạnh/hình tròn thứ hai (khác đường thứ nhất)!'
+          : '⚠️ Hãy chạm gần vào đoạn thẳng, đường tròn, parabol hoặc cạnh hình!');
+        return;
+      }
+      if (!firstPick) {
+        gs.picks.push(target);
+        setGeomGuide('Bước 2: Chạm vào <b>đường / cạnh / hình tròn thứ hai</b>.');
+        notify('Đã chọn đường thứ 1 — chạm tiếp đường thứ 2.');
+        return;
+      }
+      const created = createAllIntersectionsForPair(sid, list, firstPick.obj, firstPick.segIdx, target.obj, target.segIdx, col);
+      if (!created.length) {
+        notify('⚠️ Hai đường này không cắt nhau (hoặc song song)! Hãy chạm đường khác.');
+        return;
+      }
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      const lbls = created.map((p) => p.text).filter(Boolean).join(', ');
+      notify(created.length > 1
+        ? `✕ Đã dựng ${created.length} giao điểm ${lbls} (tự động chạy theo khi kéo hình!)`
+        : `✕ Đã dựng giao điểm ${lbls} (tự động chạy theo khi kéo đường!)`);
+    }
+
+    if (gs.mode === 'ky_hieu_goc') {
+      const tol = 28 / zoom, r = 22;
+      const found = findCornerRaysAtPoint(list, pt, tol);
+      if (!found) {
+        notify('⚠️ Hãy chạm vào đỉnh góc (nơi 2 cạnh / đoạn gặp nhau)!');
+        return;
+      }
+      pushUndo(sid);
+      const refObj = found.polyRef
+        ? { ...found.polyRef, r }
+        : (found.segsRef ? { ...found.segsRef, r } : null);
+      const arcObj = {
+        type: 'but',
+        isPolyline: true,
+        points: computeAngleArcPoints(found.V, found.u1, found.u2, r),
+        color: col,
+        width: Math.max(1.6, w * 0.75)
+      };
+      if (refObj) arcObj.angleArcRef = refObj;
+      list.push(arcObj);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify('∠ Đã đặt ký hiệu góc động!');
+      return;
+    }
+
+    if (gs.mode === 'ky_hieu_goc_vuong') {
+      const tol = 28 / zoom, sz = 13;
+      let found = null;
+      // 1. Ưu tiên đỉnh đa giác / tam giác / hình chữ nhật
+      for (const o of list) {
+        if (!o || o.hidden) continue;
+        if ((o.type === 'tam_giac' || o.type === 'to_trong_suot') && Array.isArray(o.points) && o.points.length >= 3) {
+          for (let vi = 0; vi < o.points.length; vi++) {
+            const V = o.points[vi];
+            if (Math.hypot(V.x - pt.x, V.y - pt.y) <= tol) {
+              const n = o.points.length;
+              const P1 = o.points[(vi - 1 + n) % n], P2 = o.points[(vi + 1) % n];
+              const d1 = Math.hypot(P1.x - V.x, P1.y - V.y), d2 = Math.hypot(P2.x - V.x, P2.y - V.y);
+              if (d1 > 1e-4 && d2 > 1e-4) {
+                found = {
+                  V,
+                  u1: { x: (P1.x - V.x) / d1, y: (P1.y - V.y) / d1 },
+                  u2: { x: (P2.x - V.x) / d2, y: (P2.y - V.y) / d2 },
                   ref: { kind: 'poly', objId: ensureGeomId(o), vIdx: vi, size: sz }
                 };
                 break;
@@ -15878,7 +16049,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261207.154314';
+        rubikFrameEl.src = './rubik/index.html?v=20261207.155424';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
