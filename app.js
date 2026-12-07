@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261207.091515').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261207.091947').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -6098,8 +6098,12 @@
       const curExt1 = typeof lt.ext1 === 'number' ? lt.ext1 : 90;
       const curExt2 = typeof lt.ext2 === 'number' ? lt.ext2 : 90;
       if (role === 'p1') {
-        const nextExt1 = -((pos.x - p1.x) * ux + (pos.y - p1.y) * uy);
-        if (segLen + nextExt1 + curExt2 >= 16) lt.ext1 = nextExt1;
+        if (!lt.isRay) {
+          const nextExt1 = -((pos.x - p1.x) * ux + (pos.y - p1.y) * uy);
+          if (segLen + nextExt1 + curExt2 >= 16) lt.ext1 = nextExt1;
+        } else {
+          lt.ext1 = 0;
+        }
       } else {
         const nextExt2 = (pos.x - p2.x) * ux + (pos.y - p2.y) * uy;
         if (segLen + curExt1 + nextExt2 >= 16) lt.ext2 = nextExt2;
@@ -6161,6 +6165,18 @@
         if (pObj && Array.isArray(pObj.points) && pObj.points.length >= 3) {
           const n = pObj.points.length, vi = br.vIdx % n;
           const V = pObj.points[vi], P1 = pObj.points[(vi - 1 + n) % n], P2 = pObj.points[(vi + 1) % n];
+          const d1 = Math.hypot(P1.x - V.x, P1.y - V.y), d2 = Math.hypot(P2.x - V.x, P2.y - V.y);
+          if (d1 > 1e-4 && d2 > 1e-4) {
+            ip = V;
+            u1 = { x: (P1.x - V.x) / d1, y: (P1.y - V.y) / d1 };
+            u2 = { x: (P2.x - V.x) / d2, y: (P2.y - V.y) / d2 };
+          }
+        }
+      } else if (br.kind === 'pts') {
+        const P1 = resolvePointRef(list, br.p1Ref);
+        const V = resolvePointRef(list, br.vRef);
+        const P2 = resolvePointRef(list, br.p2Ref);
+        if (P1 && V && P2) {
           const d1 = Math.hypot(P1.x - V.x, P1.y - V.y), d2 = Math.hypot(P2.x - V.x, P2.y - V.y);
           if (d1 > 1e-4 && d2 > 1e-4) {
             ip = V;
@@ -6632,6 +6648,18 @@
               u2 = { x: (P2.x - V.x) / d2, y: (P2.y - V.y) / d2 };
             }
           }
+        } else if (br.kind === 'pts') {
+          const P1 = resolvePointRef(list, br.p1Ref);
+          const V = resolvePointRef(list, br.vRef);
+          const P2 = resolvePointRef(list, br.p2Ref);
+          if (P1 && V && P2) {
+            const d1 = Math.hypot(P1.x - V.x, P1.y - V.y), d2 = Math.hypot(P2.x - V.x, P2.y - V.y);
+            if (d1 > 1e-4 && d2 > 1e-4) {
+              ip = V;
+              u1 = { x: (P1.x - V.x) / d1, y: (P1.y - V.y) / d1 };
+              u2 = { x: (P2.x - V.x) / d2, y: (P2.y - V.y) / d2 };
+            }
+          }
         } else {
           const s1 = list.find((o) => o && o.id === br.id1);
           const s2 = list.find((o) => o && o.id === br.id2);
@@ -6715,12 +6743,13 @@
       if (obj.type === 'diem' && obj.symLineRef) {
         const s = list.find((o) => o && o.id === obj.symLineRef.srcId);
         const ln = list.find((o) => o && o.id === obj.symLineRef.lineId);
-        if (s && ln) {
-          const dx = ln.x2 - ln.x1, dy = ln.y2 - ln.y1;
+        const seg = ln ? getObjectStraightSegment(ln, obj.symLineRef.segIdx || 0) : null;
+        if (s && seg) {
+          const dx = seg.p2.x - seg.p1.x, dy = seg.p2.y - seg.p1.y;
           const l2 = dx * dx + dy * dy;
           if (l2 > 1e-6) {
-            const proj = ((s.x - ln.x1) * dx + (s.y - ln.y1) * dy) / l2;
-            const fx = ln.x1 + proj * dx, fy = ln.y1 + proj * dy;
+            const proj = ((s.x - seg.p1.x) * dx + (s.y - seg.p1.y) * dy) / l2;
+            const fx = seg.p1.x + proj * dx, fy = seg.p1.y + proj * dy;
             obj.x = 2 * fx - s.x;
             obj.y = 2 * fy - s.y;
           }
@@ -6735,25 +6764,62 @@
       }
       if (obj.type === 'elip' && obj.circlePtsRef) {
         const cp = obj.circlePtsRef;
-        const p1 = resolvePointRef(list, cp.p1Ref);
-        const p2 = resolvePointRef(list, cp.p2Ref);
-        if (p1 && p2) {
-          let cx = 0, cy = 0, r = 0;
-          if (cp.kind === 'diam') {
-            cx = (p1.x + p2.x) * 0.5;
-            cy = (p1.y + p2.y) * 0.5;
-            r = Math.hypot(p2.x - p1.x, p2.y - p1.y) * 0.5;
-            if (cp.centerId) {
-              const cPt = list.find((o) => o && o.id === cp.centerId);
-              if (cPt) { cPt.x = cx; cPt.y = cy; }
+        if (cp.kind === 'compass') {
+          const c = resolvePointRef(list, cp.centerRef);
+          const segObj = list.find((o) => o && o.id === cp.segObjId);
+          const seg = segObj ? getObjectStraightSegment(segObj, cp.segIdx || 0) : null;
+          if (c && seg) {
+            const r = Math.hypot(seg.p2.x - seg.p1.x, seg.p2.y - seg.p1.y);
+            if (r > 1) {
+              obj.x = c.x - r; obj.y = c.y - r;
+              obj.w = r * 2; obj.h = r * 2;
             }
-          } else {
-            cx = p1.x; cy = p1.y;
-            r = Math.hypot(p2.x - p1.x, p2.y - p1.y);
           }
-          if (r > 1) {
-            obj.x = cx - r; obj.y = cy - r;
-            obj.w = r * 2; obj.h = r * 2;
+        } else {
+          const p1 = resolvePointRef(list, cp.p1Ref);
+          const p2 = resolvePointRef(list, cp.p2Ref);
+          if (p1 && p2) {
+            let cx = 0, cy = 0, r = 0;
+            if (cp.kind === 'diam') {
+              cx = (p1.x + p2.x) * 0.5;
+              cy = (p1.y + p2.y) * 0.5;
+              r = Math.hypot(p2.x - p1.x, p2.y - p1.y) * 0.5;
+              if (cp.centerId) {
+                const cPt = list.find((o) => o && o.id === cp.centerId);
+                if (cPt) { cPt.x = cx; cPt.y = cy; }
+              }
+            } else {
+              cx = p1.x; cy = p1.y;
+              r = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            }
+            if (r > 1) {
+              obj.x = cx - r; obj.y = cy - r;
+              obj.w = r * 2; obj.h = r * 2;
+            }
+          }
+        }
+      }
+      if (obj.type === 'chu' && obj.measureLenRef) {
+        const ml = obj.measureLenRef;
+        const segObj = list.find((o) => o && o.id === ml.objId);
+        const seg = segObj ? getObjectStraightSegment(segObj, ml.segIdx || 0) : null;
+        if (seg) {
+          const lenPx = Math.hypot(seg.p2.x - seg.p1.x, seg.p2.y - seg.p1.y);
+          const cm = (lenPx / 40).toFixed(2);
+          obj.text = ml.prefix ? `${ml.prefix} = ${cm} cm` : `${cm} cm`;
+        }
+      }
+      if (obj.type === 'chu' && obj.measureAngleRef) {
+        const ma = obj.measureAngleRef;
+        const p1 = resolvePointRef(list, ma.p1Ref);
+        const v = resolvePointRef(list, ma.vRef);
+        const p2 = resolvePointRef(list, ma.p2Ref);
+        if (p1 && v && p2) {
+          const d1 = Math.hypot(p1.x - v.x, p1.y - v.y), d2 = Math.hypot(p2.x - v.x, p2.y - v.y);
+          if (d1 > 1e-4 && d2 > 1e-4) {
+            const dot = ((p1.x - v.x) * (p2.x - v.x) + (p1.y - v.y) * (p2.y - v.y)) / (d1 * d2);
+            const deg = (Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI).toFixed(1);
+            obj.text = `${deg}°`;
           }
         }
       }
@@ -9923,6 +9989,14 @@
       duong_qua_2_diem: '⟷ <b>Đường thẳng qua 2 điểm:</b> Bước 1: Chạm vào <b>điểm thứ nhất</b> (hoặc vùng trống để tạo điểm).',
       duong_tron_tam_diem: '⭕ <b>Đường tròn (Tâm &amp; 1 điểm):</b> Bước 1: Chạm <b>tâm đường tròn</b>.',
       duong_tron_duong_kinh: '⭕ <b>Đường tròn đường kính 2 điểm:</b> Bước 1: Chạm <b>đầu mút thứ nhất</b> của đường kính.',
+      doi_xung_tam: '⊙ <b>Đối xứng qua điểm:</b> Bước 1: Chạm <b>điểm gốc</b> cần lấy đối xứng.',
+      doi_xung_truc: '🪞 <b>Đối xứng qua đường:</b> Bước 1: Chạm <b>điểm gốc</b> cần lấy đối xứng.',
+      doan_thang_2_diem: '╱ <b>Đoạn thẳng qua 2 điểm:</b> Bước 1: Chạm <b>điểm đầu</b> của đoạn thẳng.',
+      tia_2_diem: '↦ <b>Tia gốc A qua B:</b> Bước 1: Chạm <b>điểm gốc A</b> của tia.',
+      duong_phan_giac: '∠ <b>Đường phân giác (3 điểm A, B, C):</b> Bước 1: Chạm <b>điểm A</b> trên cạnh thứ nhất.',
+      duong_tron_compa: '⭕ <b>Compa (Tâm O, R = đoạn AB):</b> Bước 1: Chạm <b>tâm đường tròn O</b>.',
+      do_do_dai: '📏 <b>Đo độ dài đoạn thẳng:</b> Chạm vào <b>đoạn thẳng / cạnh hình</b> cần đo.',
+      do_goc: '📐 <b>Đo số đo góc (3 điểm A, B, C):</b> Bước 1: Chạm <b>điểm A</b> trên cạnh thứ nhất.',
       tron_noi_tiep: '⭕ <b>Đường tròn nội tiếp:</b> Chạm vào <b>tam giác</b> (hoặc lần lượt 3 đỉnh A, B, C).',
       tron_ngoai_tiep: '⭕ <b>Đường tròn ngoại tiếp:</b> Chạm vào <b>tam giác</b> (hoặc lần lượt 3 đỉnh A, B, C).',
       tiep_tuyen: '📐 <b>Tiếp tuyến đường tròn:</b> Bước 1: Chạm vào <b>đường tròn</b>.',
@@ -10549,6 +10623,282 @@
       return;
     }
 
+    if (gs.mode === 'doi_xung_tam') {
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) {
+        setGeomGuide('Bước 2: Chạm <b>tâm đối xứng I</b>.');
+        redrawSurface(sid);
+        return;
+      }
+      const sPt = resolvePointRef(list, gs.picks[0]) || gs.picks[0];
+      const cPt = resolvePointRef(list, gs.picks[1]) || gs.picks[1];
+      pushUndo(sid);
+      state.showLabels = true;
+      const lbl = nextPointLabel(list);
+      const symPt = {
+        type: 'diem',
+        x: 2 * cPt.x - sPt.x,
+        y: 2 * cPt.y - sPt.y,
+        text: lbl,
+        color: col,
+        symRef: [gs.picks[0], gs.picks[1]]
+      };
+      ensureGeomId(symPt);
+      list.push(symPt);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify(`⊙ Đã dựng điểm đối xứng ${lbl} qua tâm!`);
+      return;
+    }
+
+    if (gs.mode === 'doi_xung_truc') {
+      if (gs.picks.length === 0) {
+        let pRef = sp;
+        if (!pRef) {
+          const lbl = nextPointLabel();
+          pushUndo(sid);
+          const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+          ensureGeomId(pObj);
+          list.push(pObj);
+          pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+        }
+        gs.picks.push(pRef);
+        setGeomGuide('Bước 2: Chạm vào <b>đường thẳng / đoạn thẳng trục đối xứng</b>.');
+        redrawSurface(sid);
+        return;
+      }
+      const seg = findNearestStraightTarget(list, pos.x, pos.y, 34 / zoom);
+      if (!seg) { notify('⚠️ Hãy chạm vào đường thẳng hoặc cạnh làm trục đối xứng!'); return; }
+      const sPt = resolvePointRef(list, gs.picks[0]) || gs.picks[0];
+      const dx = seg.p2.x - seg.p1.x, dy = seg.p2.y - seg.p1.y, l2 = dx * dx + dy * dy;
+      if (l2 < 1e-4) return;
+      const proj = ((sPt.x - seg.p1.x) * dx + (sPt.y - seg.p1.y) * dy) / l2;
+      const fx = seg.p1.x + proj * dx, fy = seg.p1.y + proj * dy;
+      ensureGeomId(seg.obj);
+      pushUndo(sid);
+      state.showLabels = true;
+      const lbl = nextPointLabel(list);
+      const symPt = {
+        type: 'diem',
+        x: 2 * fx - sPt.x,
+        y: 2 * fy - sPt.y,
+        text: lbl,
+        color: col,
+        symLineRef: { srcId: gs.picks[0].id, lineId: seg.obj.id, segIdx: seg.segIdx || 0 }
+      };
+      ensureGeomId(symPt);
+      list.push(symPt);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify(`🪞 Đã dựng điểm đối xứng ${lbl} qua đường!`);
+      return;
+    }
+
+    if (gs.mode === 'doan_thang_2_diem' || gs.mode === 'tia_2_diem') {
+      const isRay = gs.mode === 'tia_2_diem';
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) {
+        setGeomGuide(isRay ? 'Bước 2: Chạm <b>điểm B mà tia đi qua</b>.' : 'Bước 2: Chạm <b>điểm cuối</b> của đoạn thẳng.');
+        redrawSurface(sid);
+        return;
+      }
+      const p1Ref = gs.picks[0], p2Ref = gs.picks[1];
+      const pa = resolvePointRef(list, p1Ref) || p1Ref;
+      const pb = resolvePointRef(list, p2Ref) || p2Ref;
+      const dx = pb.x - pa.x, dy = pb.y - pa.y, len = Math.hypot(dx, dy);
+      if (len < 1e-3) { notify('⚠️ Hai điểm trùng nhau!'); gs.picks.pop(); return; }
+      pushUndo(sid);
+      let ln;
+      if (isRay) {
+        const ux = dx / len, uy = dy / len, ext2 = 120;
+        ln = {
+          type: 'duong',
+          x1: pa.x, y1: pa.y,
+          x2: pb.x + ux * ext2, y2: pb.y + uy * ext2,
+          lineThroughRef: { p1Ref, p2Ref, ext1: 0, ext2, isRay: true },
+          color: col, width: w, dashed: state.dashed
+        };
+      } else {
+        ln = { type: 'duong', x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y, p1Ref, p2Ref, color: col, width: w, dashed: state.dashed };
+      }
+      ensureGeomId(ln);
+      list.push(ln);
+      syncLinkedEndpoints(list);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify(isRay ? '↦ Đã dựng tia gốc A qua B (kéo đầu mút tia tùy ý!)' : '╱ Đã nối đoạn thẳng!');
+      return;
+    }
+
+    if (gs.mode === 'duong_phan_giac') {
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) { setGeomGuide('Bước 2: Chạm <b>đỉnh góc B</b>.'); redrawSurface(sid); return; }
+      if (gs.picks.length === 2) { setGeomGuide('Bước 3: Chạm <b>điểm C</b> trên cạnh thứ hai.'); redrawSurface(sid); return; }
+      const [p1Ref, vRef, p2Ref] = gs.picks;
+      const P1 = resolvePointRef(list, p1Ref) || p1Ref;
+      const V = resolvePointRef(list, vRef) || vRef;
+      const P2 = resolvePointRef(list, p2Ref) || p2Ref;
+      const d1 = Math.hypot(P1.x - V.x, P1.y - V.y), d2 = Math.hypot(P2.x - V.x, P2.y - V.y);
+      if (d1 < 1e-3 || d2 < 1e-3) { notify('⚠️ Các điểm không được trùng đỉnh góc!'); gs.picks.pop(); return; }
+      const bx = (P1.x - V.x) / d1 + (P2.x - V.x) / d2;
+      const by = (P1.y - V.y) / d1 + (P2.y - V.y) / d2;
+      const bl = Math.hypot(bx, by);
+      if (bl < 1e-4) { notify('⚠️ Ba điểm thẳng hàng tạo góc 180°, thử lại!'); gs.picks.pop(); return; }
+      const ux = bx / bl, uy = by / bl, len = 130;
+      pushUndo(sid);
+      const bis = {
+        type: 'duong',
+        x1: V.x, y1: V.y, x2: V.x + ux * len, y2: V.y + uy * len,
+        color: col, width: Math.max(1.8, w * 0.85), dashed: true,
+        bisectorRef: { kind: 'pts', p1Ref, vRef, p2Ref, len }
+      };
+      ensureGeomId(bis);
+      list.push(bis);
+      syncLinkedEndpoints(list);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify('∠ Đã dựng đường phân giác động!');
+      return;
+    }
+
+    if (gs.mode === 'duong_tron_compa') {
+      if (gs.picks.length === 0) {
+        let pRef = sp;
+        if (!pRef) {
+          const lbl = nextPointLabel();
+          pushUndo(sid);
+          const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+          ensureGeomId(pObj);
+          list.push(pObj);
+          pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+        }
+        gs.picks.push(pRef);
+        setGeomGuide('Bước 2: Chạm vào <b>đoạn thẳng AB</b> làm bán kính R.');
+        redrawSurface(sid);
+        return;
+      }
+      const seg = findNearestStraightTarget(list, pos.x, pos.y, 34 / zoom);
+      if (!seg) { notify('⚠️ Hãy chạm vào đoạn thẳng làm bán kính!'); return; }
+      const r = Math.hypot(seg.p2.x - seg.p1.x, seg.p2.y - seg.p1.y);
+      if (r < 2) return;
+      const cPt = resolvePointRef(list, gs.picks[0]) || gs.picks[0];
+      ensureGeomId(seg.obj);
+      pushUndo(sid);
+      const cir = {
+        type: 'elip',
+        isCircle: true,
+        x: cPt.x - r, y: cPt.y - r, w: r * 2, h: r * 2,
+        centerRef: gs.picks[0],
+        circlePtsRef: { kind: 'compass', centerRef: gs.picks[0], segObjId: seg.obj.id, segIdx: seg.segIdx || 0 },
+        color: col, width: w, dashed: state.dashed
+      };
+      ensureGeomId(cir);
+      list.push(cir);
+      syncLinkedEndpoints(list);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify('⭕ Đã dựng đường tròn Compa theo bán kính đoạn thẳng!');
+      return;
+    }
+
+    if (gs.mode === 'do_do_dai') {
+      const seg = findNearestStraightTarget(list, pos.x, pos.y, 34 / zoom);
+      if (!seg) { notify('⚠️ Hãy chạm vào đoạn thẳng cần đo độ dài!'); return; }
+      ensureGeomId(seg.obj);
+      const lenPx = Math.hypot(seg.p2.x - seg.p1.x, seg.p2.y - seg.p1.y);
+      const mx = (seg.p1.x + seg.p2.x) * 0.5, my = (seg.p1.y + seg.p2.y) * 0.5;
+      pushUndo(sid);
+      const lblObj = {
+        type: 'chu',
+        x: mx - 24, y: my - 22,
+        text: `${(lenPx / 40).toFixed(2)} cm`,
+        fontSize: 15,
+        color: col,
+        measureLenRef: { objId: seg.obj.id, segIdx: seg.segIdx || 0 }
+      };
+      ensureGeomId(lblObj);
+      list.push(lblObj);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify('📏 Đã gắn nhãn đo độ dài động!');
+      return;
+    }
+
+    if (gs.mode === 'do_goc') {
+      if (!sp) { notify('⚠️ Hãy chạm lần lượt vào 3 điểm A, B (đỉnh góc), C!'); return; }
+      gs.picks.push(sp);
+      if (gs.picks.length === 1) { setGeomGuide('Bước 2: Chạm <b>đỉnh góc B</b>.'); return; }
+      if (gs.picks.length === 2) { setGeomGuide('Bước 3: Chạm <b>điểm C</b> trên cạnh thứ hai.'); return; }
+      const [p1Ref, vRef, p2Ref] = gs.picks;
+      const P1 = resolvePointRef(list, p1Ref) || p1Ref;
+      const V = resolvePointRef(list, vRef) || vRef;
+      const P2 = resolvePointRef(list, p2Ref) || p2Ref;
+      const d1 = Math.hypot(P1.x - V.x, P1.y - V.y), d2 = Math.hypot(P2.x - V.x, P2.y - V.y);
+      if (d1 < 1e-3 || d2 < 1e-3) { gs.picks.pop(); return; }
+      const dot = ((P1.x - V.x) * (P2.x - V.x) + (P1.y - V.y) * (P2.y - V.y)) / (d1 * d2);
+      const deg = (Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI).toFixed(1);
+      const bx = (P1.x - V.x) / d1 + (P2.x - V.x) / d2;
+      const by = (P1.y - V.y) / d1 + (P2.y - V.y) / d2;
+      const bl = Math.hypot(bx, by) || 1;
+      pushUndo(sid);
+      const lblObj = {
+        type: 'chu',
+        x: V.x + (bx / bl) * 28 - 14,
+        y: V.y + (by / bl) * 28 - 8,
+        text: `${deg}°`,
+        fontSize: 15,
+        color: col,
+        measureAngleRef: { p1Ref, vRef, p2Ref }
+      };
+      ensureGeomId(lblObj);
+      list.push(lblObj);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify(`📐 Góc đo được: ${deg}° (tự động cập nhật khi kéo đỉnh!)`);
+      return;
+    }
+
     if (gs.mode === 'duong_qua_2_diem') {
       let pRef = sp;
       if (!pRef) {
@@ -11052,23 +11402,37 @@
     };
     return {
       toan: [
+        // 1. Nhóm ĐIỂM
         { id: 'diem_truot', label: '🎯 Điểm trượt trên hình', action: () => startGeomConstruction('diem_tren_doi_tuong') },
-        { id: 'duong_qua_2_diem', label: '⟷ Đường thẳng qua 2 điểm', action: () => startGeomConstruction('duong_qua_2_diem') },
         { id: 'trung_diem', label: '📍 Trung điểm', action: () => startGeomConstruction('trung_diem') },
-        { id: 'trung_truc', label: '📐 Đường trung trực', action: () => startGeomConstruction('trung_truc') },
+        { id: 'giao_diem', label: '✕ Giao điểm 2 đường', action: () => startGeomConstruction('giao_diem') },
+        { id: 'chan_vg', label: '📐 Chân đường cao', action: () => startGeomConstruction('chan_vuong_goc') },
+        { id: 'doi_xung_tam', label: '⊙ Đối xứng qua điểm', action: () => startGeomConstruction('doi_xung_tam') },
+        { id: 'doi_xung_truc', label: '🪞 Đối xứng qua đường', action: () => startGeomConstruction('doi_xung_truc') },
+        // 2. Nhóm ĐOẠN & TIA
+        { id: 'doan_thang_2_diem', label: '╱ Đoạn thẳng qua 2 điểm', action: () => startGeomConstruction('doan_thang_2_diem') },
+        { id: 'tia_2_diem', label: '↦ Tia gốc A qua B', action: () => startGeomConstruction('tia_2_diem') },
+        // 3. Nhóm ĐƯỜNG
+        { id: 'duong_qua_2_diem', label: '⟷ Đường thẳng qua 2 điểm', action: () => startGeomConstruction('duong_qua_2_diem') },
         { id: 'song_song', label: '⫽ Đường song song', action: () => startGeomConstruction('song_song') },
         { id: 'vuong_goc', label: '⟂ Đường vuông góc', action: () => startGeomConstruction('vuong_goc') },
-        { id: 'goc_vuong', label: '∟ Ký hiệu góc vuông', action: () => startGeomConstruction('ky_hieu_goc_vuong') },
-        { id: 'goc_nhon', label: '∠ Ký hiệu góc', action: () => startGeomConstruction('ky_hieu_goc') },
-        { id: 'chan_vg', label: '📐 Chân đường cao', action: () => startGeomConstruction('chan_vuong_goc') },
-        { id: 'giao_diem', label: '✕ Giao điểm 2 đường', action: () => startGeomConstruction('giao_diem') },
-        { id: 'noi_tiep', label: '⭕ ĐT nội tiếp Δ', action: () => startGeomConstruction('tron_noi_tiep') },
-        { id: 'ngoai_tiep', label: '⭕ ĐT ngoại tiếp Δ', action: () => startGeomConstruction('tron_ngoai_tiep') },
+        { id: 'trung_truc', label: '📐 Đường trung trực', action: () => startGeomConstruction('trung_truc') },
+        { id: 'duong_phan_giac', label: '∠ Đường phân giác (3 điểm)', action: () => startGeomConstruction('duong_phan_giac') },
+        // 4. Nhóm ĐƯỜNG TRÒN
         { id: 'dt_tam_diem', label: '⭕ ĐT (Tâm & 1 điểm)', action: () => startGeomConstruction('duong_tron_tam_diem') },
         { id: 'dt_duong_kinh', label: '⭕ ĐT đường kính 2 điểm', action: () => startGeomConstruction('duong_tron_duong_kinh') },
+        { id: 'dt_compa', label: '⭕ ĐT Compa (Tâm & R=AB)', action: () => startGeomConstruction('duong_tron_compa') },
+        { id: 'noi_tiep', label: '⭕ ĐT nội tiếp Δ', action: () => startGeomConstruction('tron_noi_tiep') },
+        { id: 'ngoai_tiep', label: '⭕ ĐT ngoại tiếp Δ', action: () => startGeomConstruction('tron_ngoai_tiep') },
         { id: 'tiep_tuyen', label: '📐 Tiếp tuyến ĐT', action: () => startGeomConstruction('tiep_tuyen') },
         { id: 'nua_dt', label: '🌓 Nửa đường tròn (O, AB)', action: () => insertPresetShape('nua_duong_tron', 'Nửa đường tròn tâm O, đường kính AB') },
         { id: 'cung_quet', label: '↪ Cung quét ngoài ĐT', action: () => startGeomConstruction('cung_quet_tron') },
+        // 5. Nhóm GÓC & ĐO ĐẠC
+        { id: 'goc_vuong', label: '∟ Ký hiệu góc vuông', action: () => startGeomConstruction('ky_hieu_goc_vuong') },
+        { id: 'goc_nhon', label: '∠ Ký hiệu góc', action: () => startGeomConstruction('ky_hieu_goc') },
+        { id: 'do_do_dai', label: '📏 Đo độ dài đoạn', action: () => startGeomConstruction('do_do_dai') },
+        { id: 'do_goc', label: '📐 Đo số đo góc (3 điểm)', action: () => startGeomConstruction('do_goc') },
+        // 6. Không gian
         { id: 'hinh_chop', label: '🔺 Hình chóp S.ABCD', action: () => insertPresetShape('hinh_chop', 'Hình chóp S.ABCD') }
       ],
       ly10: [
@@ -15487,7 +15851,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261207.091515';
+        rubikFrameEl.src = './rubik/index.html?v=20261207.091947';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
