@@ -576,10 +576,6 @@
           if (fItem.betaDeg > 0) ctx.arc(g.bx, blockCenterY, rArc, -fItem.betaRad, 0);
           else ctx.arc(g.bx, blockCenterY, rArc, 0, -fItem.betaRad);
           ctx.stroke();
-          ctx.font = `700 ${Math.round(10.5 * sc)}px "Be Vietnam Pro", sans-serif`;
-          ctx.fillStyle = fCol;
-          const midA = -fItem.betaRad * 0.5;
-          ctx.fillText(`${Math.abs(Math.round(fItem.betaDeg))}°`, g.bx + Math.cos(midA) * (rArc + 13 * sc), blockCenterY + Math.sin(midA) * (rArc + 13 * sc));
           ctx.restore();
         }
 
