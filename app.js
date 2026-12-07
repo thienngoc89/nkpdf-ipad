@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261207.091947').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261207.093500').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -6732,6 +6732,24 @@
           obj.y = 2 * c.y - s.y;
         }
       }
+      if (obj.type === 'diem' && Array.isArray(obj.centroidRef) && obj.centroidRef.length === 3) {
+        const p1 = resolvePointRef(list, obj.centroidRef[0]);
+        const p2 = resolvePointRef(list, obj.centroidRef[1]);
+        const p3 = resolvePointRef(list, obj.centroidRef[2]);
+        if (p1 && p2 && p3) {
+          obj.x = (p1.x + p2.x + p3.x) / 3;
+          obj.y = (p1.y + p2.y + p3.y) / 3;
+        }
+      }
+      if (obj.type === 'diem' && obj.ratioRef) {
+        const rr = obj.ratioRef;
+        const p1 = resolvePointRef(list, rr.p1Ref);
+        const p2 = resolvePointRef(list, rr.p2Ref);
+        if (p1 && p2) {
+          obj.x = p1.x + rr.k * (p2.x - p1.x);
+          obj.y = p1.y + rr.k * (p2.y - p1.y);
+        }
+      }
       if (obj.type === 'diem' && obj.symPointRef) {
         const s = list.find((o) => o && o.id === obj.symPointRef.srcId);
         const c = list.find((o) => o && o.id === obj.symPointRef.centerId);
@@ -9997,6 +10015,10 @@
       duong_tron_compa: '⭕ <b>Compa (Tâm O, R = đoạn AB):</b> Bước 1: Chạm <b>tâm đường tròn O</b>.',
       do_do_dai: '📏 <b>Đo độ dài đoạn thẳng:</b> Chạm vào <b>đoạn thẳng / cạnh hình</b> cần đo.',
       do_goc: '📐 <b>Đo số đo góc (3 điểm A, B, C):</b> Bước 1: Chạm <b>điểm A</b> trên cạnh thứ nhất.',
+      trong_tam_3_diem: '📍 <b>Trọng tâm tam giác (3 điểm):</b> Bước 1: Chạm <b>đỉnh thứ nhất</b>.',
+      chia_doan_ti_so: '📍 <b>Chia đoạn AB theo tỉ số k:</b> Bước 1: Chạm <b>điểm đầu A</b>.',
+      vecto_2_diem: '→ <b>Vectơ AB (2 điểm):</b> Bước 1: Chạm <b>điểm gốc A</b>.',
+      ky_hieu_bang_nhau: '≍ <b>Ký hiệu đoạn bằng nhau:</b> Chạm vào <b>đoạn thẳng / cạnh hình</b>.',
       tron_noi_tiep: '⭕ <b>Đường tròn nội tiếp:</b> Chạm vào <b>tam giác</b> (hoặc lần lượt 3 đỉnh A, B, C).',
       tron_ngoai_tiep: '⭕ <b>Đường tròn ngoại tiếp:</b> Chạm vào <b>tam giác</b> (hoặc lần lượt 3 đỉnh A, B, C).',
       tiep_tuyen: '📐 <b>Tiếp tuyến đường tròn:</b> Bước 1: Chạm vào <b>đường tròn</b>.',
@@ -10620,6 +10642,155 @@
       setTool('chinh_hinh_dong');
       setGeomGuide('Sẵn sàng.');
       redrawSurface(sid);
+      return;
+    }
+
+    if (gs.mode === 'trong_tam_3_diem') {
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length < 3) {
+        setGeomGuide(`Bước ${gs.picks.length + 1}: Chạm <b>đỉnh thứ ${gs.picks.length + 1}</b>.`);
+        redrawSurface(sid);
+        return;
+      }
+      const [r1, r2, r3] = gs.picks;
+      const p1 = resolvePointRef(list, r1) || r1;
+      const p2 = resolvePointRef(list, r2) || r2;
+      const p3 = resolvePointRef(list, r3) || r3;
+      pushUndo(sid);
+      state.showLabels = true;
+      const lbl = list.some((o) => o && !o.hidden && o.text === 'G') ? nextPointLabel(list) : 'G';
+      const gPt = {
+        type: 'diem',
+        x: (p1.x + p2.x + p3.x) / 3,
+        y: (p1.y + p2.y + p3.y) / 3,
+        text: lbl, color: col,
+        centroidRef: [r1, r2, r3]
+      };
+      ensureGeomId(gPt);
+      list.push(gPt);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify(`📍 Đã dựng trọng tâm ${lbl}!`);
+      return;
+    }
+
+    if (gs.mode === 'chia_doan_ti_so') {
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) {
+        setGeomGuide('Bước 2: Chạm <b>điểm cuối B</b>.');
+        redrawSurface(sid);
+        return;
+      }
+      const rawK = prompt('Nhập tỉ số k = AM / AB (VD: 1/3, 2/3, 0.25, -0.5):', '1/3');
+      if (rawK === null) { geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); return; }
+      let kVal = NaN;
+      const frac = rawK.trim().match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/);
+      if (frac && Number(frac[2]) !== 0) kVal = Number(frac[1]) / Number(frac[2]);
+      else kVal = Number(rawK.trim().replace(',', '.'));
+      if (!Number.isFinite(kVal)) { notify('⚠️ Tỉ số không hợp lệ!'); gs.picks.pop(); return; }
+      const [r1, r2] = gs.picks;
+      const p1 = resolvePointRef(list, r1) || r1;
+      const p2 = resolvePointRef(list, r2) || r2;
+      pushUndo(sid);
+      state.showLabels = true;
+      const lbl = nextPointLabel(list);
+      const mPt = {
+        type: 'diem',
+        x: p1.x + kVal * (p2.x - p1.x),
+        y: p1.y + kVal * (p2.y - p1.y),
+        text: lbl, color: col,
+        ratioRef: { p1Ref: r1, p2Ref: r2, k: kVal }
+      };
+      ensureGeomId(mPt);
+      list.push(mPt);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify(`📍 Đã dựng điểm ${lbl} với tỉ số k = ${rawK.trim()}!`);
+      return;
+    }
+
+    if (gs.mode === 'vecto_2_diem') {
+      let pRef = sp;
+      if (!pRef) {
+        const lbl = nextPointLabel();
+        pushUndo(sid);
+        const pObj = { type: 'diem', x: pt.x, y: pt.y, text: lbl, color: col };
+        ensureGeomId(pObj);
+        list.push(pObj);
+        pRef = { kind: 'diem', id: pObj.id, x: pt.x, y: pt.y };
+      }
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) {
+        setGeomGuide('Bước 2: Chạm <b>điểm ngọn B</b> của vectơ.');
+        redrawSurface(sid);
+        return;
+      }
+      const [r1, r2] = gs.picks;
+      const p1 = resolvePointRef(list, r1) || r1;
+      const p2 = resolvePointRef(list, r2) || r2;
+      if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 2) { gs.picks.pop(); return; }
+      pushUndo(sid);
+      const vec = {
+        type: 'mui_ten',
+        x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+        p1Ref: r1, p2Ref: r2,
+        color: col, width: Math.max(2, w), dashed: state.dashed
+      };
+      ensureGeomId(vec);
+      list.push(vec);
+      syncLinkedEndpoints(list);
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify('→ Đã dựng vectơ nối 2 điểm!');
+      return;
+    }
+
+    if (gs.mode === 'ky_hieu_bang_nhau') {
+      const seg = findNearestStraightTarget(list, pos.x, pos.y, 34 / zoom);
+      if (!seg) { notify('⚠️ Hãy chạm vào đoạn thẳng hoặc cạnh hình!'); return; }
+      const dx = seg.p2.x - seg.p1.x, dy = seg.p2.y - seg.p1.y, len = Math.max(1e-4, Math.hypot(dx, dy));
+      const mx = (seg.p1.x + seg.p2.x) * 0.5, my = (seg.p1.y + seg.p2.y) * 0.5;
+      const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      pushUndo(sid);
+      const cnt = (seg.obj._eqTickCount = ((seg.obj._eqTickCount || 0) % 2) + 1);
+      const offs = cnt === 1 ? [0] : [-3.5, 3.5];
+      offs.forEach((off) => {
+        list.push({
+          type: 'duong',
+          x1: mx + ux * off - nx * 7, y1: my + uy * off - ny * 7,
+          x2: mx + ux * off + nx * 7, y2: my + uy * off + ny * 7,
+          color: seg.obj.color || col, width: Math.max(1.6, w * 0.75)
+        });
+      });
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify(`≍ Đã đánh dấu ${cnt} gạch bằng nhau!`);
       return;
     }
 
@@ -11405,20 +11576,24 @@
         // 1. Nhóm ĐIỂM
         { id: 'diem_truot', label: '🎯 Điểm trượt trên hình', action: () => startGeomConstruction('diem_tren_doi_tuong') },
         { id: 'trung_diem', label: '📍 Trung điểm', action: () => startGeomConstruction('trung_diem') },
+        { id: 'trong_tam', label: '📍 Trọng tâm Δ (3 điểm)', action: () => startGeomConstruction('trong_tam_3_diem') },
+        { id: 'chia_doan', label: '📍 Điểm chia đoạn tỉ số k', action: () => startGeomConstruction('chia_doan_ti_so') },
         { id: 'giao_diem', label: '✕ Giao điểm 2 đường', action: () => startGeomConstruction('giao_diem') },
         { id: 'chan_vg', label: '📐 Chân đường cao', action: () => startGeomConstruction('chan_vuong_goc') },
         { id: 'doi_xung_tam', label: '⊙ Đối xứng qua điểm', action: () => startGeomConstruction('doi_xung_tam') },
         { id: 'doi_xung_truc', label: '🪞 Đối xứng qua đường', action: () => startGeomConstruction('doi_xung_truc') },
-        // 2. Nhóm ĐOẠN & TIA
+        // 2. Nhóm ĐOẠN, TIA & VECTƠ
         { id: 'doan_thang_2_diem', label: '╱ Đoạn thẳng qua 2 điểm', action: () => startGeomConstruction('doan_thang_2_diem') },
         { id: 'tia_2_diem', label: '↦ Tia gốc A qua B', action: () => startGeomConstruction('tia_2_diem') },
+        { id: 'vecto_2_diem', label: '→ Vectơ AB (2 điểm)', action: () => startGeomConstruction('vecto_2_diem') },
+        { id: 'bang_nhau', label: '≍ Ký hiệu bằng nhau (|, ||)', action: () => startGeomConstruction('ky_hieu_bang_nhau') },
         // 3. Nhóm ĐƯỜNG
         { id: 'duong_qua_2_diem', label: '⟷ Đường thẳng qua 2 điểm', action: () => startGeomConstruction('duong_qua_2_diem') },
         { id: 'song_song', label: '⫽ Đường song song', action: () => startGeomConstruction('song_song') },
         { id: 'vuong_goc', label: '⟂ Đường vuông góc', action: () => startGeomConstruction('vuong_goc') },
         { id: 'trung_truc', label: '📐 Đường trung trực', action: () => startGeomConstruction('trung_truc') },
         { id: 'duong_phan_giac', label: '∠ Đường phân giác (3 điểm)', action: () => startGeomConstruction('duong_phan_giac') },
-        // 4. Nhóm ĐƯỜNG TRÒN
+        // 4. Nhóm ĐƯỜNG TRÒN & CONIC
         { id: 'dt_tam_diem', label: '⭕ ĐT (Tâm & 1 điểm)', action: () => startGeomConstruction('duong_tron_tam_diem') },
         { id: 'dt_duong_kinh', label: '⭕ ĐT đường kính 2 điểm', action: () => startGeomConstruction('duong_tron_duong_kinh') },
         { id: 'dt_compa', label: '⭕ ĐT Compa (Tâm & R=AB)', action: () => startGeomConstruction('duong_tron_compa') },
@@ -11427,13 +11602,27 @@
         { id: 'tiep_tuyen', label: '📐 Tiếp tuyến ĐT', action: () => startGeomConstruction('tiep_tuyen') },
         { id: 'nua_dt', label: '🌓 Nửa đường tròn (O, AB)', action: () => insertPresetShape('nua_duong_tron', 'Nửa đường tròn tâm O, đường kính AB') },
         { id: 'cung_quet', label: '↪ Cung quét ngoài ĐT', action: () => startGeomConstruction('cung_quet_tron') },
+        { id: 'dt_luong_giac', label: '⭕ Đường tròn lượng giác', action: () => insertPresetShape('duong_tron_luong_giac', 'Đường tròn lượng giác') },
+        { id: 'conic_elip', label: '⬭ Elip chuẩn (F₁, F₂)', action: () => insertPresetShape('conic_elip', 'Elip chuẩn (F₁, F₂)') },
         // 5. Nhóm GÓC & ĐO ĐẠC
         { id: 'goc_vuong', label: '∟ Ký hiệu góc vuông', action: () => startGeomConstruction('ky_hieu_goc_vuong') },
         { id: 'goc_nhon', label: '∠ Ký hiệu góc', action: () => startGeomConstruction('ky_hieu_goc') },
         { id: 'do_do_dai', label: '📏 Đo độ dài đoạn', action: () => startGeomConstruction('do_do_dai') },
         { id: 'do_goc', label: '📐 Đo số đo góc (3 điểm)', action: () => startGeomConstruction('do_goc') },
-        // 6. Không gian
-        { id: 'hinh_chop', label: '🔺 Hình chóp S.ABCD', action: () => insertPresetShape('hinh_chop', 'Hình chóp S.ABCD') }
+        // 6. Nhóm KHÔNG GIAN (Lớp 11–12)
+        { id: 'hinh_chop_3', label: '🔺 Hình chóp S.ABC (Tứ diện)', action: () => insertPresetShape('hinh_chop_tam_giac', 'Hình chóp S.ABC') },
+        { id: 'hinh_chop', label: '🔺 Hình chóp S.ABCD', action: () => insertPresetShape('hinh_chop', 'Hình chóp S.ABCD') },
+        { id: 'hinh_chop_deu', label: '🔺 Hình chóp đều S.ABCD (SO)', action: () => insertPresetShape('hinh_chop_deu', 'Hình chóp đều S.ABCD') },
+        { id: 'lang_tru_3', label: "⬡ Lăng trụ đứng ABC.A'B'C'", action: () => insertPresetShape('lang_tru_tam_giac', "Lăng trụ ABC.A'B'C'") },
+        { id: 'hinh_hop', label: "🧊 Hình hộp / Lập phương", action: () => insertPresetShape('hinh_hop', "Hình hộp ABCD.A'B'C'D'") },
+        { id: 'hinh_non', label: '🍦 Hình nón (S, O, R)', action: () => insertPresetShape('hinh_non', 'Hình nón') },
+        { id: 'hinh_tru', label: "🛢 Hình trụ (O, O', R)", action: () => insertPresetShape('hinh_tru', 'Hình trụ') },
+        { id: 'hinh_cau', label: '🌐 Hình cầu (O, R)', action: () => insertPresetShape('hinh_cau', 'Hình cầu') },
+        // 7. Nhóm ĐỒ THỊ HÀM SỐ (Lớp 12)
+        { id: 'dt_bac3', label: '📈 Đồ thị bậc 3 (2 cực trị)', action: () => insertPresetShape('do_thi_bac_3', 'Đồ thị hàm bậc 3') },
+        { id: 'dt_bac4', label: '📈 Đồ thị bậc 4 trùng phương', action: () => insertPresetShape('do_thi_bac_4', 'Đồ thị hàm bậc 4') },
+        { id: 'dt_phanthuc', label: '📈 Đồ thị (ax+b)/(cx+d) + TC', action: () => insertPresetShape('do_thi_phan_thuc', 'Đồ thị hàm phân thức 1/1') },
+        { id: 'dt_mulog', label: '📈 Đồ thị Mũ & Logarit', action: () => insertPresetShape('do_thi_mu_log', 'Đồ thị Mũ & Logarit') }
       ],
       ly10: [
         { id: 'dyn_s01', label: '⚡ ĐL II: MP ngang (D01–D05)', action: () => insertPresetShape('vl10_dyn_s01_horizontal', 'ĐL II Newton: Mặt phẳng ngang (D01–D05)') },
@@ -11784,8 +11973,13 @@
 
   document.getElementById('gbtn-conic')?.addEventListener('click', () => {
     showGeomSubmenu([
+      { label: '⬭ Elip chuẩn (2 tiêu điểm F₁, F₂)', action: () => insertPresetShape('conic_elip', 'Elip chuẩn (F₁, F₂)') },
       { label: '📐 Đồ thị Parabol chuẩn (Kéo được đỉnh)', action: () => insertPresetShape('conic_parabol', 'Đồ thị Parabol') },
       { label: '⚡ Hyperbol 2 nhánh chuẩn', action: () => insertPresetShape('conic_hyperbol', 'Đồ thị Hyperbol 2 nhánh') },
+      { label: '📈 Đồ thị hàm bậc 3 (2 cực trị)', action: () => insertPresetShape('do_thi_bac_3', 'Đồ thị hàm bậc 3') },
+      { label: '📈 Đồ thị bậc 4 trùng phương', action: () => insertPresetShape('do_thi_bac_4', 'Đồ thị hàm bậc 4') },
+      { label: '📈 Đồ thị (ax+b)/(cx+d) + Tiệm cận', action: () => insertPresetShape('do_thi_phan_thuc', 'Đồ thị hàm phân thức 1/1') },
+      { label: '📈 Đồ thị Mũ & Logarit', action: () => insertPresetShape('do_thi_mu_log', 'Đồ thị Mũ & Logarit') },
       { label: '📈 Đường đẳng nhiệt p = k/V (Kéo vẽ)', action: () => { setTool('dung_dang_nhiet'); geomSubmenu.classList.add('hidden'); notify('📈 Kéo trên trang để dựng đường cong đẳng nhiệt p = k/V.'); } },
       { label: '📊 Mẫu 2 đường đẳng nhiệt T₂ > T₁', action: () => insertPresetShape('dang_nhiet_pv', 'Đồ thị 2 đường đẳng nhiệt T₂ > T₁') }
     ]);
@@ -15851,7 +16045,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261207.091947';
+        rubikFrameEl.src = './rubik/index.html?v=20261207.093500';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

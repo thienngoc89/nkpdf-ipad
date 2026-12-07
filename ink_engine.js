@@ -6518,6 +6518,62 @@ window.NKInkEngine = (function () {
         points: [{ x: cx - 75, y: cy - 48 }, { x: cx + 25, y: cy - 48 }, { x: cx + 85, y: cy + 48 }, { x: cx - 75, y: cy + 48 }],
         vertexLabels: ['A', 'B', 'C', 'D'], color: c, width: w
       });
+    } else if (shapeId === 'conic_elip') {
+      const a = 110, b = 62, cF = Math.sqrt(a * a - b * b);
+      out.push({ type: 'mui_ten', x1: cx - a - 25, y1: cy, x2: cx + a + 25, y2: cy, color: c, width: 1.5 });
+      out.push({ type: 'mui_ten', x1: cx, y1: cy + b + 25, x2: cx, y2: cy - b - 25, color: c, width: 1.5 });
+      out.push({ type: 'elip', isCircle: false, x: cx - a, y: cy - b, w: a * 2, h: b * 2, color: c, width: w });
+      out.push({ type: 'diem', x: cx - cF, y: cy, text: 'F₁', color: '#EF4444' });
+      out.push({ type: 'diem', x: cx + cF, y: cy, text: 'F₂', color: '#EF4444' });
+      out.push({ type: 'chu', x: cx + a + 18, y: cy + 16, text: 'x', color: c, fontSize: 15 });
+      out.push({ type: 'chu', x: cx + 8, y: cy - b - 18, text: 'y', color: c, fontSize: 15 });
+    } else if (shapeId === 'do_thi_bac_3' || shapeId === 'do_thi_bac_4' || shapeId === 'do_thi_phan_thuc' || shapeId === 'do_thi_mu_log') {
+      out.push({ type: 'mui_ten', x1: cx - 125, y1: cy, x2: cx + 125, y2: cy, color: c, width: 1.5 });
+      out.push({ type: 'mui_ten', x1: cx, y1: cy + 115, x2: cx, y2: cy - 115, color: c, width: 1.5 });
+      out.push({ type: 'chu', x: cx + 114, y: cy + 16, text: 'x', color: c, fontSize: 14 });
+      out.push({ type: 'chu', x: cx + 8, y: cy - 104, text: 'y', color: c, fontSize: 14 });
+      out.push({ type: 'chu', x: cx - 14, y: cy + 16, text: 'O', color: c, fontSize: 14 });
+      if (shapeId === 'do_thi_bac_3') {
+        const pts = [];
+        for (let i = -36; i <= 36; i++) {
+          const x = i * 0.06, y = x * x * x - 3 * x;
+          if (Math.abs(y) <= 3.2) pts.push({ x: cx + x * 38, y: cy - y * 30 });
+        }
+        out.push({ type: 'but', isPolyline: true, points: pts, color: '#2563EB', width: Math.max(2, w) });
+      } else if (shapeId === 'do_thi_bac_4') {
+        const pts = [];
+        for (let i = -34; i <= 34; i++) {
+          const x = i * 0.055, y = x * x * x * x - 2 * x * x;
+          if (y <= 3.2) pts.push({ x: cx + x * 44, y: cy - y * 36 });
+        }
+        out.push({ type: 'but', isPolyline: true, points: pts, color: '#2563EB', width: Math.max(2, w) });
+      } else if (shapeId === 'do_thi_phan_thuc') {
+        const xAsym = cx + 28, yAsym = cy - 28;
+        out.push({ type: 'duong', x1: xAsym, y1: cy - 105, x2: xAsym, y2: cy + 105, color: '#EF4444', width: 1.3, dashed: true });
+        out.push({ type: 'duong', x1: cx - 115, y1: yAsym, x2: cx + 115, y2: yAsym, color: '#EF4444', width: 1.3, dashed: true });
+        const pL = [], pR = [];
+        for (let i = 1; i <= 36; i++) {
+          const d = 10 + i * 2.5, dy = 1800 / d;
+          if (dy <= 95) {
+            pR.push({ x: xAsym + d * 0.85, y: yAsym - dy });
+            pL.push({ x: xAsym - d * 0.85, y: yAsym + dy });
+          }
+        }
+        out.push({ type: 'but', isPolyline: true, points: pL.reverse(), color: '#2563EB', width: Math.max(2, w) });
+        out.push({ type: 'but', isPolyline: true, points: pR, color: '#2563EB', width: Math.max(2, w) });
+      } else {
+        const pExp = [], pLog = [];
+        for (let i = -32; i <= 32; i++) {
+          const x = i * 0.08, ye = Math.pow(2, x);
+          if (ye <= 4.2) pExp.push({ x: cx + x * 32, y: cy - ye * 24 });
+        }
+        for (let i = 1; i <= 38; i++) {
+          const x = i * 0.12, yl = Math.log2(x);
+          if (yl >= -3.4 && yl <= 3.4) pLog.push({ x: cx + x * 24, y: cy - yl * 32 });
+        }
+        out.push({ type: 'but', isPolyline: true, points: pExp, color: '#2563EB', width: Math.max(2, w) });
+        out.push({ type: 'but', isPolyline: true, points: pLog, color: '#16A34A', width: Math.max(2, w) });
+      }
     } else if (shapeId === 'conic_parabol') {
       const pts = [];
       for (let i = -30; i <= 30; i++) {
@@ -6881,6 +6937,55 @@ window.NKInkEngine = (function () {
       out.push({ type: 'chu', x: B.x - 14, y: B.y + 16, text: 'B', color: c, fontSize: 16 });
       out.push({ type: 'chu', x: C.x + 8, y: C.y + 14, text: 'C', color: c, fontSize: 16 });
       out.push({ type: 'chu', x: D.x + 8, y: D.y - 2, text: 'D', color: c, fontSize: 16 });
+    } else if (shapeId === 'hinh_chop_tam_giac') {
+      const S = { x: cx - 10, y: cy - 95 }, A = { x: cx - 90, y: cy + 40 }, B = { x: cx - 10, y: cy + 85 }, C = { x: cx + 90, y: cy + 40 };
+      [[S, A], [S, B], [S, C], [A, B], [B, C]].forEach(([p, q]) => out.push({ type: 'duong', x1: p.x, y1: p.y, x2: q.x, y2: q.y, color: c, width: w }));
+      out.push({ type: 'duong', x1: A.x, y1: A.y, x2: C.x, y2: C.y, color: c, width: w, dashed: true });
+      [[S, 'S', -5, -8], [A, 'A', -16, 4], [B, 'B', -6, 18], [C, 'C', 8, 4]].forEach(([p, t, dx, dy]) => out.push({ type: 'chu', x: p.x + dx, y: p.y + dy, text: t, color: c, fontSize: 16 }));
+    } else if (shapeId === 'hinh_chop_deu') {
+      const S = { x: cx, y: cy - 100 }, A = { x: cx - 80, y: cy + 25 }, B = { x: cx - 45, y: cy + 75 }, C = { x: cx + 80, y: cy + 75 }, D = { x: cx + 45, y: cy + 25 };
+      const O = { x: (A.x + C.x) * 0.5, y: (A.y + C.y) * 0.5 };
+      [[S, A], [S, B], [S, C], [A, B], [B, C], [C, D]].forEach(([p, q]) => out.push({ type: 'duong', x1: p.x, y1: p.y, x2: q.x, y2: q.y, color: c, width: w }));
+      [[S, D], [A, D], [A, C], [B, D], [S, O]].forEach(([p, q]) => out.push({ type: 'duong', x1: p.x, y1: p.y, x2: q.x, y2: q.y, color: c, width: w, dashed: true }));
+      [[S, 'S', -5, -8], [A, 'A', -16, 4], [B, 'B', -14, 16], [C, 'C', 8, 14], [D, 'D', 8, -2], [O, 'O', 6, 14]].forEach(([p, t, dx, dy]) => out.push({ type: 'chu', x: p.x + dx, y: p.y + dy, text: t, color: c, fontSize: 15 }));
+    } else if (shapeId === 'lang_tru_tam_giac') {
+      const A = { x: cx - 75, y: cy + 45 }, B = { x: cx - 5, y: cy + 85 }, C = { x: cx + 75, y: cy + 45 };
+      const Ap = { x: A.x, y: A.y - 125 }, Bp = { x: B.x, y: B.y - 125 }, Cp = { x: C.x, y: C.y - 125 };
+      [[Ap, Bp], [Bp, Cp], [Cp, Ap], [A, B], [B, C], [A, Ap], [B, Bp], [C, Cp]].forEach(([p, q]) => out.push({ type: 'duong', x1: p.x, y1: p.y, x2: q.x, y2: q.y, color: c, width: w }));
+      out.push({ type: 'duong', x1: A.x, y1: A.y, x2: C.x, y2: C.y, color: c, width: w, dashed: true });
+      [[A, 'A', -16, 4], [B, 'B', -6, 18], [C, 'C', 8, 4], [Ap, "A'", -18, -4], [Bp, "B'", -6, -8], [Cp, "C'", 8, -4]].forEach(([p, t, dx, dy]) => out.push({ type: 'chu', x: p.x + dx, y: p.y + dy, text: t, color: c, fontSize: 15 }));
+    } else if (shapeId === 'hinh_hop') {
+      const offX = 36, offY = -28, W = 105, H = 105;
+      const A = { x: cx - 70, y: cy + 65 }, B = { x: A.x + W, y: A.y }, C = { x: B.x + offX, y: B.y + offY }, D = { x: A.x + offX, y: A.y + offY };
+      const Ap = { x: A.x, y: A.y - H }, Bp = { x: B.x, y: B.y - H }, Cp = { x: C.x, y: C.y - H }, Dp = { x: D.x, y: D.y - H };
+      [[A, B], [B, C], [A, Ap], [B, Bp], [C, Cp], [Ap, Bp], [Bp, Cp], [Cp, Dp], [Dp, Ap]].forEach(([p, q]) => out.push({ type: 'duong', x1: p.x, y1: p.y, x2: q.x, y2: q.y, color: c, width: w }));
+      [[A, D], [D, C], [D, Dp]].forEach(([p, q]) => out.push({ type: 'duong', x1: p.x, y1: p.y, x2: q.x, y2: q.y, color: c, width: w, dashed: true }));
+      [[A, 'A', -14, 14], [B, 'B', 6, 14], [C, 'C', 8, 4], [D, 'D', -14, -2], [Ap, "A'", -16, -4], [Bp, "B'", 4, 14], [Cp, "C'", 8, -4], [Dp, "D'", -12, -8]].forEach(([p, t, dx, dy]) => out.push({ type: 'chu', x: p.x + dx, y: p.y + dy, text: t, color: c, fontSize: 14 }));
+    } else if (shapeId === 'hinh_non') {
+      const rx = 75, ry = 22, S = { x: cx, y: cy - 95 }, O = { x: cx, y: cy + 55 };
+      out.push({ type: 'elip', isCircle: false, x: O.x - rx, y: O.y - ry, w: rx * 2, h: ry * 2, color: c, width: w });
+      out.push({ type: 'duong', x1: S.x, y1: S.y, x2: O.x - rx, y2: O.y, color: c, width: w });
+      out.push({ type: 'duong', x1: S.x, y1: S.y, x2: O.x + rx, y2: O.y, color: c, width: w });
+      out.push({ type: 'duong', x1: S.x, y1: S.y, x2: O.x, y2: O.y, color: c, width: 1.5, dashed: true });
+      out.push({ type: 'duong', x1: O.x, y1: O.y, x2: O.x + rx, y2: O.y, color: c, width: 1.5, dashed: true });
+      out.push({ type: 'chu', x: S.x - 5, y: S.y - 8, text: 'S', color: c, fontSize: 16 });
+      out.push({ type: 'chu', x: O.x - 14, y: O.y + 4, text: 'O', color: c, fontSize: 15 });
+    } else if (shapeId === 'hinh_tru') {
+      const rx = 68, ry = 20, h = 125, O1 = { x: cx, y: cy - h * 0.5 }, O2 = { x: cx, y: cy + h * 0.5 };
+      out.push({ type: 'elip', isCircle: false, x: O1.x - rx, y: O1.y - ry, w: rx * 2, h: ry * 2, color: c, width: w });
+      out.push({ type: 'elip', isCircle: false, x: O2.x - rx, y: O2.y - ry, w: rx * 2, h: ry * 2, color: c, width: w });
+      out.push({ type: 'duong', x1: O1.x - rx, y1: O1.y, x2: O2.x - rx, y2: O2.y, color: c, width: w });
+      out.push({ type: 'duong', x1: O1.x + rx, y1: O1.y, x2: O2.x + rx, y2: O2.y, color: c, width: w });
+      out.push({ type: 'duong', x1: O1.x, y1: O1.y, x2: O2.x, y2: O2.y, color: c, width: 1.5, dashed: true });
+      out.push({ type: 'chu', x: O1.x - 14, y: O1.y + 4, text: "O'", color: c, fontSize: 15 });
+      out.push({ type: 'chu', x: O2.x - 14, y: O2.y + 4, text: 'O', color: c, fontSize: 15 });
+    } else if (shapeId === 'hinh_cau') {
+      const r = 85;
+      out.push({ type: 'elip', isCircle: true, x: cx - r, y: cy - r, w: r * 2, h: r * 2, color: c, width: w });
+      out.push({ type: 'elip', isCircle: false, x: cx - r, y: cy - r * 0.28, w: r * 2, h: r * 0.56, color: c, width: 1.5, dashed: true });
+      out.push({ type: 'diem', x: cx, y: cy, text: 'O', color: c });
+      out.push({ type: 'duong', x1: cx, y1: cy, x2: cx + r * 0.85, y2: cy - r * 0.4, color: c, width: 1.5, dashed: true });
+      out.push({ type: 'chu', x: cx + r * 0.4, y: cy - r * 0.25, text: 'R', color: c, fontSize: 15 });
     } else if (shapeId === 'nem_ngang' || shapeId === 'nem_xien') {
       const isOblique = shapeId === 'nem_xien';
       out.push({
