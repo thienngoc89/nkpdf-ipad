@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261208.112626').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261208.114018').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -11048,11 +11048,6 @@
       return;
     }
 
-    if (gs.mode === 'do_goc') {
-      if (!sp) { notify('⚠️ Hãy chạm lần lượt vào 3 điểm A, B (đỉnh góc), C!'); return; }
-      gs.picks.push(sp);
-      if (gs.picks.length === 1) { setGeomGuide('Bước 2: Chạm <b>đỉnh góc B</b>.'); return; }
-      if (gs.picks.length === 2) { setGeomGuide('Bước 3: Chạm <b>điểm C</b> trên cạnh thứ hai.'); return; }
       const [p1Ref, vRef, p2Ref] = gs.picks;
       const P1 = resolvePointRef(list, p1Ref) || p1Ref;
       const V = resolvePointRef(list, vRef) || vRef;
@@ -16469,7 +16464,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261208.112626';
+        rubikFrameEl.src = './rubik/index.html?v=20261208.114018';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

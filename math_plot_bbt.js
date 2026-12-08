@@ -216,18 +216,29 @@
     };
   }
 
+  const _analysisCache = Object.create(null);
+  function getAnalysis(exprRaw) {
+    const key = cleanExprInput(exprRaw);
+    if (!_analysisCache[key] || typeof _analysisCache[key].fn !== 'function') {
+      _analysisCache[key] = analyzeFunction(key);
+    }
+    return _analysisCache[key];
+  }
+
   function drawBBT(ctx, obj, themeDark) {
     const x0 = obj.x || 120;
     const y0 = obj.y || 120;
-    const analysis = obj._analysis || (obj._analysis = analyzeFunction(obj.expr || 'x^3 - 3x^2 + 2'));
+    const analysis = getAnalysis(obj.expr || 'x^3 - 3x^2 + 2');
     const cols = analysis.nodes.length;
-    const colW = Math.max(84, (obj.w ? obj.w : (220 + cols * 95)) / (cols + 2));
-    const headW = 54;
-    const totalW = headW + (cols + 1) * colW + 46;
-    const r1H = 34, r2H = 34, r3H = 92;
-    const totalH = r1H + r2H + r3H;
-    obj.w = totalW;
-    obj.h = totalH;
+    const headW = Math.round(Math.max(44, Math.min(72, (obj.w || 400) * 0.13)));
+    const totalW = Math.max(240, obj.w || (headW + (cols + 1) * 95 + 46));
+    const totalH = Math.max(120, obj.h || 160);
+    if (!obj.w) obj.w = totalW;
+    if (!obj.h) obj.h = totalH;
+    const r1H = Math.round(totalH * 0.22);
+    const r2H = Math.round(totalH * 0.22);
+    const r3H = totalH - r1H - r2H;
+    const sc = Math.max(0.75, Math.min(2.0, Math.min(totalW / 400, totalH / 160)));
 
     const fg = obj.color || (themeDark ? '#F8FAFC' : '#0F172A');
     const accent = themeDark ? '#38BDF8' : '#0284C7';
@@ -251,7 +262,7 @@
 
     // Tiêu đề hàng x, y', y
     ctx.fillStyle = accent;
-    ctx.font = 'italic 700 18px "Times New Roman", serif';
+    ctx.font = `italic 700 ${Math.round(18 * sc)}px "Times New Roman", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('x', x0 + headW * 0.5, y0 + r1H * 0.5);
@@ -259,8 +270,9 @@
     ctx.fillText('y', x0 + headW * 0.5, y0 + r1H + r2H + r3H * 0.5);
 
     // Tọa độ X của các mốc: -∞, x1, ..., +∞
-    const xStart = x0 + headW + 24;
-    const xEnd = x0 + totalW - 24;
+    const padX = Math.round(24 * sc);
+    const xStart = x0 + headW + padX;
+    const xEnd = x0 + totalW - padX;
     const stepX = (xEnd - xStart) / (cols + 1);
     const xCoords = [xStart];
     for (let i = 0; i < cols; i++) xCoords.push(xStart + (i + 1) * stepX);
@@ -268,7 +280,7 @@
 
     // Hàng x
     ctx.fillStyle = fg;
-    ctx.font = '700 16px "Times New Roman", serif';
+    ctx.font = `700 ${Math.round(16 * sc)}px "Times New Roman", serif`;
     ctx.fillText('−∞', xCoords[0], y0 + r1H * 0.5);
     ctx.fillText('+∞', xCoords[xCoords.length - 1], y0 + r1H * 0.5);
     analysis.nodes.forEach((n, idx) => {
@@ -290,7 +302,7 @@
     });
 
     // Hàng y' (+ / -)
-    ctx.font = '700 18px "Times New Roman", serif';
+    ctx.font = `700 ${Math.round(18 * sc)}px "Times New Roman", serif`;
     analysis.intervals.forEach((iv, i) => {
       const midX = 0.5 * (xCoords[i] + xCoords[i + 1]);
       ctx.fillStyle = iv.sign === '+' ? '#10B981' : '#F97316';
@@ -298,8 +310,9 @@
     });
 
     // Hàng y: giá trị tại các mốc + mũi tên ↗ / ↘
-    const yTop = y0 + r1H + r2H + 20;
-    const yBot = y0 + totalH - 20;
+    const padY = Math.round(18 * sc);
+    const yTop = y0 + r1H + r2H + padY;
+    const yBot = y0 + totalH - padY;
     const yMid = 0.5 * (yTop + yBot);
 
     const nodeLevels = [];
@@ -392,9 +405,9 @@
     const y0 = obj.y || 120;
     const w = Math.max(220, obj.w || 340);
     const h = Math.max(200, obj.h || 280);
-    obj.w = w;
-    obj.h = h;
-    const analysis = obj._analysis || (obj._analysis = analyzeFunction(obj.expr || 'x^3 - 3x^2 + 2'));
+    if (!obj.w) obj.w = w;
+    if (!obj.h) obj.h = h;
+    const analysis = getAnalysis(obj.expr || 'x^3 - 3x^2 + 2');
 
     const xMin = -4.5, xMax = 4.5, yMin = -4.5, yMax = 4.5;
     const ox = x0 + w * 0.5;
