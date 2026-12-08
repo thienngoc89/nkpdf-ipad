@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261207.160151').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261208.104608').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -2523,8 +2523,9 @@
         return;
       }
 
-      if (state.tool === 'them_chu' || state.tool === 'ghi_chu') {
-        openInlineTextEditor(sid, pos.x, pos.y, e.clientX, e.clientY, state.tool === 'ghi_chu' ? 'ghi_chu' : 'chu', null);
+      if (state.tool === 'them_chu' || state.tool === 'ghi_chu' || state.tool === 'cong_thuc') {
+        const tMode = state.tool === 'ghi_chu' ? 'ghi_chu' : (state.tool === 'cong_thuc' ? 'cong_thuc' : 'chu');
+        openInlineTextEditor(sid, pos.x, pos.y, e.clientX, e.clientY, tMode, null);
         return;
       }
 
@@ -2779,7 +2780,7 @@
               openInlineTextEditor(sid, selObj.x, selObj.y, e.clientX, e.clientY, selObj.type, bestIdx);
               return;
             } else if (selObj.type === 'cong_thuc') {
-              openFormulaModal(bestIdx);
+              openInlineTextEditor(sid, selObj.x, selObj.y, e.clientX, e.clientY, 'cong_thuc', bestIdx);
               return;
             }
           }
@@ -4117,13 +4118,15 @@
     });
     menu.appendChild(bPaste);
 
-    // 1b. Thêm Công thức Toán - Lý (LaTeX)
-    const bFormula = mkBtn('Σ Thêm Công thức');
+    // 1b. Thêm Công thức Toán - Lý (LaTeX) ngay tại vị trí chạm
+    const bFormula = mkBtn('Σ Thêm Công thức (LaTeX)');
     bFormula.addEventListener('click', (ev) => {
       ev.stopPropagation();
       menu.remove();
       state.activeSurfaceId = sid;
-      openFormulaModal(null);
+      const wx = worldPos && typeof worldPos.x === 'number' ? worldPos.x : 120;
+      const wy = worldPos && typeof worldPos.y === 'number' ? worldPos.y : 120;
+      openInlineTextEditor(sid, wx, wy, clientX, clientY, 'cong_thuc', null);
     });
     menu.appendChild(bFormula);
 
@@ -14368,6 +14371,114 @@
   const iteFontLbl = document.getElementById('ite-font-lbl');
   const iteTitle = document.getElementById('ite-title');
   let iteState = { sid: 1, worldX: 100, worldY: 100, type: 'chu', editIdx: null, fontSize: 20 };
+  const iteLiveKatex = document.getElementById('ite-live-katex');
+  const itePhrasesBox = document.getElementById('ite-phrases-box');
+  const itePhrasesToggle = document.getElementById('ite-phrases-toggle');
+  const iteModeLatexBtn = document.getElementById('ite-mode-latex-btn');
+  const iteFormulaTemplatesBtn = document.getElementById('ite-formula-templates-btn');
+
+  function syncIteAppearance() {
+    const { sid, type, fontSize } = iteState;
+    const surf = surfaces[sid];
+    const zoom = sid === 'board' ? (state.boardCam?.zoom || 1) : (surf?.scale || 1);
+    const screenFs = Math.max(14, Math.min(64, Math.round(fontSize * Math.max(0.75, Math.min(1.6, zoom)))));
+    const col = type === 'ghi_chu' ? '#1E293B' : (activeColor() || '#0066e0');
+    const isDarkBoard = sid === 'board' && state.boardBg !== 'white';
+    inlineTextBox.classList.toggle('is-dark-surface', isDarkBoard);
+    inlineTextBox.classList.toggle('is-note', type === 'ghi_chu');
+    if (iteModeLatexBtn) iteModeLatexBtn.classList.toggle('active', type === 'cong_thuc');
+    if (iteTitle) {
+      iteTitle.textContent = type === 'ghi_chu'
+        ? '📌 Ghi chú'
+        : (type === 'cong_thuc'
+          ? 'Σ LaTeX (Space: render, Enter: chèn)'
+          : 'T Nhập trực tiếp (gõ $..$ + Space)');
+    }
+    if (iteTextarea) {
+      iteTextarea.style.fontSize = `${screenFs}px`;
+      iteTextarea.style.color = col;
+      iteTextarea.placeholder = type === 'cong_thuc'
+        ? 'Gõ LaTeX (vd: \\frac{1}{2}mv^2), bấm Space để render...'
+        : 'Gõ chữ hoặc $LaTeX$ ngay trên trang (Space: render)...';
+      iteTextarea.style.height = 'auto';
+      iteTextarea.style.height = Math.max(36, Math.min(240, iteTextarea.scrollHeight)) + 'px';
+    }
+    if (iteLiveKatex) {
+      iteLiveKatex.style.fontSize = `${screenFs}px`;
+      iteLiveKatex.style.color = col;
+    }
+  }
+
+  function renderInlineLiveKatex(forceShow = false) {
+    if (!iteLiveKatex || !iteTextarea) return;
+    const raw = iteTextarea.value || '';
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      iteLiveKatex.innerHTML = '';
+      iteLiveKatex.classList.add('hidden');
+      return;
+    }
+    const isFormula = iteState.type === 'cong_thuc';
+    const hasDollar = trimmed.includes('$');
+    const hasLatexCmd = /\\[a-zA-Z]+/.test(trimmed);
+    if (!isFormula && !hasDollar && !(forceShow && hasLatexCmd)) {
+      iteLiveKatex.innerHTML = '';
+      iteLiveKatex.classList.add('hidden');
+      return;
+    }
+    if (!window.katex) {
+      iteLiveKatex.textContent = trimmed;
+      iteLiveKatex.classList.remove('hidden');
+      return;
+    }
+    iteLiveKatex.innerHTML = '';
+    if (isFormula || (!hasDollar && hasLatexCmd)) {
+      try {
+        window.katex.render(trimmed, iteLiveKatex, { throwOnError: false, displayMode: isFormula, macros: EX_TEST_MACROS });
+      } catch (_) {
+        iteLiveKatex.textContent = trimmed;
+      }
+    } else {
+      const lines = raw.split('\n');
+      lines.forEach((line, lIdx) => {
+        if (lIdx > 0) iteLiveKatex.appendChild(document.createElement('br'));
+        const parts = line.split(/(\$[^$]+\$)/g);
+        parts.forEach((part) => {
+          if (part.startsWith('$') && part.endsWith('$') && part.length >= 2) {
+            const span = document.createElement('span');
+            try {
+              window.katex.render(part.slice(1, -1), span, { throwOnError: false, displayMode: false, macros: EX_TEST_MACROS });
+            } catch (_) {
+              span.textContent = part;
+            }
+            iteLiveKatex.appendChild(span);
+          } else if (part) {
+            iteLiveKatex.appendChild(document.createTextNode(part));
+          }
+        });
+      });
+    }
+    iteLiveKatex.classList.remove('hidden');
+  }
+
+  function autoWrapLatexTokenBeforeSpace() {
+    if (!iteTextarea || iteState.type !== 'chu') return;
+    const pos = iteTextarea.selectionStart ?? iteTextarea.value.length;
+    const val = iteTextarea.value;
+    if (pos < 2 || val[pos - 1] !== ' ') return;
+    const beforeSpace = val.slice(0, pos - 1);
+    const dollarCount = (beforeSpace.match(/\$/g) || []).length;
+    if (dollarCount % 2 === 1) return; // Đang ở trong $...$ rồi
+    const m = beforeSpace.match(/(?:^|\s)(\\[a-zA-Z]+(?:\{[^{}]*\})*(?:[_^](?:\{[^{}]*\}|[a-zA-Z0-9]))*)$/);
+    if (m && m[1]) {
+      const tok = m[1];
+      const tokStart = beforeSpace.length - tok.length;
+      const wrapped = `$${tok}$`;
+      iteTextarea.value = val.slice(0, tokStart) + wrapped + val.slice(pos - 1);
+      const newPos = tokStart + wrapped.length + 1;
+      iteTextarea.setSelectionRange(newPos, newPos);
+    }
+  }
 
   function openInlineTextEditor(sid, worldX, worldY, clientX, clientY, objType = 'chu', editIdx = null) {
     const list = state.annots[sid] || [];
@@ -14378,19 +14489,66 @@
       worldY,
       type: objType,
       editIdx,
-      fontSize: existing ? (existing.fontSize || 20) : Math.round(16 + activeWidth() * 2.2)
+      fontSize: existing ? (existing.fontSize || (objType === 'cong_thuc' ? 26 : 20)) : (objType === 'cong_thuc' ? 26 : Math.round(16 + activeWidth() * 2.2))
     };
-    iteTitle.textContent = objType === 'ghi_chu' ? '📌 Ghi chú dán trên trang' : (editIdx !== null ? '✏️ Sửa nội dung chữ' : 'T Nhập chữ lên trang');
     iteFontLbl.textContent = `${iteState.fontSize}pt`;
-    iteTextarea.value = existing ? (existing.text || '') : '';
-    const boxW = Math.min(470, window.innerWidth - 24);
-    const left = Math.max(12, Math.min(window.innerWidth - boxW - 12, clientX));
-    const top = Math.max(46, Math.min(window.innerHeight - 280, clientY));
+    iteTextarea.value = existing ? (existing.rawTex || existing.text || '') : '';
+    if (itePhrasesBox) itePhrasesBox.classList.add('hidden');
+    const boxW = Math.min(480, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(window.innerWidth - boxW - 12, clientX - 10));
+    const top = Math.max(46, Math.min(window.innerHeight - 160, clientY - 48));
     inlineTextBox.style.left = left + 'px';
     inlineTextBox.style.top = top + 'px';
     renderItePhrases();
     inlineTextBox.classList.remove('hidden');
-    setTimeout(() => iteTextarea.focus(), 30);
+    syncIteAppearance();
+    renderInlineLiveKatex(Boolean(existing));
+    setTimeout(() => iteTextarea.focus(), 20);
+  }
+
+  if (itePhrasesToggle && itePhrasesBox) {
+    itePhrasesToggle.addEventListener('click', () => {
+      itePhrasesBox.classList.toggle('hidden');
+    });
+  }
+  if (iteModeLatexBtn) {
+    iteModeLatexBtn.addEventListener('click', () => {
+      iteState.type = iteState.type === 'cong_thuc' ? 'chu' : 'cong_thuc';
+      syncIteAppearance();
+      renderInlineLiveKatex(true);
+      iteTextarea?.focus();
+    });
+  }
+  if (iteFormulaTemplatesBtn) {
+    iteFormulaTemplatesBtn.addEventListener('click', () => {
+      inlineTextBox.classList.add('hidden');
+      openFormulaModal(iteState.editIdx);
+    });
+  }
+  if (iteTextarea) {
+    iteTextarea.addEventListener('input', () => {
+      iteTextarea.style.height = 'auto';
+      iteTextarea.style.height = Math.max(36, Math.min(240, iteTextarea.scrollHeight)) + 'px';
+      if (iteState.type === 'cong_thuc' || iteTextarea.value.includes('$')) {
+        renderInlineLiveKatex(false);
+      }
+    });
+    iteTextarea.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.code === 'Space') {
+        setTimeout(() => {
+          autoWrapLatexTokenBeforeSpace();
+          renderInlineLiveKatex(true);
+        }, 0);
+      } else if (e.key === 'Enter') {
+        if ((iteState.type === 'cong_thuc' && !e.shiftKey) || (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          commitInlineText();
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        inlineTextBox.classList.add('hidden');
+      }
+    });
   }
 
   const ITE_PRESETS_KEY = 'nkpdf_text_presets_v1';
@@ -14484,17 +14642,22 @@
     if (txt) {
       pushUndo(sid);
       if (editIdx !== null && state.annots[sid][editIdx]) {
-        state.annots[sid][editIdx].text = txt;
-        state.annots[sid][editIdx].fontSize = fontSize;
+        const obj = state.annots[sid][editIdx];
+        obj.type = type;
+        obj.text = txt;
+        if (type === 'cong_thuc') obj.rawTex = txt;
+        obj.fontSize = fontSize;
       } else {
-        state.annots[sid].push({
+        const newObj = {
           type,
           x: worldX,
           y: worldY,
           text: txt,
           color: activeColor(),
           fontSize
-        });
+        };
+        if (type === 'cong_thuc') newObj.rawTex = txt;
+        state.annots[sid].push(newObj);
         state.selectedIndices = [state.annots[sid].length - 1];
       }
       redrawSurface(sid);
@@ -14507,10 +14670,12 @@
   document.getElementById('ite-font-dec').addEventListener('click', () => {
     iteState.fontSize = Math.max(12, iteState.fontSize - 2);
     iteFontLbl.textContent = `${iteState.fontSize}pt`;
+    syncIteAppearance();
   });
   document.getElementById('ite-font-inc').addEventListener('click', () => {
     iteState.fontSize = Math.min(72, iteState.fontSize + 2);
     iteFontLbl.textContent = `${iteState.fontSize}pt`;
+    syncIteAppearance();
   });
 
   const formulaModal = document.getElementById('ModalCongThuc');
@@ -14573,9 +14738,13 @@
     formulaInput.focus();
   }
 
-  document.getElementById('rb-formula').addEventListener('click', () => openFormulaModal(null));
-  document.getElementById('vbar-formula').addEventListener('click', () => openFormulaModal(null));
-  document.getElementById('bx-btn-formula').addEventListener('click', () => openFormulaModal(null));
+  function activateDirectFormulaTool() {
+    setTool('cong_thuc');
+    notify('Σ Chạm trực tiếp lên Bảng xanh hoặc PDF để gõ LaTeX (bấm Space để render công thức đẹp, Enter để chèn).');
+  }
+  document.getElementById('rb-formula').addEventListener('click', activateDirectFormulaTool);
+  document.getElementById('vbar-formula').addEventListener('click', activateDirectFormulaTool);
+  document.getElementById('bx-btn-formula').addEventListener('click', activateDirectFormulaTool);
   document.getElementById('close-formula-modal').addEventListener('click', () => formulaModal.classList.add('hidden'));
   document.getElementById('cancel-formula-btn').addEventListener('click', () => formulaModal.classList.add('hidden'));
   formulaInput.addEventListener('input', updateFormulaPreview);
@@ -16049,7 +16218,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261207.160151';
+        rubikFrameEl.src = './rubik/index.html?v=20261208.104608';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

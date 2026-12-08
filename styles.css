@@ -2083,16 +2083,79 @@ body.presenter-mode .pdf-page-wrapper {
 .ruler-rot-left { border-right: 1px dashed #0284C7; border-radius: 8px 0 0 8px; }
 .ruler-rot-right { border-left: 1px dashed #0284C7; border-radius: 0 8px 8px 0; }
 
-/* Hộp nhập chữ nổi trực tiếp tại vị trí chạm */
+/* Hộp nhập chữ & công thức LaTeX trực tiếp trên Bảng xanh / PDF */
 .inline-text-editor {
   position: fixed;
   z-index: 680;
-  width: min(470px, calc(100vw - 24px));
+  width: min(520px, calc(100vw - 24px));
   background: #FFFFFF;
   border: 2px solid #0284C7;
   border-radius: 10px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
-  overflow: hidden;
+  overflow: visible;
+}
+.inline-text-editor.on-canvas {
+  width: auto;
+  min-width: 260px;
+  max-width: min(680px, calc(100vw - 24px));
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.inline-text-editor.on-canvas .ite-bar {
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+  margin-bottom: 4px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+.inline-text-editor.on-canvas .ite-phrases-box {
+  border-radius: 8px;
+  margin-bottom: 4px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+}
+.ite-canvas-stage {
+  position: relative;
+  border: 1.5px dashed rgba(56, 189, 248, 0.75);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(2px);
+}
+.inline-text-editor.on-canvas.is-note .ite-canvas-stage {
+  background: rgba(254, 240, 138, 0.92);
+  border-color: #D97706;
+}
+.ite-live-katex {
+  padding: 4px 2px 6px;
+  line-height: 1.35;
+  overflow-x: auto;
+  pointer-events: none;
+}
+.ite-live-katex .katex-display {
+  margin: 2px 0;
+  text-align: left;
+}
+.inline-text-editor.on-canvas #ite-textarea {
+  width: 100%;
+  min-width: 240px;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: both;
+  padding: 2px 0;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.inline-text-editor.on-canvas.is-dark-surface #ite-textarea::placeholder {
+  color: rgba(226, 232, 240, 0.55);
+}
+.inline-text-editor.on-canvas:not(.is-dark-surface) #ite-textarea::placeholder {
+  color: rgba(71, 85, 105, 0.55);
+}
+.ite-btns button.active {
+  background: #0EA5E9;
+  border-color: #BAE6FD;
 }
 .ite-bar {
   background: #0284C7;
