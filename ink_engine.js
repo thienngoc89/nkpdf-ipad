@@ -2325,6 +2325,8 @@ window.NKInkEngine = (function () {
       const w = Math.max(120, obj.w || 340);
       const h = Math.max(100, obj.h || (obj.type === 'bbt' ? 160 : 280));
       return { x0: obj.x, y0: obj.y - (obj.type === 'bbt' ? 22 : 0), x1: obj.x + w, y1: obj.y + h };
+    } else if ((obj.type === 'cung_tron' || obj.type === 'hinh_quat' || obj.type === 'parabol_conic' || obj.type === 'hypebol_conic') && typeof NKMathGeomExtra !== 'undefined') {
+      return NKMathGeomExtra.getExtraBBox(obj);
     }
     return { x0: 0, y0: 0, x1: 0, y1: 0 };
   }
@@ -3247,7 +3249,7 @@ window.NKInkEngine = (function () {
         [b.x1, b.y1, b.x0, b.y1], [b.x0, b.y1, b.x0, b.y0]
       ];
       return Math.min(...edges.map((e) => distToSegment(px, py, e[0], e[1], e[2], e[3])));
-    } else if (obj.type === 'xoa_vung' || obj.type === 'anh' || obj.type === 'bbt' || obj.type === 'do_thi') {
+    } else if (obj.type === 'xoa_vung' || obj.type === 'anh' || obj.type === 'bbt' || obj.type === 'do_thi' || obj.type === 'cung_tron' || obj.type === 'hinh_quat' || obj.type === 'parabol_conic' || obj.type === 'hypebol_conic') {
       const b = getObjectBBox(obj);
       return (px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) ? 0 : Infinity;
     } else if (obj.type === 'elip') {
@@ -3307,6 +3309,8 @@ window.NKInkEngine = (function () {
     if (obj.bezierCtrlPts) for (const c of obj.bezierCtrlPts) { c.x += dx; c.y += dy; }
     if (obj.type === 'duong' || obj.type === 'mui_ten') {
       obj.x1 += dx; obj.y1 += dy; obj.x2 += dx; obj.y2 += dy;
+    } else if ((obj.type === 'cung_tron' || obj.type === 'hinh_quat' || obj.type === 'parabol_conic' || obj.type === 'hypebol_conic') && typeof NKMathGeomExtra !== 'undefined') {
+      NKMathGeomExtra.moveExtraObject(obj, dx, dy);
     } else if (obj.x !== undefined && obj.y !== undefined) {
       obj.x += dx; obj.y += dy;
     }
@@ -6326,6 +6330,8 @@ window.NKInkEngine = (function () {
       NKMathPlotBBT.drawBBT(ctx, obj, Boolean(obj.isDarkSurface));
     } else if (obj.type === 'do_thi' && typeof NKMathPlotBBT !== 'undefined') {
       NKMathPlotBBT.drawFunctionGraph(ctx, obj, Boolean(obj.isDarkSurface));
+    } else if ((obj.type === 'cung_tron' || obj.type === 'hinh_quat' || obj.type === 'parabol_conic' || obj.type === 'hypebol_conic') && typeof NKMathGeomExtra !== 'undefined') {
+      NKMathGeomExtra.drawExtraShape(ctx, obj);
     } else if (obj.type === 'anh' && (obj._bitmapCanvas || obj.dataUrl)) {
       const drawTransformedImg = (src) => {
         try {

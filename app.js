@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261208.114444').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261208.150221').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -5504,6 +5504,44 @@
         return (ma.order || 999) - (mb.order || 999);
       });
     }
+    if (geomHubTab === 'toan' && typeof NKMathGeomExtra !== 'undefined') {
+      if (!window._nkExpandedMathGroups) window._nkExpandedMathGroups = new Set(['diem']);
+      const expSet = window._nkExpandedMathGroups;
+      const groups = NKMathGeomExtra.MATH_GROUPS;
+      let runningIdx = 0;
+      groups.forEach((grp) => {
+        const gItems = filtered.filter((it) => it.mathGroup === grp.id);
+        if (!gItems.length) return;
+        const isOpen = Boolean(q) || expSet.has(grp.id);
+        const hdr = document.createElement('button');
+        hdr.type = 'button';
+        hdr.className = 'math-group-acc-hdr' + (isOpen ? ' open' : '');
+        hdr.innerHTML = `<span>${grp.label} <small style="opacity:0.75">(${gItems.length})</small></span><span>${isOpen ? '▾' : '▸'}</span>`;
+        hdr.addEventListener('click', () => {
+          if (expSet.has(grp.id)) expSet.delete(grp.id);
+          else expSet.add(grp.id);
+          renderGeomHub();
+        });
+        geomHubGrid.appendChild(hdr);
+        if (!isOpen) return;
+        gItems.forEach((it) => {
+          runningIdx += 1;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'gsub-btn has-idx';
+          setNumberedToolBtnContent(b, String(runningIdx), it.label);
+          b.title = it.label;
+          b.addEventListener('click', () => {
+            if (typeof NKMeasurementRegistry !== 'undefined' && it.id) NKMeasurementRegistry.recordRecent(it.id);
+            it.action();
+            geomToolbar?.classList.add('hidden');
+          });
+          geomHubGrid.appendChild(b);
+        });
+      });
+      return;
+    }
+
     let lastGroup = null;
     filtered.forEach((it, visIdx) => {
       if (showGroupHeaders) {
@@ -11491,6 +11529,277 @@
       setGeomGuide('Sẵn sàng.');
       createForceResultant(sid, v1, bestVec);
     }
+
+    // === CÁC CÔNG CỤ TOÁN BỔ SUNG CHUẨN GEOGEBRA ===
+    if (gs.mode === 'dan_huy_dan_diem') {
+      if (!sp || sp.kind !== 'diem') { notify('⚠️ Hãy chạm vào một điểm (A, B, C...) để dán / hủy dán!'); return; }
+      const dObj = list.find((o) => o && o.id === sp.id);
+      if (!dObj) return;
+      pushUndo(sid);
+      if (dObj.attachRef) {
+        delete dObj.attachRef;
+        notify(`📍 Đã hủy dán điểm ${dObj.text || ''} (kéo tự do).`);
+      } else {
+        const host = list.find((o) => o && !o.hidden && o !== dObj && (o.type === 'duong' || o.type === 'elip' || o.type === 'da_giac'));
+        if (host) {
+          dObj.attachRef = { objId: host.id };
+          notify(`📍 Đã dán điểm ${dObj.text || ''} vào hình.`);
+        } else {
+          notify('⚠️ Chưa có đoạn/đường tròn/đa giác nào để dán!');
+        }
+      }
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      return;
+    }
+
+    if (gs.mode === 'cuc_tri_nghiem') {
+      const gObj = list.find((o) => o && !o.hidden && o.type === 'do_thi');
+      if (!gObj || typeof NKMathPlotBBT === 'undefined') {
+        notify('⚠️ Hãy vẽ một Đồ thị (/dothi ...) trên bảng trước!');
+        geomConstructState = null;
+        return;
+      }
+      const an = NKMathPlotBBT.analyzeFunction(gObj.expr || 'x^3 - 3x^2 + 2');
+      const ox = gObj.x + gObj.w * 0.5, oy = gObj.y + gObj.h * 0.5;
+      const sx = gObj.w / 9, sy = gObj.h / 9;
+      pushUndo(sid);
+      let cnt = 0;
+      an.nodes.forEach((n) => {
+        if (n.kind !== 'crit') return;
+        const wy = an.fn(n.x);
+        if (Math.abs(n.x) <= 4.5 && Math.abs(wy) <= 4.5) {
+          const p = { type: 'diem', x: ox + n.x * sx, y: oy - wy * sy, text: nextPointLabel(), color: '#F59E0B' };
+          ensureGeomId(p); list.push(p); cnt++;
+        }
+      });
+      // Nghiệm giao Ox (Roots)
+      for (let x = -4.2; x <= 4.2; x += 0.15) {
+        const y1 = an.fn(x), y2 = an.fn(x + 0.15);
+        if (Number.isFinite(y1) && Number.isFinite(y2) && y1 * y2 <= 0) {
+          const rx = Math.abs(y1 - y2) > 1e-6 ? x - y1 * 0.15 / (y2 - y1) : x;
+          const p = { type: 'diem', x: ox + rx * sx, y: oy, text: nextPointLabel(), color: '#10B981' };
+          ensureGeomId(p); list.push(p); cnt++;
+        }
+      }
+      geomConstructState = null;
+      setTool('chinh_hinh_dong');
+      setGeomGuide('Sẵn sàng.');
+      redrawSurface(sid);
+      notify(`📍 Đã chấm ${cnt} điểm cực trị & giao trục Ox trên đồ thị!`);
+      return;
+    }
+
+    if (gs.mode === 'doan_do_dai_co_dinh') {
+      if (gs.picks.length === 0) {
+        const p1 = sp || { kind: 'pt', x: pt.x, y: pt.y };
+        if (!sp) {
+          pushUndo(sid);
+          const pObj = { type: 'diem', x: pt.x, y: pt.y, text: nextPointLabel(), color: col };
+          ensureGeomId(pObj); list.push(pObj);
+          p1.id = pObj.id; p1.kind = 'diem';
+        }
+        const lenStr = window.prompt('Nhập độ dài đoạn thẳng (cm, quy ước 1 cm = 40 px):', '4');
+        const lenCm = parseFloat((lenStr || '').replace(',', '.'));
+        if (!Number.isFinite(lenCm) || lenCm <= 0) { geomConstructState = null; return; }
+        gs.fixedLenPx = lenCm * 40;
+        gs.picks.push(p1);
+        setGeomGuide('Bước 2: Chạm hướng của điểm cuối.');
+        redrawSurface(sid);
+        return;
+      }
+      const p1 = resolvePointRef(list, gs.picks[0]) || gs.picks[0];
+      const ang = Math.atan2(pt.y - p1.y, pt.x - p1.x);
+      const ex = p1.x + Math.cos(ang) * gs.fixedLenPx;
+      const ey = p1.y + Math.sin(ang) * gs.fixedLenPx;
+      pushUndo(sid);
+      const p2Obj = { type: 'diem', x: ex, y: ey, text: nextPointLabel(), color: col };
+      ensureGeomId(p2Obj); list.push(p2Obj);
+      const segObj = { type: 'duong', x1: p1.x, y1: p1.y, x2: ex, y2: ey, color: col, width: activeWidth() };
+      ensureGeomId(segObj); list.push(segObj);
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      notify(`╱ Đã dựng đoạn thẳng dài ${(gs.fixedLenPx / 40).toFixed(2)} cm!`);
+      return;
+    }
+
+    if (gs.mode === 'da_giac_deu') {
+      const pRef = sp || (() => { const o = { type: 'diem', x: pt.x, y: pt.y, text: nextPointLabel(), color: col }; ensureGeomId(o); pushUndo(sid); list.push(o); return { kind: 'diem', id: o.id, x: pt.x, y: pt.y }; })();
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) { setGeomGuide('Bước 2: Chạm điểm thứ hai (cạnh đáy AB).'); redrawSurface(sid); return; }
+      const A = resolvePointRef(list, gs.picks[0]) || gs.picks[0];
+      const B = resolvePointRef(list, gs.picks[1]) || gs.picks[1];
+      const nStr = window.prompt('Nhập số cạnh của đa giác đều (n ≥ 3):', '5');
+      const n = parseInt(nStr, 10);
+      if (!Number.isFinite(n) || n < 3) { geomConstructState = null; return; }
+      const pts = NKMathGeomExtra.regularPolygonVertices(A, B, n);
+      pushUndo(sid);
+      const polyObj = { type: 'da_giac', points: pts, color: col, width: activeWidth(), fill: false };
+      ensureGeomId(polyObj); list.push(polyObj);
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      notify(`⬟ Đã dựng đa giác đều ${n} cạnh!`);
+      return;
+    }
+
+    if (gs.mode === 'duong_tron_tam_ban_kinh') {
+      const O = sp || pt;
+      const rStr = window.prompt('Nhập bán kính đường tròn R (cm, 1 cm = 40 px):', '2.5');
+      const rCm = parseFloat((rStr || '').replace(',', '.'));
+      if (!Number.isFinite(rCm) || rCm <= 0) { geomConstructState = null; return; }
+      const r = rCm * 40;
+      pushUndo(sid);
+      const cObj = { type: 'elip', x: O.x - r, y: O.y - r, w: 2 * r, h: 2 * r, color: col, width: activeWidth() };
+      ensureGeomId(cObj); list.push(cObj);
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      notify(`⭕ Đã dựng đường tròn R = ${rCm} cm!`);
+      return;
+    }
+
+    if (gs.mode === 'duong_tron_3_diem') {
+      const pRef = sp || (() => { const o = { type: 'diem', x: pt.x, y: pt.y, text: nextPointLabel(), color: col }; ensureGeomId(o); pushUndo(sid); list.push(o); return { kind: 'diem', id: o.id, x: pt.x, y: pt.y }; })();
+      gs.picks.push(pRef);
+      if (gs.picks.length < 3) { setGeomGuide(`Bước ${gs.picks.length + 1}: Chạm điểm thứ ${gs.picks.length + 1}.`); redrawSurface(sid); return; }
+      const A = resolvePointRef(list, gs.picks[0]) || gs.picks[0];
+      const B = resolvePointRef(list, gs.picks[1]) || gs.picks[1];
+      const C = resolvePointRef(list, gs.picks[2]) || gs.picks[2];
+      const circ = NKMathGeomExtra.circleThrough3Points(A, B, C);
+      if (!circ) { notify('⚠️ 3 điểm thẳng hàng!'); geomConstructState = null; return; }
+      pushUndo(sid);
+      const cObj = { type: 'elip', x: circ.cx - circ.r, y: circ.cy - circ.r, w: 2 * circ.r, h: 2 * circ.r, color: col, width: activeWidth() };
+      ensureGeomId(cObj); list.push(cObj);
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      notify('⭕ Đã dựng đường tròn đi qua 3 điểm!');
+      return;
+    }
+
+    if (gs.mode === 'cung_tron_tam_2_diem' || gs.mode === 'hinh_quat_tam_2_diem') {
+      const pRef = sp || (() => { const o = { type: 'diem', x: pt.x, y: pt.y, text: nextPointLabel(), color: col }; ensureGeomId(o); pushUndo(sid); list.push(o); return { kind: 'diem', id: o.id, x: pt.x, y: pt.y }; })();
+      gs.picks.push(pRef);
+      if (gs.picks.length === 1) { setGeomGuide('Bước 2: Chạm điểm đầu cung (A).'); redrawSurface(sid); return; }
+      if (gs.picks.length === 2) { setGeomGuide('Bước 3: Chạm điểm định hướng kết thúc (B).'); redrawSurface(sid); return; }
+      const O = resolvePointRef(list, gs.picks[0]) || gs.picks[0];
+      const A = resolvePointRef(list, gs.picks[1]) || gs.picks[1];
+      const B = resolvePointRef(list, gs.picks[2]) || gs.picks[2];
+      const r = Math.max(12, Math.hypot(A.x - O.x, A.y - O.y));
+      const a1 = Math.atan2(A.y - O.y, A.x - O.x);
+      const a2 = Math.atan2(B.y - O.y, B.x - O.x);
+      pushUndo(sid);
+      const obj = { type: gs.mode === 'hinh_quat_tam_2_diem' ? 'hinh_quat' : 'cung_tron', cx: O.x, cy: O.y, r, startAngle: a1, endAngle: a2, anticlockwise: true, color: col, width: activeWidth() };
+      ensureGeomId(obj); list.push(obj);
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      notify(gs.mode === 'hinh_quat_tam_2_diem' ? '◔ Đã dựng hình quạt tròn!' : '⌒ Đã dựng cung tròn!');
+      return;
+    }
+
+    if (gs.mode === 'cung_tron_3_diem' || gs.mode === 'hinh_quat_3_diem') {
+      const pRef = sp || (() => { const o = { type: 'diem', x: pt.x, y: pt.y, text: nextPointLabel(), color: col }; ensureGeomId(o); pushUndo(sid); list.push(o); return { kind: 'diem', id: o.id, x: pt.x, y: pt.y }; })();
+      gs.picks.push(pRef);
+      if (gs.picks.length < 3) { setGeomGuide(`Bước ${gs.picks.length + 1}: Chạm điểm thứ ${gs.picks.length + 1}.`); redrawSurface(sid); return; }
+      const A = resolvePointRef(list, gs.picks[0]) || gs.picks[0];
+      const B = resolvePointRef(list, gs.picks[1]) || gs.picks[1];
+      const C = resolvePointRef(list, gs.picks[2]) || gs.picks[2];
+      const circ = NKMathGeomExtra.circleThrough3Points(A, B, C);
+      if (!circ) { notify('⚠️ 3 điểm thẳng hàng!'); geomConstructState = null; return; }
+      const angs = NKMathGeomExtra.arcAngles3Points(circ.cx, circ.cy, A, B, C);
+      pushUndo(sid);
+      const obj = { type: gs.mode === 'hinh_quat_3_diem' ? 'hinh_quat' : 'cung_tron', cx: circ.cx, cy: circ.cy, r: circ.r, ...angs, color: col, width: activeWidth() };
+      ensureGeomId(obj); list.push(obj);
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      notify(gs.mode === 'hinh_quat_3_diem' ? '◔ Đã dựng hình quạt qua 3 điểm!' : '⌒ Đã dựng cung tròn qua 3 điểm!');
+      return;
+    }
+
+    if (gs.mode === 'conic_elip_3_diem' || gs.mode === 'conic_hypebol') {
+      const pRef = sp || pt;
+      gs.picks.push({ x: pRef.x, y: pRef.y });
+      if (gs.picks.length === 1) { setGeomGuide('Bước 2: Chạm tiêu điểm F₂.'); return; }
+      if (gs.picks.length === 2) { setGeomGuide('Bước 3: Chạm điểm M thuộc đường cô-níc.'); return; }
+      const [F1, F2, M] = gs.picks;
+      pushUndo(sid);
+      if (gs.mode === 'conic_elip_3_diem') {
+        const cx = (F1.x + F2.x) * 0.5, cy = (F1.y + F2.y) * 0.5;
+        const c = Math.hypot(F2.x - F1.x, F2.y - F1.y) * 0.5;
+        const a = Math.max(c + 8, (Math.hypot(M.x - F1.x, M.y - F1.y) + Math.hypot(M.x - F2.x, M.y - F2.y)) * 0.5);
+        const b = Math.sqrt(Math.max(16, a * a - c * c));
+        const ang = Math.atan2(F2.y - F1.y, F2.x - F1.x);
+        const eObj = { type: 'elip', x: cx - a, y: cy - b, w: 2 * a, h: 2 * b, angle: ang, color: col, width: activeWidth() };
+        ensureGeomId(eObj); list.push(eObj);
+      } else {
+        const hObj = { type: 'hypebol_conic', f1x: F1.x, f1y: F1.y, f2x: F2.x, f2y: F2.y, mx: M.x, my: M.y, cx: (F1.x + F2.x) * 0.5, cy: (F1.y + F2.y) * 0.5, color: col, width: activeWidth() };
+        ensureGeomId(hObj); list.push(hObj);
+      }
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      notify(gs.mode === 'conic_elip_3_diem' ? '⬭ Đã dựng Elip!' : ')( Đã dựng Hypebôn!');
+      return;
+    }
+
+    if (gs.mode === 'conic_parabol') {
+      const pRef = sp || pt;
+      gs.picks.push({ x: pRef.x, y: pRef.y });
+      if (gs.picks.length === 1) { setGeomGuide('Bước 2: Chạm điểm thứ 1 trên đường chuẩn d.'); return; }
+      if (gs.picks.length === 2) { setGeomGuide('Bước 3: Chạm điểm thứ 2 trên đường chuẩn d.'); return; }
+      const [F, D1, D2] = gs.picks;
+      pushUndo(sid);
+      const pObj = { type: 'parabol_conic', fx: F.x, fy: F.y, d1x: D1.x, d1y: D1.y, d2x: D2.x, d2y: D2.y, color: col, width: activeWidth() };
+      ensureGeomId(pObj); list.push(pObj);
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      notify('⌒ Đã dựng Parabôn!');
+      return;
+    }
+
+    if (gs.mode === 'tinh_tien_vecto' || gs.mode === 'quay_quanh_diem' || gs.mode === 'vi_tu_tam_o') {
+      if (gs.picks.length === 0) {
+        const idx = NKInkEngine.findTopObjectAt ? NKInkEngine.findTopObjectAt(list, pt.x, pt.y, 16) : -1;
+        if (idx < 0 || !list[idx]) { notify('⚠️ Bước 1: Hãy chạm vào hình cần biến hình!'); return; }
+        gs.targetObj = list[idx];
+        gs.picks.push({ kind: 'obj' });
+        if (gs.mode === 'tinh_tien_vecto') setGeomGuide('Bước 2: Chạm điểm đầu và điểm cuối vectơ tịnh tiến.');
+        else setGeomGuide('Bước 2: Chạm tâm phép biến hình O.');
+        return;
+      }
+      if (gs.mode === 'tinh_tien_vecto') {
+        gs.picks.push({ x: (sp || pt).x, y: (sp || pt).y });
+        if (gs.picks.length === 2) { setGeomGuide('Bước 3: Chạm điểm cuối vectơ tịnh tiến.'); return; }
+        const P1 = gs.picks[1], P2 = gs.picks[2];
+        const cloned = NKMathGeomExtra.cloneTransformedObject(gs.targetObj, 'translate', { dx: P2.x - P1.x, dy: P2.y - P1.y });
+        if (cloned) { pushUndo(sid); ensureGeomId(cloned); list.push(cloned); }
+        geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+        notify('↗️ Đã thực hiện Phép tịnh tiến!');
+        return;
+      }
+      const O = sp || pt;
+      if (gs.mode === 'quay_quanh_diem') {
+        const degStr = window.prompt('Nhập góc quay α (độ, dương = ngược chiều KĐH):', '60');
+        const deg = parseFloat((degStr || '').replace(',', '.'));
+        if (!Number.isFinite(deg)) { geomConstructState = null; return; }
+        const cloned = NKMathGeomExtra.cloneTransformedObject(gs.targetObj, 'rotate', { cx: O.x, cy: O.y, deg });
+        if (cloned) { pushUndo(sid); ensureGeomId(cloned); list.push(cloned); }
+        notify(`🔄 Đã quay hình ${deg}° quanh tâm!`);
+      } else {
+        const kStr = window.prompt('Nhập tỉ số vị tự k (vd: 1.5 hoặc -0.5):', '1.5');
+        const k = parseFloat((kStr || '').replace(',', '.'));
+        if (!Number.isFinite(k) || k === 0) { geomConstructState = null; return; }
+        const cloned = NKMathGeomExtra.cloneTransformedObject(gs.targetObj, 'dilate', { cx: O.x, cy: O.y, k });
+        if (cloned) { pushUndo(sid); ensureGeomId(cloned); list.push(cloned); }
+        notify(`🔍 Đã vị tự hình với tỉ số k = ${k}!`);
+      }
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      return;
+    }
+
+    if (gs.mode === 'do_dien_tich') {
+      const idx = NKInkEngine.findTopObjectAt ? NKInkEngine.findTopObjectAt(list, pt.x, pt.y, 18) : -1;
+      if (idx < 0 || !list[idx]) { notify('⚠️ Chạm vào đa giác, hình tròn hoặc hình quạt để đo diện tích!'); return; }
+      const area = NKMathGeomExtra.computeAreaCm2(list[idx]);
+      if (area === null) { notify('⚠️ Chỉ hỗ trợ đo diện tích Đa giác, Hình chữ nhật, Hình tròn/Elip, Hình quạt!'); return; }
+      pushUndo(sid);
+      const lblObj = { type: 'chu', x: pt.x - 20, y: pt.y - 10, text: `S = ${area.toFixed(2)} cm²`, fontSize: 16, color: col };
+      ensureGeomId(lblObj); list.push(lblObj);
+      geomConstructState = null; setTool('chinh_hinh_dong'); setGeomGuide('Sẵn sàng.'); redrawSurface(sid);
+      notify(`📏 Diện tích đo được: S = ${area.toFixed(2)} cm²`);
+      return;
+    }
   }
 
   function insertPresetShape(shapeId, label) {
@@ -11588,55 +11897,77 @@
     return {
       toan: [
         // 1. Nhóm ĐIỂM
-        { id: 'diem_truot', label: '🎯 Điểm trượt trên hình', action: () => startGeomConstruction('diem_tren_doi_tuong') },
-        { id: 'trung_diem', label: '📍 Trung điểm', action: () => startGeomConstruction('trung_diem') },
-        { id: 'trong_tam', label: '📍 Trọng tâm Δ (3 điểm)', action: () => startGeomConstruction('trong_tam_3_diem') },
-        { id: 'chia_doan', label: '📍 Điểm chia đoạn tỉ số k', action: () => startGeomConstruction('chia_doan_ti_so') },
-        { id: 'giao_diem', label: '✕ Giao điểm 2 đường', action: () => startGeomConstruction('giao_diem') },
-        { id: 'chan_vg', label: '📐 Chân đường cao', action: () => startGeomConstruction('chan_vuong_goc') },
-        { id: 'doi_xung_tam', label: '⊙ Đối xứng qua điểm', action: () => startGeomConstruction('doi_xung_tam') },
-        { id: 'doi_xung_truc', label: '🪞 Đối xứng qua đường', action: () => startGeomConstruction('doi_xung_truc') },
-        // 2. Nhóm ĐOẠN, TIA & VECTƠ
-        { id: 'doan_thang_2_diem', label: '╱ Đoạn thẳng qua 2 điểm', action: () => startGeomConstruction('doan_thang_2_diem') },
-        { id: 'tia_2_diem', label: '↦ Tia gốc A qua B', action: () => startGeomConstruction('tia_2_diem') },
-        { id: 'vecto_2_diem', label: '→ Vectơ AB (2 điểm)', action: () => startGeomConstruction('vecto_2_diem') },
-        { id: 'bang_nhau', label: '≍ Ký hiệu bằng nhau (|, ||)', action: () => startGeomConstruction('ky_hieu_bang_nhau') },
-        // 3. Nhóm ĐƯỜNG
-        { id: 'duong_qua_2_diem', label: '⟷ Đường thẳng qua 2 điểm', action: () => startGeomConstruction('duong_qua_2_diem') },
-        { id: 'song_song', label: '⫽ Đường song song', action: () => startGeomConstruction('song_song') },
-        { id: 'vuong_goc', label: '⟂ Đường vuông góc', action: () => startGeomConstruction('vuong_goc') },
-        { id: 'trung_truc', label: '📐 Đường trung trực', action: () => startGeomConstruction('trung_truc') },
-        { id: 'duong_phan_giac', label: '∠ Đường phân giác (3 điểm)', action: () => startGeomConstruction('duong_phan_giac') },
-        // 4. Nhóm ĐƯỜNG TRÒN & CONIC
-        { id: 'dt_tam_diem', label: '⭕ ĐT (Tâm & 1 điểm)', action: () => startGeomConstruction('duong_tron_tam_diem') },
-        { id: 'dt_duong_kinh', label: '⭕ ĐT đường kính 2 điểm', action: () => startGeomConstruction('duong_tron_duong_kinh') },
-        { id: 'dt_compa', label: '⭕ ĐT Compa (Tâm & R=AB)', action: () => startGeomConstruction('duong_tron_compa') },
-        { id: 'noi_tiep', label: '⭕ ĐT nội tiếp Δ', action: () => startGeomConstruction('tron_noi_tiep') },
-        { id: 'ngoai_tiep', label: '⭕ ĐT ngoại tiếp Δ', action: () => startGeomConstruction('tron_ngoai_tiep') },
-        { id: 'tiep_tuyen', label: '📐 Tiếp tuyến ĐT', action: () => startGeomConstruction('tiep_tuyen') },
-        { id: 'nua_dt', label: '🌓 Nửa đường tròn (O, AB)', action: () => insertPresetShape('nua_duong_tron', 'Nửa đường tròn tâm O, đường kính AB') },
-        { id: 'cung_quet', label: '↪ Cung quét ngoài ĐT', action: () => startGeomConstruction('cung_quet_tron') },
-        { id: 'dt_luong_giac', label: '⭕ Đường tròn lượng giác', action: () => insertPresetShape('duong_tron_luong_giac', 'Đường tròn lượng giác') },
-        { id: 'conic_elip', label: '⬭ Elip chuẩn (F₁, F₂)', action: () => insertPresetShape('conic_elip', 'Elip chuẩn (F₁, F₂)') },
-        // 5. Nhóm GÓC & ĐO ĐẠC
-        { id: 'goc_vuong', label: '∟ Ký hiệu góc vuông', action: () => startGeomConstruction('ky_hieu_goc_vuong') },
-        { id: 'goc_nhon', label: '∠ Ký hiệu góc', action: () => startGeomConstruction('ky_hieu_goc') },
-        { id: 'do_do_dai', label: '📏 Đo độ dài đoạn', action: () => startGeomConstruction('do_do_dai') },
-        { id: 'do_goc', label: '📐 Đo số đo góc (3 điểm)', action: () => startGeomConstruction('do_goc') },
-        // 6. Nhóm KHÔNG GIAN (Lớp 11–12)
-        { id: 'hinh_chop_3', label: '🔺 Hình chóp S.ABC (Tứ diện)', action: () => insertPresetShape('hinh_chop_tam_giac', 'Hình chóp S.ABC') },
-        { id: 'hinh_chop', label: '🔺 Hình chóp S.ABCD', action: () => insertPresetShape('hinh_chop', 'Hình chóp S.ABCD') },
-        { id: 'hinh_chop_deu', label: '🔺 Hình chóp đều S.ABCD (SO)', action: () => insertPresetShape('hinh_chop_deu', 'Hình chóp đều S.ABCD') },
-        { id: 'lang_tru_3', label: "⬡ Lăng trụ đứng ABC.A'B'C'", action: () => insertPresetShape('lang_tru_tam_giac', "Lăng trụ ABC.A'B'C'") },
-        { id: 'hinh_hop', label: "🧊 Hình hộp / Lập phương", action: () => insertPresetShape('hinh_hop', "Hình hộp ABCD.A'B'C'D'") },
-        { id: 'hinh_non', label: '🍦 Hình nón (S, O, R)', action: () => insertPresetShape('hinh_non', 'Hình nón') },
-        { id: 'hinh_tru', label: "🛢 Hình trụ (O, O', R)", action: () => insertPresetShape('hinh_tru', 'Hình trụ') },
-        { id: 'hinh_cau', label: '🌐 Hình cầu (O, R)', action: () => insertPresetShape('hinh_cau', 'Hình cầu') },
-        // 7. Nhóm ĐỒ THỊ HÀM SỐ (Lớp 12)
-        { id: 'dt_bac3', label: '📈 Đồ thị bậc 3 (2 cực trị)', action: () => insertPresetShape('do_thi_bac_3', 'Đồ thị hàm bậc 3') },
-        { id: 'dt_bac4', label: '📈 Đồ thị bậc 4 trùng phương', action: () => insertPresetShape('do_thi_bac_4', 'Đồ thị hàm bậc 4') },
-        { id: 'dt_phanthuc', label: '📈 Đồ thị (ax+b)/(cx+d) + TC', action: () => insertPresetShape('do_thi_phan_thuc', 'Đồ thị hàm phân thức 1/1') },
-        { id: 'dt_mulog', label: '📈 Đồ thị Mũ & Logarit', action: () => insertPresetShape('do_thi_mu_log', 'Đồ thị Mũ & Logarit') }
+        { id: 'diem_moi', mathGroup: 'diem', label: '📍 Điểm mới (A, B, C...)', action: () => { setTool('them_diem'); geomToolbar?.classList.add('hidden'); geomSubmenu?.classList.add('hidden'); notify('📍 Chạm lên bảng để đặt điểm mới.'); } },
+        { id: 'diem_truot', mathGroup: 'diem', label: '🎯 Điểm trượt trên hình', action: () => startGeomConstruction('diem_tren_doi_tuong') },
+        { id: 'trung_diem', mathGroup: 'diem', label: '📍 Trung điểm', action: () => startGeomConstruction('trung_diem') },
+        { id: 'trong_tam', mathGroup: 'diem', label: '📍 Trọng tâm Δ (3 điểm)', action: () => startGeomConstruction('trong_tam_3_diem') },
+        { id: 'chia_doan', mathGroup: 'diem', label: '📍 Điểm chia đoạn tỉ số k', action: () => startGeomConstruction('chia_doan_ti_so') },
+        { id: 'giao_diem', mathGroup: 'diem', label: '✕ Giao điểm 2 đường', action: () => startGeomConstruction('giao_diem') },
+        { id: 'chan_vg', mathGroup: 'diem', label: '📐 Chân đường cao', action: () => startGeomConstruction('chan_vuong_goc') },
+        { id: 'dan_diem', mathGroup: 'diem', label: '📌 Dán / Hủy dán điểm', action: () => startGeomConstruction('dan_huy_dan_diem') },
+        { id: 'cuc_tri_nghiem', mathGroup: 'diem', label: '📈 Cực trị & Nghiệm đồ thị', action: () => startGeomConstruction('cuc_tri_nghiem') },
+        // 2. Nhóm ĐOẠN, TIA, VECTƠ & ĐƯỜNG
+        { id: 'doan_thang_2_diem', mathGroup: 'duong', label: '╱ Đoạn thẳng qua 2 điểm', action: () => startGeomConstruction('doan_thang_2_diem') },
+        { id: 'doan_co_dinh', mathGroup: 'duong', label: '📏 Đoạn độ dài cố định', action: () => startGeomConstruction('doan_do_dai_co_dinh') },
+        { id: 'tia_2_diem', mathGroup: 'duong', label: '↦ Tia gốc A qua B', action: () => startGeomConstruction('tia_2_diem') },
+        { id: 'vecto_2_diem', mathGroup: 'duong', label: '→ Vectơ AB (2 điểm)', action: () => startGeomConstruction('vecto_2_diem') },
+        { id: 'bang_nhau', mathGroup: 'duong', label: '≍ Ký hiệu bằng nhau (|, ||)', action: () => startGeomConstruction('ky_hieu_bang_nhau') },
+        { id: 'duong_qua_2_diem', mathGroup: 'duong', label: '⟷ Đường thẳng qua 2 điểm', action: () => startGeomConstruction('duong_qua_2_diem') },
+        { id: 'song_song', mathGroup: 'duong', label: '⫽ Đường song song', action: () => startGeomConstruction('song_song') },
+        { id: 'vuong_goc', mathGroup: 'duong', label: '⟂ Đường vuông góc', action: () => startGeomConstruction('vuong_goc') },
+        { id: 'trung_truc', mathGroup: 'duong', label: '📐 Đường trung trực', action: () => startGeomConstruction('trung_truc') },
+        { id: 'duong_phan_giac', mathGroup: 'duong', label: '∠ Đường phân giác (3 điểm)', action: () => startGeomConstruction('duong_phan_giac') },
+        // 3. Nhóm ĐA GIÁC & KHÔNG GIAN
+        { id: 'da_giac_tu_do', mathGroup: 'dagiac', label: '⬟ Đa giác tự do', action: () => { setTool('dung_da_giac'); geomToolbar?.classList.add('hidden'); geomSubmenu?.classList.add('hidden'); notify('⬟ Chạm từng đỉnh để vẽ đa giác (chạm lại đỉnh đầu để khép kín).'); } },
+        { id: 'da_giac_deu', mathGroup: 'dagiac', label: '⬠ Đa giác đều (n cạnh)', action: () => startGeomConstruction('da_giac_deu') },
+        { id: 'hinh_chop_3', mathGroup: 'dagiac', label: '🔺 Hình chóp S.ABC (Tứ diện)', action: () => insertPresetShape('hinh_chop_tam_giac', 'Hình chóp S.ABC') },
+        { id: 'hinh_chop', mathGroup: 'dagiac', label: '🔺 Hình chóp S.ABCD', action: () => insertPresetShape('hinh_chop', 'Hình chóp S.ABCD') },
+        { id: 'hinh_chop_deu', mathGroup: 'dagiac', label: '🔺 Hình chóp đều S.ABCD (SO)', action: () => insertPresetShape('hinh_chop_deu', 'Hình chóp đều S.ABCD') },
+        { id: 'lang_tru_3', mathGroup: 'dagiac', label: "⬡ Lăng trụ đứng ABC.A'B'C'", action: () => insertPresetShape('lang_tru_tam_giac', "Lăng trụ ABC.A'B'C'") },
+        { id: 'hinh_hop', mathGroup: 'dagiac', label: "🧊 Hình hộp / Lập phương", action: () => insertPresetShape('hinh_hop', "Hình hộp ABCD.A'B'C'D'") },
+        { id: 'hinh_non', mathGroup: 'dagiac', label: '🍦 Hình nón (S, O, R)', action: () => insertPresetShape('hinh_non', 'Hình nón') },
+        { id: 'hinh_tru', mathGroup: 'dagiac', label: "🛢 Hình trụ (O, O', R)", action: () => insertPresetShape('hinh_tru', 'Hình trụ') },
+        { id: 'hinh_cau', mathGroup: 'dagiac', label: '🌐 Hình cầu (O, R)', action: () => insertPresetShape('hinh_cau', 'Hình cầu') },
+        // 4. Nhóm ĐƯỜNG TRÒN, CUNG & QUẠT
+        { id: 'dt_tam_diem', mathGroup: 'tron', label: '⭕ ĐT (Tâm & 1 điểm)', action: () => startGeomConstruction('duong_tron_tam_diem') },
+        { id: 'dt_tam_r', mathGroup: 'tron', label: '⭕ ĐT (Tâm & bán kính R)', action: () => startGeomConstruction('duong_tron_tam_ban_kinh') },
+        { id: 'dt_duong_kinh', mathGroup: 'tron', label: '⭕ ĐT đường kính 2 điểm', action: () => startGeomConstruction('duong_tron_duong_kinh') },
+        { id: 'dt_3_diem', mathGroup: 'tron', label: '⭕ ĐT qua 3 điểm', action: () => startGeomConstruction('duong_tron_3_diem') },
+        { id: 'dt_compa', mathGroup: 'tron', label: '⭕ ĐT Compa (Tâm & R=AB)', action: () => startGeomConstruction('duong_tron_compa') },
+        { id: 'noi_tiep', mathGroup: 'tron', label: '⭕ ĐT nội tiếp Δ', action: () => startGeomConstruction('tron_noi_tiep') },
+        { id: 'ngoai_tiep', mathGroup: 'tron', label: '⭕ ĐT ngoại tiếp Δ', action: () => startGeomConstruction('tron_ngoai_tiep') },
+        { id: 'tiep_tuyen', mathGroup: 'tron', label: '📐 Tiếp tuyến ĐT', action: () => startGeomConstruction('tiep_tuyen') },
+        { id: 'nua_dt', mathGroup: 'tron', label: '🌓 Nửa đường tròn (O, AB)', action: () => insertPresetShape('nua_duong_tron', 'Nửa đường tròn tâm O, đường kính AB') },
+        { id: 'cung_tam_2_diem', mathGroup: 'tron', label: '⌒ Cung tròn (Tâm & 2 điểm)', action: () => startGeomConstruction('cung_tron_tam_2_diem') },
+        { id: 'cung_3_diem', mathGroup: 'tron', label: '⌒ Cung tròn qua 3 điểm', action: () => startGeomConstruction('cung_tron_3_diem') },
+        { id: 'quat_tam_2_diem', mathGroup: 'tron', label: '◔ Hình quạt (Tâm & 2 điểm)', action: () => startGeomConstruction('hinh_quat_tam_2_diem') },
+        { id: 'quat_3_diem', mathGroup: 'tron', label: '◔ Hình quạt qua 3 điểm', action: () => startGeomConstruction('hinh_quat_3_diem') },
+        { id: 'cung_quet', mathGroup: 'tron', label: '↪ Cung quét ngoài ĐT', action: () => startGeomConstruction('cung_quet_tron') },
+        { id: 'dt_luong_giac', mathGroup: 'tron', label: '⭕ Đường tròn lượng giác', action: () => insertPresetShape('duong_tron_luong_giac', 'Đường tròn lượng giác') },
+        // 5. Nhóm CÔ-NÍC
+        { id: 'conic_elip', mathGroup: 'conic', label: '⬭ Elip chuẩn (F₁, F₂)', action: () => insertPresetShape('conic_elip', 'Elip chuẩn (F₁, F₂)') },
+        { id: 'conic_elip_3d', mathGroup: 'conic', label: '⬭ Elip (F₁, F₂ & điểm M)', action: () => startGeomConstruction('conic_elip_3_diem') },
+        { id: 'conic_parabol', mathGroup: 'conic', label: '⌒ Parabôn (F & đường chuẩn)', action: () => startGeomConstruction('conic_parabol') },
+        { id: 'conic_hypebol', mathGroup: 'conic', label: ')( Hypebôn (F₁, F₂ & điểm M)', action: () => startGeomConstruction('conic_hypebol') },
+        // 6. Nhóm PHÉP BIẾN HÌNH
+        { id: 'doi_xung_tam', mathGroup: 'bienhinh', label: '⊙ Đối xứng qua điểm', action: () => startGeomConstruction('doi_xung_tam') },
+        { id: 'doi_xung_truc', mathGroup: 'bienhinh', label: '🪞 Đối xứng qua đường', action: () => startGeomConstruction('doi_xung_truc') },
+        { id: 'tinh_tien', mathGroup: 'bienhinh', label: '↗️ Phép tịnh tiến theo vectơ', action: () => startGeomConstruction('tinh_tien_vecto') },
+        { id: 'phep_quay', mathGroup: 'bienhinh', label: '🔄 Phép quay quanh điểm α°', action: () => startGeomConstruction('quay_quanh_diem') },
+        { id: 'phep_vi_tu', mathGroup: 'bienhinh', label: '🔍 Phép vị tự tâm O tỉ số k', action: () => startGeomConstruction('vi_tu_tam_o') },
+        // 7. Nhóm ĐO ĐẠC & KÝ HIỆU
+        { id: 'goc_vuong', mathGroup: 'do', label: '∟ Ký hiệu góc vuông', action: () => startGeomConstruction('ky_hieu_goc_vuong') },
+        { id: 'goc_nhon', mathGroup: 'do', label: '∠ Ký hiệu góc', action: () => startGeomConstruction('ky_hieu_goc') },
+        { id: 'do_do_dai', mathGroup: 'do', label: '📏 Đo độ dài đoạn', action: () => startGeomConstruction('do_do_dai') },
+        { id: 'do_goc', mathGroup: 'do', label: '📐 Đo số đo góc (3 điểm)', action: () => startGeomConstruction('do_goc') },
+        { id: 'do_dien_tich', mathGroup: 'do', label: '📏 Đo diện tích hình', action: () => startGeomConstruction('do_dien_tich') },
+        // 8. Nhóm ĐỒ THỊ & BBT
+        { id: 'bbt_tu_dong', mathGroup: 'dothi', label: '📊 Bảng biến thiên (/bbt)', action: () => { geomToolbar?.classList.add('hidden'); geomSubmenu?.classList.add('hidden'); const sid = activeSid(); const c = getViewportCenterWorld(sid); openInlineTextEditor(sid, c.x - 160, c.y - 80, window.innerWidth * 0.35, window.innerHeight * 0.3, 'chu', null); if (iteTextarea) { iteTextarea.value = '/bbt x^3 - 3x^2 + 2'; updateIteCmdSuggest(); } } },
+        { id: 'dothi_tu_dong', mathGroup: 'dothi', label: '📈 Đồ thị tự động (/dothi)', action: () => { geomToolbar?.classList.add('hidden'); geomSubmenu?.classList.add('hidden'); const sid = activeSid(); const c = getViewportCenterWorld(sid); openInlineTextEditor(sid, c.x - 170, c.y - 140, window.innerWidth * 0.35, window.innerHeight * 0.3, 'chu', null); if (iteTextarea) { iteTextarea.value = '/dothi x^3 - 3x^2 + 2'; updateIteCmdSuggest(); } } },
+        { id: 'dt_bac3', mathGroup: 'dothi', label: '📈 Đồ thị bậc 3 (2 cực trị)', action: () => insertPresetShape('do_thi_bac_3', 'Đồ thị hàm bậc 3') },
+        { id: 'dt_bac4', mathGroup: 'dothi', label: '📈 Đồ thị bậc 4 trùng phương', action: () => insertPresetShape('do_thi_bac_4', 'Đồ thị hàm bậc 4') },
+        { id: 'dt_phanthuc', mathGroup: 'dothi', label: '📈 Đồ thị (ax+b)/(cx+d) + TC', action: () => insertPresetShape('do_thi_phan_thuc', 'Đồ thị hàm phân thức 1/1') },
+        { id: 'dt_mulog', mathGroup: 'dothi', label: '📈 Đồ thị Mũ & Logarit', action: () => insertPresetShape('do_thi_mu_log', 'Đồ thị Mũ & Logarit') }
       ],
       ly10: [
         { id: 'dyn_s01', label: '⚡ ĐL II: MP ngang (D01–D05)', action: () => insertPresetShape('vl10_dyn_s01_horizontal', 'ĐL II Newton: Mặt phẳng ngang (D01–D05)') },
@@ -11895,7 +12226,25 @@
 
     const grid = document.createElement('div');
     grid.className = 'geom-sub-grid';
-    const items = getOrdered(activeDungThemTab);
+    let items = getOrdered(activeDungThemTab);
+    if (activeDungThemTab === 'toan' && typeof NKMathGeomExtra !== 'undefined') {
+      if (!window._nkActiveSubMathGroup) window._nkActiveSubMathGroup = 'diem';
+      const bar = document.createElement('div');
+      bar.className = 'math-group-bar';
+      NKMathGeomExtra.MATH_GROUPS.forEach((grp) => {
+        const pb = document.createElement('button');
+        pb.type = 'button';
+        pb.className = 'math-group-pill' + (window._nkActiveSubMathGroup === grp.id ? ' active' : '');
+        pb.textContent = grp.label.replace(/\s*\(\d+\)$/, '') + ' ▾';
+        pb.addEventListener('click', () => {
+          window._nkActiveSubMathGroup = grp.id;
+          renderDungThemMatrix();
+        });
+        bar.appendChild(pb);
+      });
+      geomSubmenu.appendChild(bar);
+      items = items.filter((it) => it.mathGroup === window._nkActiveSubMathGroup);
+    }
     items.forEach((it, idx) => {
       const b = document.createElement('button');
       b.className = 'gsub-btn has-idx' + (subReorderMode && subReorderFirstKey === it.id ? ' reorder-pick' : '');
@@ -16469,7 +16818,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261208.114444';
+        rubikFrameEl.src = './rubik/index.html?v=20261208.150221';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
