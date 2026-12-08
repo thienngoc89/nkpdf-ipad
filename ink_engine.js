@@ -4174,14 +4174,17 @@ window.NKInkEngine = (function () {
     '\\varepsilon': 'ε', '\\epsilon': 'ϵ', '\\eta': 'η', '\\Omega': 'Ω',
     '\\ell': 'ℓ', '\\mathcal{E}': 'ℰ', '\\infty': '∞', '\\pm': '±', '\\mp': '∓',
     '\\times': '×', '\\cdot': '·', '\\div': '÷', '\\le': '≤', '\\ge': '≥',
-    '\\neq': '≠', '\\ne': '≠', '\\approx': '≈', '\\equiv': '≡', '\\rightarrow': '→',
-    '\\leftarrow': '←', '\\Rightarrow': '⇒', '\\Leftrightarrow': '⇔',
+    '\\neq': '≠', '\\ne': '≠', '\\approx': '≈', '\\equiv': '≡', '\\rightarrow': '→', '\\to': '→',
+    '\\leftarrow': '←', '\\gets': '←', '\\leftrightarrow': '↔', '\\Rightarrow': '⇒', '\\Leftarrow': '⇐',
+    '\\Leftrightarrow': '⇔', '\\implies': '⇒', '\\iff': '⇔', '\\leq': '≤', '\\geq': '≥',
+    '\\simeq': '≃', '\\sim': '∼', '\\propto': '∝', '\\perp': '⊥', '\\parallel': '∥',
+    '\\angle': '∠', '\\triangle': '△',
     '\\in': '∈', '\\notin': '∉', '\\subset': '⊂', '\\cup': '∪', '\\cap': '∩',
     '\\forall': '∀', '\\exists': '∃', '\\varnothing': '∅',
     '\\partial': '∂', '\\nabla': '∇', '\\degree': '°', '\\circ': '°',
     '\\sin': 'sin', '\\cos': 'cos', '\\tan': 'tan', '\\cot': 'cot',
     '\\ln': 'ln', '\\log': 'log', '\\lim': 'lim', '\\max': 'max', '\\min': 'min',
-    '\\const': 'const', '\\,': ' ', '\\;': ' ', '\\quad': '  '
+    '\\const': 'const', '\\,': ' ', '\\;': ' ', '\\:': ' ', '\\!': '', '\\quad': '  ', '\\qquad': '    '
   };
 
   let _mathMeasureCtx = null;
