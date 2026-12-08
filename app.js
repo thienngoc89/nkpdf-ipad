@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261208.150221').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261208.151605').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -5504,7 +5504,7 @@
         return (ma.order || 999) - (mb.order || 999);
       });
     }
-    if (geomHubTab === 'toan' && typeof NKMathGeomExtra !== 'undefined') {
+    if (geomHubCat === 'toan' && typeof NKMathGeomExtra !== 'undefined') {
       if (!window._nkExpandedMathGroups) window._nkExpandedMathGroups = new Set(['diem']);
       const expSet = window._nkExpandedMathGroups;
       const groups = NKMathGeomExtra.MATH_GROUPS;
@@ -16818,7 +16818,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261208.150221';
+        rubikFrameEl.src = './rubik/index.html?v=20261208.151605';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
