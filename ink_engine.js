@@ -2321,6 +2321,10 @@ window.NKInkEngine = (function () {
       }
       const h = lineH * lines.length;
       return { x0: obj.x - 6, y0: obj.y - fs, x1: obj.x + maxW, y1: obj.y - fs + h + 6 };
+    } else if (obj.type === 'bbt' || obj.type === 'do_thi') {
+      const w = Math.max(120, obj.w || 340);
+      const h = Math.max(100, obj.h || (obj.type === 'bbt' ? 160 : 280));
+      return { x0: obj.x, y0: obj.y - (obj.type === 'bbt' ? 22 : 0), x1: obj.x + w, y1: obj.y + h };
     }
     return { x0: 0, y0: 0, x1: 0, y1: 0 };
   }
@@ -3243,7 +3247,7 @@ window.NKInkEngine = (function () {
         [b.x1, b.y1, b.x0, b.y1], [b.x0, b.y1, b.x0, b.y0]
       ];
       return Math.min(...edges.map((e) => distToSegment(px, py, e[0], e[1], e[2], e[3])));
-    } else if (obj.type === 'xoa_vung' || obj.type === 'anh') {
+    } else if (obj.type === 'xoa_vung' || obj.type === 'anh' || obj.type === 'bbt' || obj.type === 'do_thi') {
       const b = getObjectBBox(obj);
       return (px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) ? 0 : Infinity;
     } else if (obj.type === 'elip') {
@@ -4184,7 +4188,8 @@ window.NKInkEngine = (function () {
     '\\partial': '∂', '\\nabla': '∇', '\\degree': '°', '\\circ': '°',
     '\\sin': 'sin', '\\cos': 'cos', '\\tan': 'tan', '\\cot': 'cot',
     '\\ln': 'ln', '\\log': 'log', '\\lim': 'lim', '\\max': 'max', '\\min': 'min',
-    '\\const': 'const', '\\,': ' ', '\\;': ' ', '\\:': ' ', '\\!': '', '\\quad': '  ', '\\qquad': '    '
+    '\\const': 'const', '\\,': ' ', '\\;': ' ', '\\:': ' ', '\\!': '', '\\quad': '  ', '\\qquad': '    ',
+    '\\mathbb{R}': 'ℝ', '\\mathbb{N}': 'ℕ', '\\mathbb{Z}': 'ℤ', '\\R': 'ℝ', '\\N': 'ℕ', '\\Z': 'ℤ', '\\frown': '⌒'
   };
 
   let _mathMeasureCtx = null;
@@ -6317,6 +6322,10 @@ window.NKInkEngine = (function () {
       lines.forEach((line, idx) => {
         ctx.fillText((idx === 0 ? '📌 ' : '   ') + line, obj.x, obj.y + idx * (fs * 1.32));
       });
+    } else if (obj.type === 'bbt' && typeof NKMathPlotBBT !== 'undefined') {
+      NKMathPlotBBT.drawBBT(ctx, obj, Boolean(obj.isDarkSurface));
+    } else if (obj.type === 'do_thi' && typeof NKMathPlotBBT !== 'undefined') {
+      NKMathPlotBBT.drawFunctionGraph(ctx, obj, Boolean(obj.isDarkSurface));
     } else if (obj.type === 'anh' && (obj._bitmapCanvas || obj.dataUrl)) {
       const drawTransformedImg = (src) => {
         try {
