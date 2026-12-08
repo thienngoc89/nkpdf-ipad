@@ -243,14 +243,11 @@
     const fg = obj.color || (themeDark ? '#F8FAFC' : '#0F172A');
     const accent = themeDark ? '#38BDF8' : '#0284C7';
     const arrowCol = themeDark ? '#FFD54F' : '#DC2626';
-    const bgFill = themeDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.94)';
 
     ctx.save();
-    // Khung nền nhẹ
-    ctx.fillStyle = bgFill;
+    // Vẽ trực tiếp lên Bảng xanh / PDF (nền trong suốt hoàn toàn)
     ctx.strokeStyle = fg;
     ctx.lineWidth = 1.6;
-    ctx.fillRect(x0, y0, totalW, totalH);
     ctx.strokeRect(x0, y0, totalW, totalH);
 
     // Đường kẻ ngang phân 3 hàng
@@ -417,25 +414,10 @@
     const toPx = (wx, wy) => ({ px: ox + wx * scaleX, py: oy - wy * scaleY });
 
     const axisCol = themeDark ? '#E2E8F0' : '#1E293B';
-    const gridCol = themeDark ? 'rgba(148,163,184,0.18)' : 'rgba(100,116,139,0.16)';
     const curveCol = obj.color || (themeDark ? '#38BDF8' : '#DC2626');
-    const bgFill = themeDark ? 'rgba(15, 23, 42, 0.45)' : 'rgba(255, 255, 255, 0.85)';
 
     ctx.save();
-    ctx.fillStyle = bgFill;
-    ctx.fillRect(x0, y0, w, h);
-
-    // Lưới tọa độ nhẹ
-    ctx.strokeStyle = gridCol;
-    ctx.lineWidth = 1;
-    for (let gx = -4; gx <= 4; gx++) {
-      const p = toPx(gx, 0).px;
-      ctx.beginPath(); ctx.moveTo(p, y0); ctx.lineTo(p, y0 + h); ctx.stroke();
-    }
-    for (let gy = -4; gy <= 4; gy++) {
-      const p = toPx(0, gy).py;
-      ctx.beginPath(); ctx.moveTo(x0, p); ctx.lineTo(x0 + w, p); ctx.stroke();
-    }
+    // Vẽ trực tiếp lên Bảng xanh / PDF (nền trong suốt, không đóng khung)
 
     // Trục Ox, Oy
     ctx.strokeStyle = axisCol;
