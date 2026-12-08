@@ -2157,6 +2157,31 @@ body.presenter-mode .pdf-page-wrapper {
   background: #0EA5E9;
   border-color: #BAE6FD;
 }
+.ite-cmd-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.35);
+}
+.ite-cmd-chip {
+  background: rgba(14, 165, 233, 0.18);
+  color: #E0F2FE;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ite-cmd-chip:hover {
+  background: #0284C7;
+  color: #FFFFFF;
+}
 .ite-bar {
   background: #0284C7;
   color: #FFFFFF;

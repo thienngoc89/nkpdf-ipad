@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261208.111456').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261208.112403').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -14503,6 +14503,7 @@
     inlineTextBox.classList.remove('hidden');
     syncIteAppearance();
     renderInlineLiveKatex(Boolean(existing));
+    if (iteCmdSuggest) { iteCmdSuggest.innerHTML = ''; iteCmdSuggest.classList.add('hidden'); }
     setTimeout(() => iteTextarea.focus(), 20);
   }
 
@@ -14525,6 +14526,135 @@
       openFormulaModal(iteState.editIdx);
     });
   }
+
+  const iteCmdSuggest = document.getElementById('ite-cmd-suggest');
+  function normViCmd(str) {
+    return String(str || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .toLowerCase().trim();
+  }
+  const DYN_QUICK_COMMANDS = [
+    { id: 'd01', label: '⚡ MP ngang · Lực ngang (D01)', keys: ['mp ngang luc ngang', 'ngang luc ngang', 'luc ngang', 'd01'], simId: 's01_horizontal', preset: 'D01' },
+    { id: 'd02', label: '⚡ MP ngang · Lực nghiêng (D02)', keys: ['mp ngang luc nghieng', 'ngang luc nghieng', 'luc nghieng', 'chech len', 'd02'], simId: 's01_horizontal', preset: 'D02' },
+    { id: 'd03', label: '⚡ MP ngang · Đẩy xuống (D03)', keys: ['mp ngang day xuong', 'day xuong', 'd03'], simId: 's01_horizontal', preset: 'D03' },
+    { id: 'd04', label: '⚡ Ngừng lực → trượt dừng (D04)', keys: ['ngung luc', 'tat luc', 'd04'], simId: 's01_horizontal', preset: 'D04' },
+    { id: 'd05', label: '⚡ MP ngang · Nhiều lực (D05)', keys: ['nhieu luc', '2 luc', 'd05'], simId: 's01_horizontal', preset: 'D05' },
+    { id: 'd06', label: '⚡ Trượt xuống dốc (D06)', keys: ['truot xuong', 'tu truot', 'mp nghieng', 'doc xuong', 'd06'], simId: 's02_incline', preset: 'D06' },
+    { id: 'd07', label: '⚡ Trượt lên dốc v₀ (D07)', keys: ['truot len', 'len doc v0', 'd07'], simId: 's02_incline', preset: 'D07' },
+    { id: 'd08', label: '⚡ Kéo lên // dốc (D08)', keys: ['keo len doc', 'keo len', 'len doc', 'd08'], simId: 's02_incline', preset: 'D08' },
+    { id: 'd09', label: '⚡ Kéo dốc góc β (D09)', keys: ['keo doc nghieng', 'keo goc beta', 'd09'], simId: 's02_incline', preset: 'D09' },
+    { id: 'd13', label: '⚡ Xuống dốc → Ngang (D13)', keys: ['xuong roi ngang', 'doc roi ngang', 'xuong ngang', 'd13'], simId: 's03_multi_surface', preset: 'D13' },
+    { id: 'd14', label: '⚡ Ngang → Lên dốc (D14)', keys: ['ngang roi len', 'ngang len doc', 'd14'], simId: 's03_multi_surface', preset: 'D14' },
+    { id: 'd37', label: '⚡ Lực giai đoạn → Ngừng (D37)', keys: ['giai doan', 'luc s1', 'ngung luc s1', 'd37', 'd38'], simId: 's04_piecewise_force', preset: 'D37' },
+    { id: 'd19', label: '⚡ 2 vật nối dây (D19)', keys: ['2 vat', 'noi day', 'he vat', 'd19'], simId: 's05_connected_flat', preset: 'D19_a' },
+    { id: 'nem_ngang', label: '🎯 Ném ngang', keys: ['nem ngang'], simId: 'projectile_motion', shapeId: 'nem_ngang' },
+    { id: 'nem_xien', label: '🎯 Ném xiên', keys: ['nem xien'], simId: 'projectile_motion', shapeId: 'nem_xien' }
+  ];
+
+  function matchQuickDynCommands(rawText) {
+    const raw = (rawText || '').trim();
+    if (!raw || iteState.type === 'cong_thuc') return { items: [], isSlash: false, exact: null };
+    const isSlash = raw.startsWith('/');
+    const q = normViCmd(isSlash ? raw.slice(1) : raw);
+    if (!isSlash && q.length < 3) return { items: [], isSlash: false, exact: null };
+    // Tách phần chữ (bỏ tham số số ở cuối như F=10, mu=0.2, 30)
+    const qWords = q.replace(/\b(?:f|m|mu|goc|alpha|beta)\s*=?\s*-?\d+(?:[.,]\d+)?/g, '').replace(/\s+\d+(?:[.,]\d+)?\s*$/g, '').trim();
+    if (isSlash && !qWords) return { items: DYN_QUICK_COMMANDS.slice(0, 8), isSlash: true, exact: null };
+    const scored = [];
+    for (const cmd of DYN_QUICK_COMMANDS) {
+      let best = 0;
+      for (const k of cmd.keys) {
+        if (qWords === k) best = Math.max(best, 100);
+        else if (k.startsWith(qWords) && qWords.length >= 2) best = Math.max(best, 80);
+        else if (qWords.includes(k)) best = Math.max(best, 70 + k.length);
+        else if (isSlash && k.includes(qWords)) best = Math.max(best, 60);
+      }
+      if (best > 0) scored.push({ cmd, score: best });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const items = scored.map((s) => s.cmd).slice(0, 6);
+    const exact = scored.length > 0 && (scored[0].score >= 100 || (isSlash && scored.length === 1)) ? scored[0].cmd : null;
+    return { items, isSlash, exact };
+  }
+
+  function spawnQuickDynCommand(cmd, rawText) {
+    const sid = iteState.sid || activeSid();
+    const surf = surfaces[sid];
+    if (!surf) return false;
+    const shapeId = cmd.shapeId || (`vl10_dyn_${cmd.simId}`);
+    ensureStacks(sid);
+    pushUndo(sid);
+    const objs = NKInkEngine.createMathPhysicsPresets(
+      shapeId,
+      iteState.worldX || 260,
+      iteState.worldY || 260,
+      { color: activeColor(), width: activeWidth() }
+    );
+    if (!objs || !objs.length) return false;
+    const obj = objs[0];
+    if (cmd.preset && typeof window.NKDynamicsModels === 'object') {
+      const m = window.NKDynamicsModels[cmd.simId];
+      if (m && typeof m.applyPreset === 'function') {
+        m.applyPreset(obj, cmd.preset);
+      }
+    }
+    // Áp dụng nhanh tham số số nếu Thầy gõ kèm (vd: F=15, mu=0.2, goc=30)
+    const q = normViCmd(rawText);
+    const mF = q.match(/\bf\s*=\s*(\d+(?:[.,]\d+)?)/);
+    if (mF) {
+      const valF = parseFloat(mF[1].replace(',', '.'));
+      if ('F1' in obj) obj.F1 = valF;
+      else if ('F' in obj) obj.F = valF;
+    }
+    const mMu = q.match(/\bmu\s*=\s*(\d+(?:[.,]\d+)?)/);
+    if (mMu) {
+      const valMu = parseFloat(mMu[1].replace(',', '.'));
+      if ('muStatic' in obj) obj.muStatic = valMu;
+      if ('muKinetic' in obj) obj.muKinetic = valMu;
+      if ('mu' in obj) obj.mu = valMu;
+    }
+    const mM = q.match(/\bm\s*=\s*(\d+(?:[.,]\d+)?)/);
+    if (mM && 'm' in obj) obj.m = parseFloat(mM[1].replace(',', '.'));
+    const mAng = q.match(/(?:\bgoc\b|\balpha\b|\bbeta\b)\s*=?\s*(-?\d+(?:[.,]\d+)?)/);
+    if (mAng) {
+      const valA = parseFloat(mAng[1].replace(',', '.'));
+      if (cmd.simId === 's02_incline' && 'alphaDeg' in obj) obj.alphaDeg = Math.abs(valA);
+      else if ('beta1Deg' in obj) obj.beta1Deg = valA;
+    }
+
+    if (typeof ensureGeomId === 'function') objs.forEach((o) => { if (o) ensureGeomId(o); });
+    state.annots[sid].push(...objs);
+    state.selectedIndices = [];
+    inlineTextBox.classList.add('hidden');
+    if (iteCmdSuggest) iteCmdSuggest.classList.add('hidden');
+    setTool('chinh_hinh_dong');
+    redrawSurface(sid);
+    if (typeof openPhysCtrlPanel === 'function') openPhysCtrlPanel(sid, obj);
+    notify(`${cmd.label} — đã chèn ngay tại vị trí chọn!`);
+    return true;
+  }
+
+  function updateIteCmdSuggest() {
+    if (!iteCmdSuggest || !iteTextarea) return;
+    const { items } = matchQuickDynCommands(iteTextarea.value);
+    if (!items.length) {
+      iteCmdSuggest.innerHTML = '';
+      iteCmdSuggest.classList.add('hidden');
+      return;
+    }
+    iteCmdSuggest.innerHTML = '';
+    items.forEach((cmd) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ite-cmd-chip';
+      b.textContent = cmd.label;
+      b.addEventListener('click', () => spawnQuickDynCommand(cmd, iteTextarea.value));
+      iteCmdSuggest.appendChild(b);
+    });
+    iteCmdSuggest.classList.remove('hidden');
+  }
+
   if (iteTextarea) {
     iteTextarea.addEventListener('input', () => {
       iteTextarea.style.height = 'auto';
@@ -14532,6 +14662,7 @@
       if (iteState.type === 'cong_thuc' || iteTextarea.value.includes('$')) {
         renderInlineLiveKatex(false);
       }
+      updateIteCmdSuggest();
     });
     iteTextarea.addEventListener('keydown', (e) => {
       if (e.key === ' ' || e.code === 'Space') {
@@ -14540,6 +14671,14 @@
           renderInlineLiveKatex(true);
         }, 0);
       } else if (e.key === 'Enter') {
+        if (!e.shiftKey) {
+          const match = matchQuickDynCommands(iteTextarea.value);
+          if (match.exact || (match.isSlash && match.items.length > 0)) {
+            e.preventDefault();
+            spawnQuickDynCommand(match.exact || match.items[0], iteTextarea.value);
+            return;
+          }
+        }
         if ((iteState.type === 'cong_thuc' && !e.shiftKey) || (e.ctrlKey || e.metaKey)) {
           e.preventDefault();
           commitInlineText();
@@ -16218,7 +16357,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261208.111456';
+        rubikFrameEl.src = './rubik/index.html?v=20261208.112403';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
