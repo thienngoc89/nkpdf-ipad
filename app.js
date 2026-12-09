@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261208.151605').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261209.083125').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -887,12 +887,26 @@
       else modeBtns.push(b);
     });
 
+    const formatHorizBtnLabel = (raw) => {
+      const t = String(raw || '').trim();
+      const mPlay = t.match(/^(▶|⏸)\s*(Chạy|Dừng|Tạm dừng)$/i);
+      if (mPlay) return mPlay[1];
+      if (/^⏭\s*Bước$/i.test(t)) return '⏭';
+      if (/^↺\s*Đặt lại(\s*mô hình)?$/i.test(t)) return '↺';
+      const mForce = t.match(/^((?:📐\s*)?Lực)\s*:\s*(Bật|Tắt)$/i);
+      if (mForce) return mForce[1];
+      const mAxes = t.match(/^((?:┼\s*)?(?:Trục\s*Oxy|Ox,Oy))\s*:\s*(Bật|Tắt)$/i);
+      if (mAxes) return mAxes[1];
+      return t;
+    };
+
     const makeProxyBtn = (origBtn, extraClass) => {
       const nb = document.createElement('button');
       nb.type = 'button';
       nb.className = 'nk-horiz-btn' + (extraClass ? ' ' + extraClass : '');
-      nb.textContent = (origBtn.textContent || '').trim();
-      if (origBtn.title) nb.title = origBtn.title;
+      const rawTxt = (origBtn.textContent || '').trim();
+      nb.textContent = formatHorizBtnLabel(rawTxt);
+      nb.title = origBtn.title || rawTxt;
       nb.style.background = origBtn.style.background || '#334155';
       if (origBtn.style.borderColor) nb.style.borderColor = origBtn.style.borderColor;
       nb.addEventListener('click', (e) => {
@@ -1071,7 +1085,8 @@
       const bOpts = document.createElement('button');
       bOpts.type = 'button';
       bOpts.className = 'nk-horiz-btn';
-      bOpts.textContent = '⚙ Hiển thị ▾';
+      bOpts.textContent = '⚙';
+      bOpts.title = 'Hiển thị';
       bOpts.style.background = '#334155';
       bOpts.style.borderColor = 'rgba(148,163,184,0.45)';
       bOpts.addEventListener('click', (e) => {
@@ -16818,7 +16833,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261208.151605';
+        rubikFrameEl.src = './rubik/index.html?v=20261209.083125';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
