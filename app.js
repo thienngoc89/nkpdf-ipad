@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261209.090403').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261209.104251').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -871,8 +871,8 @@
     });
 
     const isSpeedChip = (txt) => /^\d+(\.\d+)?×$/.test(txt);
-    const isModePresetBtn = (txt) => /^D\d+\b/i.test(txt);
-    const isPlaybackBtn = (txt) => (/chạy|tạm dừng|dừng|bước|đặt lại|mặc định|ném|reset|phát|⏮|⏭|\bt\s*=\s*0\b|\bSK\b|lùi|tiến|điểm đặc biệt/i.test(txt) || txt.startsWith('↺')) && !isSpeedChip(txt) && !/mô phỏng/i.test(txt);
+    const isModePresetBtn = (txt) => /^(D\d+\b|(?:🎯|🚀|⬆|⬇|🏐|🪟|✈️|🔓)?\s*\d+\.)/i.test(txt);
+    const isPlaybackBtn = (txt) => !isModePresetBtn(txt) && (/chạy|tạm dừng|dừng|bước|đặt lại|mặc định|ném|reset|phát|⏮|⏭|\bt\s*=\s*0\b|\bSK\b|lùi|tiến|điểm đặc biệt/i.test(txt) || txt.startsWith('↺')) && !isSpeedChip(txt) && !/mô phỏng/i.test(txt);
     const isQuickToggleBtn = (txt) => !isModePresetBtn(txt) && (txt.includes(':') || /hiện kq|ẩn kq|đồ thị|ngừng lực|hiện φ|ẩn φ|lưới|trục|vectơ|vẽ/i.test(txt));
 
     const playbackBtns = [];
@@ -902,6 +902,7 @@
       if (mDecomp) return mDecomp[1];
       const mGraph = t.match(/^((?:📈\s*)?Đồ thị)\s*:\s*(Bật|Tắt)$/i);
       if (mGraph) return mGraph[1];
+      if (/^(👁|🙈)\s*(Đáp số|Ẩn đáp số)\s*:\s*(Hiện|Bật)$/i.test(t)) return '👁 Đáp số';
       return t;
     };
 
@@ -1062,7 +1063,7 @@
     // 6. Giữ các nút hay dùng nhất trên dòng 1 (Ngừng lực ngay, Lực, Chiếu, Đồ thị, Trục Oxy) & gom Hiện số liệu + các nút phụ vào popover '⚙'
     const isPrimaryQuickBtn = (b) => {
       const t = (b.textContent || '').trim();
-      return /oxy|ngừng lực|bật lại|lực:\s*(bật|tắt)|chiếu|đồ thị/i.test(t);
+      return /oxy|ngừng lực|bật lại|lực:\s*(bật|tắt)|chiếu|đồ thị|đáp số/i.test(t);
     };
     const primaryQuickBtns = quickToggleBtns.filter(isPrimaryQuickBtn);
     const extraQuickBtns = quickToggleBtns.filter((b) => !isPrimaryQuickBtn(b));
@@ -16837,7 +16838,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261209.090403';
+        rubikFrameEl.src = './rubik/index.html?v=20261209.104251';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

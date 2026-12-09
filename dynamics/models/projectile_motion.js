@@ -126,10 +126,17 @@
       showEquations: true,
       showGraph: false,
       graphType: 'vy',
-      hideResults: false,
+      hideResults: true,
       darkCard: false,
       colorScheme: 'standard',
       savedTraces: [],
+      // Bài toán thực tế (Lưới, Cửa sổ, Máy bay - Xe)
+      taskMode: 'none',
+      winX: 25,
+      winYMin: 8,
+      winH: 5,
+      carX0: 60,
+      carV: 8,
       // Optional C2H extensions (100% backward-compatible — disabled by default!)
       enableObstacle: false,
       wallX: 25,
@@ -149,6 +156,46 @@
     return obj;
   }
 
+  const TASKS = [
+    { id: 'none', chip: '🔓 0. Tự do', title: 'Chế độ tự do (không chướng ngại)' },
+    { id: 'net', chip: '🏐 5. Qua lưới', title: 'Bài toán dựng lưới: Hỏi vật có bay qua lưới không?' },
+    { id: 'window', chip: '🪟 6. Lọt cửa sổ', title: 'Bài toán cửa sổ: Điều kiện bay lọt qua ô cửa sổ' },
+    { id: 'car_still', chip: '✈️ 7. Xe đứng yên', title: 'Máy bay thả hàng trúng xe đứng yên' },
+    { id: 'car_same', chip: '✈️ 8. Xe cùng chiều', title: 'Máy bay thả hàng trúng xe chạy cùng chiều' },
+    { id: 'car_opp', chip: '✈️ 9. Xe ngược chiều', title: 'Máy bay thả hàng trúng xe chạy ngược chiều' }
+  ];
+
+  function applyTaskMode(obj, taskId) {
+    obj.taskMode = taskId || 'none';
+    if (taskId === 'net') {
+      if (obj.projMode === 'vertical_up' || obj.projMode === 'vertical_down') applyMode(obj, 'oblique');
+      obj.wallX = obj.wallX || 25;
+      obj.wallH = obj.wallH || 10;
+    } else if (taskId === 'window') {
+      if (obj.projMode === 'vertical_up' || obj.projMode === 'vertical_down') applyMode(obj, 'oblique');
+      obj.winX = obj.winX || 25;
+      obj.winYMin = obj.winYMin != null ? obj.winYMin : 8;
+      obj.winH = obj.winH || 5;
+    } else if (taskId === 'car_still' || taskId === 'car_same' || taskId === 'car_opp') {
+      obj.projMode = 'horizontal';
+      obj.v0 = 20;
+      obj.h0 = 45;
+      obj.alphaDeg = 0;
+      const tF = Math.sqrt((2 * obj.h0) / Math.max(0.1, obj.g || 10));
+      if (taskId === 'car_still') {
+        obj.carV = 0;
+        obj.carX0 = Math.round(obj.v0 * tF);
+      } else if (taskId === 'car_same') {
+        obj.carV = 8;
+        obj.carX0 = Math.round((obj.v0 - obj.carV) * tF);
+      } else {
+        obj.carV = 8;
+        obj.carX0 = Math.round((obj.v0 + obj.carV) * tF);
+      }
+    }
+    reset(obj);
+  }
+
   function applyMode(obj, modeId) {
     const meta = getModeMeta(modeId);
     obj.projMode = meta.id;
@@ -157,6 +204,7 @@
     obj.alphaDeg = meta.defaults.alphaDeg;
     obj.savedTraces = [];
     obj.labelOffsets = {};
+    if (meta.isVertical) obj.taskMode = 'none';
     if (meta.isVertical && obj.graphType === 'xt') obj.graphType = 'yt';
     reset(obj);
   }
@@ -299,6 +347,50 @@
     return { wallX, wallH, tAtWall, yAtWall, clearsWall, targetX, targetY, yAtTarget, missDist, hitsTarget };
   }
 
+  /** Bài toán cửa sổ: tính y(xC) và khoảng v₀ để lọt qua [yMin, yMax] */
+  function solveWindowTask(phys, obj) {
+    const winX = Math.max(1, Core.safeNum(obj.winX, 25));
+    const winYMin = Math.max(0, Core.safeNum(obj.winYMin, 8));
+    const winH = Math.max(1, Core.safeNum(obj.winH, 5));
+    const winYMax = winYMin + winH;
+    let tAtWin = null, yAtWin = null, status = 'short'; // 'pass' | 'high' | 'low' | 'short'
+    if (phys.vx0 > 1e-6) {
+      tAtWin = winX / phys.vx0;
+      if (tAtWin <= phys.tFlight + 1e-6) {
+        yAtWin = phys.h0 + phys.vy0 * tAtWin - 0.5 * phys.g * tAtWin * tAtWin;
+        if (yAtWin > winYMin + 1e-4 && yAtWin < winYMax - 1e-4) status = 'pass';
+        else if (yAtWin >= winYMax - 1e-4) status = 'high';
+        else status = 'low';
+      }
+    }
+    // Tính khoảng v0 lọt cửa sổ (giữ nguyên alphaDeg, h0)
+    const cosA = Math.cos(phys.alphaRad);
+    const tanA = Math.tan(phys.alphaRad);
+    const calcV = (yTarget) => {
+      const drop = phys.h0 + winX * tanA - yTarget;
+      if (drop <= 1e-6 || Math.abs(cosA) < 1e-4) return null;
+      return Math.sqrt((phys.g * winX * winX) / (2 * cosA * cosA * drop));
+    };
+    const vMin = calcV(winYMin);
+    const vMax = calcV(winYMax);
+    return { winX, winYMin, winYMax, winH, tAtWin, yAtWin, status, passes: status === 'pass', vMin, vMax };
+  }
+
+  /** Bài toán máy bay thả hàng trúng xe (đứng yên / cùng chiều / ngược chiều) */
+  function solvePlaneCarTask(phys, obj) {
+    const mode = obj.taskMode || 'car_still';
+    const carX0 = Core.safeNum(obj.carX0, 60);
+    const carSpd = mode === 'car_still' ? 0 : Math.max(0, Core.safeNum(obj.carV, 8));
+    const carSignedV = mode === 'car_same' ? carSpd : (mode === 'car_opp' ? -carSpd : 0);
+    const tF = phys.tFlight;
+    const xDrop = phys.rangeL;
+    const carXAtLand = carX0 + carSignedV * tF;
+    const deltaX = xDrop - carXAtLand;
+    const hitsCar = Math.abs(deltaX) <= 2.2;
+    const optCarX0 = (phys.vx0 - carSignedV) * tF;
+    return { mode, carX0, carSpd, carSignedV, tF, xDrop, carXAtLand, deltaX, hitsCar, optCarX0 };
+  }
+
   /** C2H: Two projectiles analytical mid-air meeting solver (gravity cancels when tDelay = 0!) */
   function solveTwoProjectiles(p1, p2, g = 10, tol = 0.5) {
     const G = Math.max(0.1, Core.safeNum(g, 10));
@@ -433,9 +525,21 @@
     const plotTop = y0 + topReserve + 12 * sc;
     const plotH = Math.max(85 * sc, oy - plotTop);
 
-    // Account for pinned comparison traces so old traces never clip off screen!
+    // Account for pinned comparison traces and active task objects so nothing clips off screen!
     let maxRange = phys.rangeL;
     let maxHeight = phys.hMax;
+    if (!phys.isVertical) {
+      if (obj.taskMode === 'net' || obj.enableObstacle) {
+        maxRange = Math.max(maxRange, Core.safeNum(obj.wallX, 25) * 1.15);
+        maxHeight = Math.max(maxHeight, Core.safeNum(obj.wallH, 10) * 1.15);
+      } else if (obj.taskMode === 'window') {
+        maxRange = Math.max(maxRange, Core.safeNum(obj.winX, 25) * 1.15);
+        maxHeight = Math.max(maxHeight, (Core.safeNum(obj.winYMin, 8) + Core.safeNum(obj.winH, 5)) * 1.15);
+      } else if (obj.taskMode === 'car_still' || obj.taskMode === 'car_same' || obj.taskMode === 'car_opp') {
+        const pc = solvePlaneCarTask(phys, obj);
+        maxRange = Math.max(maxRange, pc.carX0 + 8, pc.carXAtLand + 8, 20);
+      }
+    }
     if (Array.isArray(obj.savedTraces)) {
       for (const tr of obj.savedTraces) {
         if (tr.modeId === phys.modeId || (!phys.isVertical && tr.modeId !== 'vertical_up' && tr.modeId !== 'vertical_down')) {
@@ -620,13 +724,45 @@
       lines.push({ text: `v = v₀ + gt = ${q(st.v, 1)} m/s (hướng xuống)`, color: '#FDE68A', bold: true });
     }
 
+    if (!phys.isVertical && obj.taskMode === 'net') {
+      const net = checkObstacleAndTarget(phys, { wallX: obj.wallX, wallH: obj.wallH });
+      const yStr = net.yAtWall != null ? q(net.yAtWall, 1) : '?';
+      lines.push({
+        text: hide
+          ? `🏐 Lưới x=${Core.fmt(net.wallX, 0)}m, H=${Core.fmt(net.wallH, 0)}m → Qua lưới?`
+          : `🏐 Tại x=${Core.fmt(net.wallX, 0)}m: y=${yStr}m ${net.clearsWall ? '>' : '≤'} H=${Core.fmt(net.wallH, 0)}m (${net.clearsWall ? 'QUA LƯỚI ✓' : 'VƯỚNG LƯỚI ✗'})`,
+        color: net.clearsWall ? '#4ADE80' : '#F87171',
+        bold: true
+      });
+    } else if (!phys.isVertical && obj.taskMode === 'window') {
+      const wn = solveWindowTask(phys, obj);
+      const condStr = (wn.vMin != null && wn.vMax != null) ? ` | ĐK: ${Core.fmt(wn.vMin, 1)} < v₀ < ${Core.fmt(wn.vMax, 1)}` : '';
+      lines.push({
+        text: hide
+          ? `🪟 Cửa sổ x=${Core.fmt(wn.winX, 0)}m, y∈[${Core.fmt(wn.winYMin, 0)};${Core.fmt(wn.winYMax, 0)}]m → Lọt qua?`
+          : `🪟 y(x)=${wn.yAtWin != null ? Core.fmt(wn.yAtWin, 1) : '0'}m → ${wn.passes ? 'LỌT QUA ✓' : 'KHÔNG LỌT ✗'}${condStr}`,
+        color: wn.passes ? '#4ADE80' : '#F87171',
+        bold: true
+      });
+    } else if (!phys.isVertical && (obj.taskMode === 'car_still' || obj.taskMode === 'car_same' || obj.taskMode === 'car_opp')) {
+      const pc = solvePlaneCarTask(phys, obj);
+      const lbl = obj.taskMode === 'car_still' ? 'Xe đứng yên' : (obj.taskMode === 'car_same' ? 'Xe cùng chiều' : 'Xe ngược chiều');
+      lines.push({
+        text: hide
+          ? `✈️ ${lbl}: x_xe₀=${Core.fmt(pc.carX0, 0)}m · v_xe=${Core.fmt(pc.carSpd, 0)}m/s → Trúng?`
+          : `✈️ x_rơi=${Core.fmt(pc.xDrop, 1)}m · x_xe=${Core.fmt(pc.carXAtLand, 1)}m (Cần x₀=${Core.fmt(pc.optCarX0, 1)}m) → ${pc.hitsCar ? 'TRÚNG ✓' : 'TRƯỢT ✗'}`,
+        color: pc.hitsCar ? '#4ADE80' : '#FACC15',
+        bold: true
+      });
+    }
+
     if (hide) {
-      lines.push({ text: '🙈 Đang ẩn đáp số (Hỏi HS rồi bấm Hiện)', color: '#FACC15' });
+      lines.push({ text: '🙈 Đang ẩn số liệu (Bấm 👁 Đáp số để xem)', color: '#FACC15' });
     }
     return lines;
   }
 
-  function drawNiceTicks(ctx, g, surf) {
+  function drawNiceTicks(ctx, g, surf, hide) {
     const sc = g.sc;
     const pickStep = (maxVal) => {
       const raw = maxVal / 4.5;
@@ -656,7 +792,7 @@
       ctx.moveTo(axisX - 4 * sc, py);
       ctx.lineTo(axisX + 3 * sc, py);
       ctx.stroke();
-      ctx.fillText(`${ym}`, axisX - 7 * sc, py);
+      if (!hide) ctx.fillText(`${ym}`, axisX - 7 * sc, py);
     }
 
     // X-axis ticks (meters, 2D only)
@@ -671,7 +807,7 @@
         ctx.moveTo(px, g.oy - 3 * sc);
         ctx.lineTo(px, g.oy + 4 * sc);
         ctx.stroke();
-        ctx.fillText(`${xm}`, px, g.oy + 6 * sc);
+        if (!hide) ctx.fillText(`${xm}`, px, g.oy + 6 * sc);
       }
     }
     ctx.restore();
@@ -732,7 +868,7 @@
         lxOff: -12 * sc, lyOff: 14 * sc
       });
     }
-    drawNiceTicks(ctx, g, surf);
+    drawNiceTicks(ctx, g, surf, hide);
 
     // Launch tower / platform if h0 > 0.2
     const pStart = toScreen(g, 0, phys.h0);
@@ -753,7 +889,7 @@
       ctx.fillStyle = '#38BDF8';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(`h₀=${Math.round(phys.h0)}m`, platX2 - 2 * sc, pStart.y - 4 * sc);
+      ctx.fillText(hide ? 'h₀' : `h₀=${Math.round(phys.h0)}m`, platX2 - 2 * sc, pStart.y - 4 * sc);
       ctx.restore();
     }
 
@@ -825,7 +961,7 @@
         }
         ctx.restore();
 
-        // Peak Hmax & Range L markers
+        // Peak Hmax & Range L markers (hide numeric labels when hide === true)
         if (phys.modeId === 'oblique' && phys.tPeak > 1e-3) {
           const pPeak = toScreen(g, phys.xPeak, phys.hMax);
           ctx.save();
@@ -837,10 +973,12 @@
           ctx.moveTo(g.ox, pPeak.y); ctx.lineTo(pPeak.x, pPeak.y);
           ctx.stroke();
           ctx.setLineDash([]);
-          ctx.fillStyle = '#FB923C';
-          ctx.font = `700 ${Math.round(10 * sc)}px "Be Vietnam Pro", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillText(hide ? 'Hmax = ?' : `Hmax = ${Core.fmt(phys.hMax, 1)}m`, pPeak.x, pPeak.y - 8 * sc);
+          if (!hide) {
+            ctx.fillStyle = '#FB923C';
+            ctx.font = `700 ${Math.round(10 * sc)}px "Be Vietnam Pro", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`Hmax = ${Core.fmt(phys.hMax, 1)}m`, pPeak.x, pPeak.y - 8 * sc);
+          }
           ctx.restore();
         }
         if (phys.rangeL > 0.5) {
@@ -850,9 +988,11 @@
           ctx.beginPath();
           ctx.arc(pLand.x, g.oy, 3.5 * sc, 0, Math.PI * 2);
           ctx.fill();
-          ctx.font = `700 ${Math.round(10 * sc)}px "Be Vietnam Pro", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillText(hide ? 'L = ?' : `L = ${Core.fmt(phys.rangeL, 1)}m`, pLand.x, g.oy + 17 * sc);
+          if (!hide) {
+            ctx.font = `700 ${Math.round(10 * sc)}px "Be Vietnam Pro", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`L = ${Core.fmt(phys.rangeL, 1)}m`, pLand.x, g.oy + 17 * sc);
+          }
           ctx.restore();
         }
       } else if (phys.modeId === 'vertical_up') {
@@ -1036,6 +1176,170 @@
           ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(pHit.x, pHit.y, 5.5 * sc, 0, Math.PI * 2); ctx.fill();
           ctx.font = `800 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`; ctx.textAlign = 'center';
           ctx.fillText(`★ Gặp nhau (${two.tHit.toFixed(2)}s)`, pHit.x, pHit.y - 10 * sc);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 6C. Bài toán thực tế: Dựng lưới (net), Cửa sổ (window), Máy bay thả hàng trúng xe (car_still / car_same / car_opp)
+    if (!phys.isVertical && obj.taskMode && obj.taskMode !== 'none') {
+      ctx.save();
+      if (obj.taskMode === 'net') {
+        const net = checkObstacleAndTarget(phys, { wallX: obj.wallX, wallH: obj.wallH });
+        const nBot = toScreen(g, net.wallX, 0);
+        const nTop = toScreen(g, net.wallX, net.wallH);
+        const netCol = net.clearsWall ? '#22C55E' : '#EF4444';
+        const netW = 8 * sc;
+        const netH = Math.max(8, nBot.y - nTop.y);
+        // Cột & khung lưới
+        ctx.fillStyle = net.clearsWall ? 'rgba(34,197,94,0.18)' : 'rgba(239,68,68,0.22)';
+        ctx.fillRect(nBot.x - netW * 0.5, nTop.y, netW, netH);
+        ctx.strokeStyle = netCol;
+        ctx.lineWidth = 2.0 * sc;
+        ctx.strokeRect(nBot.x - netW * 0.5, nTop.y, netW, netH);
+        // Mắt lưới đan ngang/dọc
+        ctx.lineWidth = 0.9 * sc;
+        ctx.beginPath();
+        for (let yy = nTop.y + 6 * sc; yy < nBot.y; yy += 6 * sc) {
+          ctx.moveTo(nBot.x - netW * 0.5, yy);
+          ctx.lineTo(nBot.x + netW * 0.5, yy);
+        }
+        ctx.stroke();
+        // Điểm cắt tại xL
+        if (net.yAtWall != null && net.tAtWall <= phys.tFlight + 1e-6) {
+          const pCross = toScreen(g, net.wallX, net.yAtWall);
+          ctx.fillStyle = netCol;
+          ctx.beginPath();
+          ctx.arc(pCross.x, pCross.y, 4.2 * sc, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.font = `800 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`;
+        ctx.fillStyle = netCol;
+        ctx.textAlign = 'center';
+        ctx.fillText(hide ? '🏐 Lưới' : (net.clearsWall ? '✓ Qua lưới' : '✗ Vướng lưới'), nBot.x, nTop.y - 7 * sc);
+        if (!hide) {
+          ctx.fillStyle = '#E2E8F0';
+          ctx.font = `700 ${Math.round(8.8 * sc)}px monospace`;
+          ctx.fillText(`H=${Core.fmt(net.wallH, 0)}m`, nBot.x, nBot.y + 13 * sc);
+        }
+      } else if (obj.taskMode === 'window') {
+        const wn = solveWindowTask(phys, obj);
+        const wBot = toScreen(g, wn.winX, 0);
+        const wY1 = toScreen(g, wn.winX, wn.winYMin);
+        const wY2 = toScreen(g, wn.winX, wn.winYMax);
+        const wTop = toScreen(g, wn.winX, Math.max(wn.winYMax + 6, g.maxYM * 0.92));
+        const wallW = 10 * sc;
+        const winCol = wn.passes ? '#22C55E' : '#F87171';
+        // Phần tường dưới cửa sổ
+        ctx.fillStyle = 'rgba(148,163,184,0.38)';
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1.6 * sc;
+        if (wBot.y > wY1.y) {
+          ctx.fillRect(wBot.x - wallW * 0.5, wY1.y, wallW, wBot.y - wY1.y);
+          ctx.strokeRect(wBot.x - wallW * 0.5, wY1.y, wallW, wBot.y - wY1.y);
+        }
+        // Phần tường trên cửa sổ
+        if (wY2.y > wTop.y) {
+          ctx.fillRect(wBot.x - wallW * 0.5, wTop.y, wallW, wY2.y - wTop.y);
+          ctx.strokeRect(wBot.x - wallW * 0.5, wTop.y, wallW, wY2.y - wTop.y);
+        }
+        // Khoảng trống cửa sổ
+        ctx.fillStyle = wn.passes ? 'rgba(34,197,94,0.22)' : 'rgba(56,189,248,0.16)';
+        ctx.fillRect(wBot.x - wallW * 0.5, wY2.y, wallW, Math.max(4, wY1.y - wY2.y));
+        ctx.strokeStyle = winCol;
+        ctx.lineWidth = 2.0 * sc;
+        ctx.strokeRect(wBot.x - wallW * 0.5, wY2.y, wallW, Math.max(4, wY1.y - wY2.y));
+        if (wn.yAtWin != null && wn.tAtWin <= phys.tFlight + 1e-6) {
+          const pCross = toScreen(g, wn.winX, wn.yAtWin);
+          ctx.fillStyle = winCol;
+          ctx.beginPath();
+          ctx.arc(pCross.x, pCross.y, 4.2 * sc, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.font = `800 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`;
+        ctx.fillStyle = winCol;
+        ctx.textAlign = 'center';
+        ctx.fillText(hide ? '🪟 Cửa sổ' : (wn.passes ? '✓ Lọt cửa sổ' : '✗ Chạm tường'), wBot.x, wTop.y - 7 * sc);
+      } else if (obj.taskMode === 'car_still' || obj.taskMode === 'car_same' || obj.taskMode === 'car_opp') {
+        const pc = solvePlaneCarTask(phys, obj);
+        // Máy bay bay ngang ở y = h0 với tốc độ v_mb = vx0 (luôn thẳng đứng trên gói hàng khi rơi!)
+        const planeScreen = toScreen(g, st.x, phys.h0);
+        ctx.save();
+        ctx.translate(planeScreen.x, planeScreen.y - 16 * sc);
+        // Thân máy bay nhỏ gọn sắc nét
+        ctx.fillStyle = '#E2E8F0';
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 1.4 * sc;
+        ctx.beginPath();
+        ctx.moveTo(-16 * sc, 0);
+        ctx.lineTo(14 * sc, 0);
+        ctx.lineTo(20 * sc, 3 * sc);
+        ctx.lineTo(14 * sc, 5 * sc);
+        ctx.lineTo(-12 * sc, 5 * sc);
+        ctx.lineTo(-18 * sc, -5 * sc);
+        ctx.lineTo(-13 * sc, -5 * sc);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Cánh
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.moveTo(-2 * sc, 1 * sc);
+        ctx.lineTo(5 * sc, 1 * sc);
+        ctx.lineTo(-1 * sc, -8 * sc);
+        ctx.lineTo(-6 * sc, -8 * sc);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Đường gióng thẳng đứng từ máy bay xuống vật rơi
+        if (st.t > 0.02) {
+          ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+          ctx.lineWidth = 1.1 * sc;
+          ctx.setLineDash([3 * sc, 3 * sc]);
+          ctx.beginPath();
+          ctx.moveTo(planeScreen.x, planeScreen.y - 10 * sc);
+          ctx.lineTo(pBall.x, pBall.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Xe mục tiêu trên mặt đất y = 0
+        const curCarX = pc.carX0 + pc.carSignedV * st.t;
+        const pCar = toScreen(g, curCarX, 0);
+        const carCol = (st.t >= phys.tFlight - 0.05 && pc.hitsCar) ? '#22C55E' : '#FACC15';
+        const cw = 26 * sc, ch = 12 * sc;
+        ctx.fillStyle = carCol;
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 1.4 * sc;
+        Renderer.drawRoundedRect(ctx, pCar.x - cw * 0.5, pCar.y - ch - 3 * sc, cw, ch, 3 * sc);
+        ctx.fill();
+        ctx.stroke();
+        // Bánh xe
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.arc(pCar.x - cw * 0.28, pCar.y - 3 * sc, 3 * sc, 0, Math.PI * 2);
+        ctx.arc(pCar.x + cw * 0.28, pCar.y - 3 * sc, 3 * sc, 0, Math.PI * 2);
+        ctx.fill();
+        // Mũi tên hướng chuyển động xe
+        if (Math.abs(pc.carSignedV) > 0.1) {
+          const dir = Math.sign(pc.carSignedV);
+          Renderer.drawLabeledArrow(ctx, pCar.x, pCar.y - ch - 10 * sc, pCar.x + dir * 24 * sc, pCar.y - ch - 10 * sc, {
+            obj, labelKey: 'vxe', sc, color: carCol, lineWidth: 1.8,
+            label: hide ? 'v_xe' : `v_xe=${Core.fmt(pc.carSpd, 0)}`, fontSize: 9.5, halo: surf.halo, lxOff: 0, lyOff: -10 * sc
+          });
+        } else {
+          ctx.fillStyle = carCol;
+          ctx.font = `700 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('Xe (v=0)', pCar.x, pCar.y - ch - 9 * sc);
+        }
+        // Thông báo kết quả khi chạm đất
+        if (!hide && st.t >= phys.tFlight - 0.05) {
+          ctx.fillStyle = pc.hitsCar ? '#4ADE80' : '#F87171';
+          ctx.font = `800 ${Math.round(11 * sc)}px "Be Vietnam Pro", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(pc.hitsCar ? '🎯 TRÚNG XE!' : `✗ Trượt (${Core.fmt(Math.abs(pc.deltaX), 1)}m)`, pCar.x, pCar.y - ch - 26 * sc);
         }
       }
       ctx.restore();
@@ -1232,7 +1536,7 @@
       const grid = document.createElement('div');
       grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
       MODES.forEach((m) => {
-        const active = m.id === meta.id;
+        const active = m.id === meta.id && (!obj.taskMode || obj.taskMode === 'none');
         grid.appendChild(createBtn(
           m.chip,
           active ? '#0284C7' : '#1E293B',
@@ -1246,6 +1550,37 @@
       });
       wrap.appendChild(grid);
 
+      if (!meta.isVertical) {
+        const tLbl = document.createElement('div');
+        tLbl.style.cssText = 'font-size:10px;color:#94A3B8;font-weight:700;margin-top:2px;';
+        tLbl.textContent = '📚 Bài toán thực tế (Chướng ngại & Máy bay - Xe):';
+        wrap.appendChild(tLbl);
+        const tGrid = document.createElement('div');
+        tGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
+        TASKS.forEach((tk) => {
+          const active = (obj.taskMode || 'none') === tk.id;
+          tGrid.appendChild(createBtn(
+            tk.chip,
+            active ? '#0F766E' : '#1E293B',
+            () => {
+              applyTaskMode(obj, tk.id);
+              helpers.redraw();
+              helpers.rerenderPanel();
+            },
+            { minHeight: 28, fontSize: 10.5, title: tk.title }
+          ));
+        });
+        wrap.appendChild(tGrid);
+
+        if (obj.taskMode === 'car_still' || obj.taskMode === 'car_same' || obj.taskMode === 'car_opp') {
+          wrap.appendChild(createBtn('🎯 Căn thả trúng xe', '#D97706', () => {
+            const pc = solvePlaneCarTask(phys, obj);
+            obj.carX0 = Math.max(0, Math.round(pc.optCarX0 * 10) / 10);
+            onParamEdit(); helpers.rerenderPanel();
+          }, { minHeight: 28, fontSize: 10.8 }));
+        }
+      }
+
       if (meta.dragHint) {
         const hint = document.createElement('div');
         hint.style.cssText = 'font-size:10.5px;color:#7DD3FC;background:rgba(2,132,199,0.14);border:1px solid rgba(56,189,248,0.28);border-radius:6px;padding:4px 7px;line-height:1.3;';
@@ -1258,8 +1593,11 @@
     if (ctrlId === 'params') {
       const box = document.createElement('div');
       box.style.cssText = 'display:flex;flex-direction:column;gap:7px;';
+      const tm = obj.taskMode || 'none';
+      const isCarTask = tm === 'car_still' || tm === 'car_same' || tm === 'car_opp';
+
       box.appendChild(createTouchSlider({
-        label: meta.id === 'vertical_down' ? 'Vận tốc ném xuống v₀ (0 = rơi tự do)' : 'Vận tốc đầu v₀',
+        label: isCarTask ? 'Tốc độ máy bay v_mb' : (meta.id === 'vertical_down' ? 'Vận tốc ném xuống v₀ (0 = rơi tự do)' : 'Vận tốc đầu v₀'),
         min: meta.v0Min,
         max: meta.v0Max,
         step: 1,
@@ -1267,6 +1605,58 @@
         fmt: (v) => v <= 0 && meta.id === 'vertical_down' ? '0 m/s (Rơi tự do)' : `${Math.round(v)} m/s`,
         onChange: (v) => { obj.v0 = v; onParamEdit(); }
       }));
+
+      if (tm === 'net') {
+        if (meta.hasAlpha) {
+          box.appendChild(createTouchSlider({
+            label: 'Góc ném α',
+            min: phys.h0 > 0.1 ? -85 : meta.alphaMin,
+            max: meta.alphaMax,
+            step: 1,
+            value: Math.round(phys.alphaDeg),
+            fmt: (v) => `${Math.round(v)}°`,
+            onChange: (v) => { obj.alphaDeg = v; onParamEdit(); }
+          }));
+        } else {
+          box.appendChild(createTouchSlider({
+            label: 'Độ cao ban đầu h₀',
+            min: meta.h0Min, max: meta.h0Max, step: 1, value: Math.round(phys.h0),
+            fmt: (v) => `${Math.round(v)} m`,
+            onChange: (v) => { obj.h0 = v; onParamEdit(); }
+          }));
+        }
+        box.appendChild(createTouchSlider({ label: 'Vị trí lưới x_L', min: 5, max: 100, step: 1, value: Math.round(obj.wallX || 25), fmt: (v) => `${v} m`, onChange: (v) => { obj.wallX = v; onParamEdit(); } }));
+        box.appendChild(createTouchSlider({ label: 'Chiều cao lưới H_L', min: 2, max: 50, step: 1, value: Math.round(obj.wallH || 10), fmt: (v) => `${v} m`, onChange: (v) => { obj.wallH = v; onParamEdit(); } }));
+        return box;
+      }
+
+      if (tm === 'window') {
+        if (meta.hasAlpha) {
+          box.appendChild(createTouchSlider({
+            label: 'Góc ném α',
+            min: phys.h0 > 0.1 ? -85 : meta.alphaMin,
+            max: meta.alphaMax,
+            step: 1,
+            value: Math.round(phys.alphaDeg),
+            fmt: (v) => `${Math.round(v)}°`,
+            onChange: (v) => { obj.alphaDeg = v; onParamEdit(); }
+          }));
+        }
+        box.appendChild(createTouchSlider({ label: 'Vị trí tường x_C', min: 5, max: 100, step: 1, value: Math.round(obj.winX || 25), fmt: (v) => `${v} m`, onChange: (v) => { obj.winX = v; onParamEdit(); } }));
+        box.appendChild(createTouchSlider({ label: 'Mép dưới y₁', min: 1, max: 40, step: 1, value: Math.round(obj.winYMin != null ? obj.winYMin : 8), fmt: (v) => `${v} m`, onChange: (v) => { obj.winYMin = v; onParamEdit(); } }));
+        box.appendChild(createTouchSlider({ label: 'Rộng cửa Δh', min: 2, max: 20, step: 1, value: Math.round(obj.winH || 5), fmt: (v) => `${v} m`, onChange: (v) => { obj.winH = v; onParamEdit(); } }));
+        return box;
+      }
+
+      if (isCarTask) {
+        box.appendChild(createTouchSlider({ label: 'Độ cao máy bay h₀', min: meta.h0Min, max: meta.h0Max, step: 1, value: Math.round(phys.h0), fmt: (v) => `${Math.round(v)} m`, onChange: (v) => { obj.h0 = v; onParamEdit(); } }));
+        if (tm !== 'car_still') {
+          box.appendChild(createTouchSlider({ label: 'Tốc độ xe v_xe', min: 2, max: 25, step: 1, value: Math.round(obj.carV != null ? obj.carV : 8), fmt: (v) => `${v} m/s`, onChange: (v) => { obj.carV = v; onParamEdit(); } }));
+        }
+        box.appendChild(createTouchSlider({ label: 'Vị trí xe x_xe₀', min: 5, max: 150, step: 1, value: Math.round(obj.carX0 != null ? obj.carX0 : 60), fmt: (v) => `${v} m`, onChange: (v) => { obj.carX0 = v; onParamEdit(); } }));
+        return box;
+      }
+
       box.appendChild(createTouchSlider({
         label: 'Độ cao ban đầu h₀',
         min: meta.h0Min,
