@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261209.083125').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261209.084115').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -871,8 +871,9 @@
     });
 
     const isSpeedChip = (txt) => /^\d+(\.\d+)?×$/.test(txt);
+    const isModePresetBtn = (txt) => /^D\d+\b/i.test(txt);
     const isPlaybackBtn = (txt) => (/chạy|tạm dừng|dừng|bước|đặt lại|mặc định|ném|reset|phát|⏮|⏭|\bt\s*=\s*0\b|\bSK\b|lùi|tiến|điểm đặc biệt/i.test(txt) || txt.startsWith('↺')) && !isSpeedChip(txt) && !/mô phỏng/i.test(txt);
-    const isQuickToggleBtn = (txt) => txt.includes(':') || /hiện kq|ẩn kq|đồ thị|ngừng lực|hiện φ|ẩn φ|lưới|trục|vectơ|vẽ/i.test(txt);
+    const isQuickToggleBtn = (txt) => !isModePresetBtn(txt) && (txt.includes(':') || /hiện kq|ẩn kq|đồ thị|ngừng lực|hiện φ|ẩn φ|lưới|trục|vectơ|vẽ/i.test(txt));
 
     const playbackBtns = [];
     const quickToggleBtns = [];
@@ -897,6 +898,10 @@
       if (mForce) return mForce[1];
       const mAxes = t.match(/^((?:┼\s*)?(?:Trục\s*Oxy|Ox,Oy))\s*:\s*(Bật|Tắt)$/i);
       if (mAxes) return mAxes[1];
+      const mDecomp = t.match(/^((?:✂\s*)?Chiếu)\s*:\s*(Bật|Tắt)$/i);
+      if (mDecomp) return mDecomp[1];
+      const mGraph = t.match(/^((?:📈\s*)?Đồ thị)\s*:\s*(Bật|Tắt)$/i);
+      if (mGraph) return mGraph[1];
       return t;
     };
 
@@ -1054,34 +1059,15 @@
       row1.appendChild(bModel);
     }
 
-    // 6. Nút Ẩn/Hiện số liệu
-    if (el._btnHideData) {
-      const bData = document.createElement('button');
-      bData.type = 'button';
-      bData.className = 'nk-horiz-btn';
-      const syncDataBtn = () => {
-        bData.textContent = el._btnHideData.textContent;
-        bData.style.background = el._btnHideData.style.background || 'rgba(148,163,184,0.22)';
-        bData.style.borderColor = el._btnHideData.style.borderColor || 'rgba(148,163,184,0.45)';
-      };
-      syncDataBtn();
-      bData.addEventListener('click', (e) => {
-        e.stopPropagation();
-        el._btnHideData.click();
-        syncDataBtn();
-      });
-      row1.appendChild(bData);
-    }
-
-    // 7. Giữ các nút hay dùng nhất trên dòng 1 (Bật/Ngừng lực, Trục Oxy) & gom các nút phụ vào popover '⚙ Hiển thị ▾'
+    // 6. Giữ các nút hay dùng nhất trên dòng 1 (Ngừng lực ngay, Lực, Chiếu, Đồ thị, Trục Oxy) & gom Hiện số liệu + các nút phụ vào popover '⚙'
     const isPrimaryQuickBtn = (b) => {
       const t = (b.textContent || '').trim();
-      return /oxy|ngừng lực|bật lại|lực:\s*(bật|tắt)/i.test(t);
+      return /oxy|ngừng lực|bật lại|lực:\s*(bật|tắt)|chiếu|đồ thị/i.test(t);
     };
     const primaryQuickBtns = quickToggleBtns.filter(isPrimaryQuickBtn);
     const extraQuickBtns = quickToggleBtns.filter((b) => !isPrimaryQuickBtn(b));
     primaryQuickBtns.forEach((pb) => row1.appendChild(makeProxyBtn(pb)));
-    if (extraQuickBtns.length > 0) {
+    if (extraQuickBtns.length > 0 || el._btnHideData) {
       const bOpts = document.createElement('button');
       bOpts.type = 'button';
       bOpts.className = 'nk-horiz-btn';
@@ -1100,6 +1086,24 @@
         });
         const grid = document.createElement('div');
         grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+        if (el._btnHideData) {
+          const bData = document.createElement('button');
+          bData.type = 'button';
+          bData.className = 'nk-horiz-btn';
+          const syncDataBtn = () => {
+            bData.textContent = el._btnHideData.textContent;
+            bData.style.background = el._btnHideData.style.background || 'rgba(148,163,184,0.22)';
+            bData.style.borderColor = el._btnHideData.style.borderColor || 'rgba(148,163,184,0.45)';
+          };
+          syncDataBtn();
+          bData.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            el._btnHideData.click();
+            syncDataBtn();
+            pop.remove();
+          });
+          grid.appendChild(bData);
+        }
         extraQuickBtns.forEach((eb) => {
           const cb = makeProxyBtn(eb);
           cb.addEventListener('click', () => pop.remove());
@@ -16833,7 +16837,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261209.083125';
+        rubikFrameEl.src = './rubik/index.html?v=20261209.084115';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
