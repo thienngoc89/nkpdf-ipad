@@ -164,8 +164,10 @@
       ctx.font = `800 ${Math.round(10.5 * sc)}px "Be Vietnam Pro", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.strokeStyle = o.halo || 'rgba(15,23,42,0.88)';
-      ctx.lineWidth = 3 * sc;
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.strokeStyle = o.halo || 'rgba(8,36,30,0.90)';
+      ctx.lineWidth = 2.6 * sc;
       ctx.strokeText(o.label, mx + ox, my + oy);
       ctx.fillStyle = col;
       ctx.fillText(o.label, mx + ox, my + oy);
@@ -385,14 +387,11 @@
     ctx.arc(x, y, 9.5 * sc, 0, Math.PI * 2);
     ctx.stroke();
     if (label) {
-      ctx.font = `800 ${Math.round(10 * sc)}px "Be Vietnam Pro", sans-serif`;
+      ctx.font = `800 ${Math.round(10.5 * sc)}px "Be Vietnam Pro", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.strokeStyle = th.halo;
-      ctx.lineWidth = 3 * sc;
-      ctx.strokeText(label, x, y - 11 * sc);
       ctx.fillStyle = color || th.accent;
-      ctx.fillText(label, x, y - 11 * sc);
+      ctx.fillText(label, x, y - 12 * sc);
     }
     ctx.restore();
   }

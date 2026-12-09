@@ -140,7 +140,8 @@
       const oy = o.labelDy != null ? o.labelDy * sc : (Math.sin(ang) * 10 - 9) * sc;
       ctx.font = `800 ${Math.round(10.2 * sc)}px "Be Vietnam Pro", sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.strokeStyle = o.halo || 'rgba(15,23,42,0.88)'; ctx.lineWidth = 3 * sc;
+      ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+      ctx.strokeStyle = o.halo || 'rgba(8,36,30,0.90)'; ctx.lineWidth = 2.6 * sc;
       ctx.strokeText(o.label, mx + ox, my + oy);
       ctx.fillStyle = col;
       ctx.fillText(o.label, mx + ox, my + oy);
@@ -272,16 +273,14 @@
     ctx.save();
     ctx.fillStyle = color || th.accent;
     ctx.beginPath(); ctx.arc(x, y, 6 * sc, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = th.bg; ctx.lineWidth = 2 * sc; ctx.stroke();
+    ctx.strokeStyle = th.halo; ctx.lineWidth = 2 * sc; ctx.stroke();
     ctx.strokeStyle = color || th.accent; ctx.lineWidth = 1.2 * sc;
     ctx.beginPath(); ctx.arc(x, y, 9.2 * sc, 0, Math.PI * 2); ctx.stroke();
     if (label) {
-      ctx.font = `800 ${Math.round(9.8 * sc)}px "Be Vietnam Pro", sans-serif`;
+      ctx.font = `800 ${Math.round(10.2 * sc)}px "Be Vietnam Pro", sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.strokeStyle = th.halo; ctx.lineWidth = 3 * sc;
-      ctx.strokeText(label, x, y - 10 * sc);
       ctx.fillStyle = color || th.accent;
-      ctx.fillText(label, x, y - 10 * sc);
+      ctx.fillText(label, x, y - 11 * sc);
     }
     ctx.restore();
   }

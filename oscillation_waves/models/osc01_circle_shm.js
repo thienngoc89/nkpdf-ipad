@@ -136,13 +136,14 @@
     ctx.setLineDash([]);
 
     // Special positions marks (-A, -A/2, 0, +A/2, +A)
-    ctx.font = `700 ${Math.round(9.2 * sc)}px "Be Vietnam Pro", sans-serif`;
+    ctx.font = `700 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`;
     ctx.fillStyle = th.muted;
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText('-A', circCx - R, circCy + 6 * sc);
-    ctx.fillText('+A', circCx + R, circCy + 6 * sc);
-    ctx.fillText('O', circCx + 7 * sc, circCy + 5 * sc);
+    ctx.textAlign = 'right';
+    ctx.fillText('-A', circCx - R - 5 * sc, circCy + 5 * sc);
+    ctx.textAlign = 'left';
+    ctx.fillText('+A', circCx + R + 5 * sc, circCy + 5 * sc);
+    ctx.fillText('O', circCx + 5 * sc, circCy + 5 * sc);
     if (p.showSpecialMarks && layers.showGuides !== false) {
       [-0.866, -0.5, 0.5, 0.866].forEach((frac) => {
         const px = circCx + frac * R;
