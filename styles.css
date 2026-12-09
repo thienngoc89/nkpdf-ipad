@@ -3571,6 +3571,9 @@ body.mobile-student-mode .answer-sheet-drawer {
 }
 
 /* Bảng điều khiển mô phỏng Vật lí dạng NGANG 2 dòng siêu gọn cho iPad */
+#nk-physics-ctrl-panel.nk-phys-horiz {
+  max-width: calc(100vw - 16px) !important;
+}
 #nk-physics-ctrl-panel.nk-phys-horiz .nk-phys-ctrl-hdr {
   display: none !important;
 }
@@ -3587,9 +3590,15 @@ body.mobile-student-mode .answer-sheet-drawer {
 .nk-horiz-row {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.nk-horiz-row::-webkit-scrollbar {
+  display: none;
 }
 .nk-horiz-grip {
   flex: none;
