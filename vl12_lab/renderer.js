@@ -21,23 +21,24 @@
     const base = MeasTheme ? MeasTheme.resolveTheme(obj, normOpts) : { isLight: false, isDark: true };
     const isLight = Boolean(base.isLight || base.isDark === false);
     const isTv3 = Boolean(obj && (obj.colorScheme === 'tv3' || obj.colorScheme === 'tv_high_contrast'));
+    const penColor = (!isTv3 && obj && typeof obj.color === 'string' && obj.color.trim()) ? obj.color.trim() : null;
     return {
-      isLight, isTv3,
-      bg: isTv3 ? '#121212' : (isLight ? 'rgba(255,255,255,0.96)' : 'rgba(15,23,42,0.88)'),
-      panelBg: isTv3 ? '#1E1E1E' : (isLight ? 'rgba(241,245,249,0.95)' : 'rgba(30,41,59,0.82)'),
-      border: isTv3 ? '#FFFFFF' : (isLight ? '#334155' : '#64748B'),
-      grid: isTv3 ? 'rgba(255,255,255,0.14)' : (isLight ? 'rgba(100,116,139,0.22)' : 'rgba(148,163,184,0.18)'),
-      axis: isTv3 ? '#FFFFFF' : (isLight ? '#0F172A' : '#E2E8F0'),
-      text: isTv3 ? '#FFFFFF' : (isLight ? '#0F172A' : '#F8FAFC'),
-      muted: isTv3 ? '#D0D0D0' : (isLight ? '#475569' : '#94A3B8'),
-      halo: isTv3 ? '#121212' : (isLight ? 'rgba(255,255,255,0.90)' : 'rgba(15,23,42,0.88)'),
-      primary: isTv3 ? '#FFD54F' : (isLight ? '#0369A1' : '#38BDF8'),
+      isLight, isTv3, penColor,
+      bg: isTv3 ? '#121212' : (isLight ? 'rgba(255,255,255,0.96)' : 'rgba(8,36,30,0.90)'),
+      panelBg: isTv3 ? '#1E1E1E' : (isLight ? 'rgba(241,245,249,0.95)' : 'rgba(11,50,42,0.82)'),
+      border: isTv3 ? '#FFFFFF' : (penColor || (isLight ? '#334155' : '#64748B')),
+      grid: isTv3 ? 'rgba(255,255,255,0.14)' : (isLight ? 'rgba(100,116,139,0.22)' : 'rgba(148,163,184,0.20)'),
+      axis: isTv3 ? '#FFFFFF' : (penColor || (isLight ? '#0F172A' : '#E2E8F0')),
+      text: isTv3 ? '#FFFFFF' : (penColor || (isLight ? '#0F172A' : '#F8FAFC')),
+      muted: isTv3 ? '#D0D0D0' : (isLight ? '#475569' : '#CBD5E1'),
+      halo: isTv3 ? '#121212' : (isLight ? 'rgba(255,255,255,0.92)' : 'rgba(8,36,30,0.90)'),
+      primary: isTv3 ? '#FFD54F' : (penColor || (isLight ? '#0369A1' : '#38BDF8')),
       accent: isTv3 ? '#FFD54F' : (isLight ? '#D97706' : '#FACC15'),
       secondary: isTv3 ? '#FF9800' : (isLight ? '#EA580C' : '#FB923C'),
       tertiary: isTv3 ? '#FFFFFF' : (isLight ? '#15803D' : '#4ADE80'),
       danger: isTv3 ? '#FF9800' : (isLight ? '#DC2626' : '#F87171'),
       purple: isTv3 ? '#FFD54F' : (isLight ? '#7C3AED' : '#C084FC'),
-      guide: isTv3 ? 'rgba(255,255,255,0.45)' : (isLight ? 'rgba(71,85,105,0.48)' : 'rgba(203,213,225,0.40)')
+      guide: isTv3 ? 'rgba(255,255,255,0.45)' : (isLight ? 'rgba(71,85,105,0.48)' : 'rgba(203,213,225,0.42)')
     };
   }
 
@@ -57,26 +58,32 @@
   }
 
   function drawFrame(ctx, w, h, title, th, sc = 1, badgeRight = '') {
-    ctx.save();
-    roundRectPath(ctx, 5 * sc, 5 * sc, w - 10 * sc, h - 10 * sc, 12 * sc);
-    ctx.fillStyle = th.bg; ctx.fill();
-    ctx.lineWidth = 1.6 * sc; ctx.strokeStyle = th.border; ctx.stroke();
+    // Mặc định vẽ trực tiếp lên nền bảng xanh / trang PDF (không đóng khung hộp nền đen che bảng)
+    const showCard = Boolean((th && th.isTv3) || (typeof window !== 'undefined' && window._nkCurrentObjShowCardFrame));
+    if (showCard) {
+      ctx.save();
+      roundRectPath(ctx, 5 * sc, 5 * sc, w - 10 * sc, h - 10 * sc, 12 * sc);
+      ctx.fillStyle = th.bg; ctx.fill();
+      ctx.lineWidth = 1.6 * sc; ctx.strokeStyle = th.border; ctx.stroke();
 
-    if (title) {
-      ctx.fillStyle = th.accent;
-      ctx.font = `800 ${Math.round(11.8 * sc)}px "Be Vietnam Pro", sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(title, 16 * sc, 22 * sc, w - (badgeRight ? 160 : 32) * sc);
+      if (title) {
+        ctx.fillStyle = th.accent;
+        ctx.font = `800 ${Math.round(11.8 * sc)}px "Be Vietnam Pro", sans-serif`;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(title, 16 * sc, 22 * sc, w - (badgeRight ? 160 : 32) * sc);
+      }
+      ctx.strokeStyle = th.grid; ctx.lineWidth = 1 * sc;
+      ctx.beginPath(); ctx.moveTo(14 * sc, 34 * sc); ctx.lineTo(w - 14 * sc, 34 * sc); ctx.stroke();
+      ctx.restore();
     }
-    if (badgeRight) {
+    if (badgeRight && !(typeof window !== 'undefined' && window._nkCurrentObjHideDataBox)) {
+      ctx.save();
       ctx.fillStyle = th.primary;
       ctx.font = `700 ${Math.round(10.2 * sc)}px "Be Vietnam Pro", sans-serif`;
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       ctx.fillText(badgeRight, w - 16 * sc, 22 * sc);
+      ctx.restore();
     }
-    ctx.strokeStyle = th.grid; ctx.lineWidth = 1 * sc;
-    ctx.beginPath(); ctx.moveTo(14 * sc, 34 * sc); ctx.lineTo(w - 14 * sc, 34 * sc); ctx.stroke();
-    ctx.restore();
   }
 
   function drawReadout(ctx, x, y, w, lines, th, sc = 1) {
@@ -164,9 +171,11 @@
     });
 
     ctx.save();
-    roundRectPath(ctx, box.x, box.y, box.w, box.h, 7 * sc);
-    ctx.fillStyle = o.bg || th.panelBg; ctx.fill();
-    ctx.strokeStyle = th.border; ctx.lineWidth = 1 * sc; ctx.stroke();
+    if (o.bg || (th && th.isTv3)) {
+      roundRectPath(ctx, box.x, box.y, box.w, box.h, 7 * sc);
+      ctx.fillStyle = o.bg || th.panelBg; ctx.fill();
+      ctx.strokeStyle = th.border; ctx.lineWidth = 1 * sc; ctx.stroke();
+    }
 
     ctx.strokeStyle = th.grid; ctx.lineWidth = 0.8 * sc;
     const nx = o.gridX || 4, ny = o.gridY || 4;
@@ -222,7 +231,7 @@
         const p = toPx(d.x, d.y);
         ctx.fillStyle = d.color || th.accent;
         ctx.beginPath(); ctx.arc(p.x, p.y, (d.r || 4.2) * sc, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = th.bg; ctx.lineWidth = 1.2 * sc; ctx.stroke();
+        ctx.strokeStyle = th.halo; ctx.lineWidth = 1.2 * sc; ctx.stroke();
         if (d.label) {
           ctx.fillStyle = d.color || th.text;
           ctx.font = `700 ${Math.round(8.8 * sc)}px "Be Vietnam Pro", sans-serif`;

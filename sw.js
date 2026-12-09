@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nkpdf-ipad-v20261209.085428';
-const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261209.085428';
+const CACHE_NAME = 'nkpdf-ipad-v20261209.085528';
+const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261209.085528';
 const ASSETS = [
   './',
   './index.html',
