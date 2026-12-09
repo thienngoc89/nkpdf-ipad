@@ -154,13 +154,16 @@
     const raw = (obj && obj.timeCtrl && typeof obj.timeCtrl === 'object') ? { ...obj.timeCtrl } : {};
     if (obj && typeof obj.tMax === 'number' && Number.isFinite(obj.tMax) && obj.tMax > 0.1) raw.tMax = obj.tMax;
     if (obj && typeof obj.time === 'number' && Number.isFinite(obj.time) && (raw.t == null || Math.abs(obj.time - raw.t) > 1e-9)) raw.t = obj.time;
-    if (obj && typeof obj.playSpeed === 'number' && SPEED_PRESETS.includes(obj.playSpeed)) raw.speed = obj.playSpeed;
+    if (obj && typeof obj.playSpeed === 'number' && Number.isFinite(obj.playSpeed) && obj.playSpeed > 0) raw.speed = obj.playSpeed;
     if (obj && typeof obj.pauseAtEvents === 'boolean') raw.pauseAtEvents = obj.pauseAtEvents;
     const tMax = Math.max(0.2, safeNum(raw.tMax, fallbackTMax));
+    const spdVal = (typeof raw.speed === 'number' && Number.isFinite(raw.speed) && raw.speed > 0)
+      ? clamp(raw.speed, 0.05, 3.0)
+      : defaultSpeed;
     const tcData = {
       t: clamp(safeNum(raw.t, 0), 0, tMax),
       tMax,
-      speed: SPEED_PRESETS.includes(raw.speed) ? raw.speed : defaultSpeed,
+      speed: spdVal,
       pauseAtEvents: raw.pauseAtEvents === true,
       loop: raw.loop !== false
     };

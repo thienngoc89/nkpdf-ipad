@@ -208,16 +208,20 @@
       scrubEl.dataset.nkTimeScrubber = '1';
       body.appendChild(scrubEl);
 
-      const spRow = document.createElement('div');
-      spRow.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:3px;';
-      Core.SPEED_PRESETS.forEach((sp) => {
-        spRow.appendChild(createBtn(`${sp}×`, tc.speed === sp ? '#7C3AED' : '#1E293B', () => {
-          tc.speed = sp;
-          obj.playSpeed = sp;
-          helpers.rerenderPanel();
-        }, { minHeight: 26, fontSize: 9.8 }));
+      const speedEl = createTouchSlider({
+        label: 'Tốc độ',
+        min: 0.1,
+        max: 2.0,
+        step: 0.1,
+        value: Number(tc.speed.toFixed(2)),
+        fmt: (v) => `${v.toFixed(1)}x`,
+        onCommit: commitUndo,
+        onChange: (v) => {
+          tc.speed = v;
+          obj.playSpeed = v;
+        }
       });
-      body.appendChild(spRow);
+      body.appendChild(speedEl);
     }
 
     // 3. Utility row: Reset Default + Auto/TV3
