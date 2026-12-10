@@ -97,35 +97,48 @@
       ctx.globalAlpha = isHighlight ? 1.0 : (isStraight ? 0.55 : 0.72);
 
       const pts = [];
+      const pushLine = (x1, y1, x2, y2, steps) => {
+        for (let i = 0; i < steps; i++) {
+          const u = i / steps;
+          pts.push({ x: x1 + (x2 - x1) * u, y: y1 + (y2 - y1) * u });
+        }
+      };
+
       if (!isStraight && absB < 0.06) {
         // Head-on bounce back (180 deg) off the tiny nucleus!
-        const xTurn = targetNuc.x - 14 * sc;
-        for (let i = 0; i <= 40; i++) {
-          const u = i / 40;
-          const px = u <= 0.5 ? (xStart + (xTurn - xStart) * (u * 2)) : (xTurn - (xTurn - xStart) * ((u - 0.5) * 2));
-          pts.push({ x: px, y: yIn + (u > 0.5 ? 3.5 * sc : 0) });
+        const xTurn = targetNuc.x - 12 * sc;
+        pushLine(xStart, yIn, xTurn, yIn, 24);
+        for (let i = 0; i <= 8; i++) {
+          const ang = -Math.PI * 0.5 + (Math.PI * i) / 8;
+          pts.push({ x: xTurn + 2.5 * sc * Math.cos(ang), y: yIn + 2.2 * sc * (1 + Math.sin(ang)) });
         }
+        pushLine(xTurn, yIn + 4.4 * sc, xStart, yIn + 4.4 * sc, 24);
       } else if (isStraight || thetaRad < 0.03) {
         // Straight through empty atomic space!
-        for (let i = 0; i <= 30; i++) {
-          const u = i / 30;
-          pts.push({ x: xStart + (xEnd - xStart) * u, y: yIn });
-        }
+        pushLine(xStart, yIn, xEnd, yIn, 40);
+        pts.push({ x: xEnd, y: yIn });
       } else {
-        // Smooth Coulomb hyperbolic deflection around targetNuc
-        const xApex = targetNuc.x - 10 * sc * Math.max(0.15, Math.cos(thetaRad * 0.5));
-        const yApex = yIn;
-        const outLen = 230 * sc;
-        const xOut = xApex + outLen * Math.cos(thetaRad);
-        const yOut = yApex - sgn * outLen * Math.sin(thetaRad);
-        for (let i = 0; i <= 50; i++) {
-          const u = i / 50;
+        // Straight incoming up to near targetNuc, local hyperbolic turn, then straight outgoing asymptote!
+        const turnR = 16 * sc;
+        const xPre = targetNuc.x - turnR;
+        const xCtrl = targetNuc.x - (thetaRad > Math.PI * 0.5 ? 7 : 2) * sc;
+        const dxOut = Math.cos(thetaRad);
+        const dyOut = -sgn * Math.sin(thetaRad);
+        const xPost = xCtrl + turnR * dxOut;
+        const yPost = yIn + turnR * dyOut;
+
+        pushLine(xStart, yIn, xPre, yIn, 22);
+        for (let i = 0; i <= 16; i++) {
+          const u = i / 16;
           const om = 1 - u;
           pts.push({
-            x: om * om * xStart + 2 * om * u * xApex + u * u * xOut,
-            y: om * om * yIn + 2 * om * u * yApex + u * u * yOut
+            x: om * om * xPre + 2 * om * u * xCtrl + u * u * xPost,
+            y: om * om * yIn  + 2 * om * u * yIn   + u * u * yPost
           });
         }
+        const outLen = 240 * sc;
+        pushLine(xPost, yPost, xPost + outLen * dxOut, yPost + outLen * dyOut, 22);
+        pts.push({ x: xPost + outLen * dxOut, y: yPost + outLen * dyOut });
       }
 
       ctx.beginPath();
