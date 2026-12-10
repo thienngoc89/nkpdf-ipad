@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261210.144133').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261210.144520').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -818,6 +818,141 @@
     return t.length > 10 ? t.slice(0, 9).trim() + '…' : t;
   }
 
+  function getPhysTemplateModelKey(obj) {
+    if (!obj) return 'default';
+    return String(obj.modelKey || obj.simId || obj.shapeId || obj.type || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
+  }
+
+  function openPhysTemplatePopover(anchorBtn, obj, title) {
+    const existing = document.querySelector('.nk-horiz-popover.nk-tpl-popover');
+    if (existing) { existing.remove(); return; }
+    document.querySelectorAll('.nk-horiz-popover').forEach((p) => p.remove());
+
+    const mKey = getPhysTemplateModelKey(obj);
+    const activeStorageKey = `nkpdf_phys_tpl_active_v1:${mKey}`;
+    const slotKey = (s) => `nkpdf_phys_tpl_v1:${mKey}:slot${s}`;
+    const readSlot = (s) => { try { return localStorage.getItem(slotKey(s)) || ''; } catch (_) { return ''; } };
+    const writeSlot = (s, val) => { try { localStorage.setItem(slotKey(s), val); } catch (_) {} };
+    let curSlot = 1;
+    try {
+      const saved = parseInt(localStorage.getItem(activeStorageKey) || '1', 10);
+      if (saved >= 1 && saved <= 4) curSlot = saved;
+    } catch (_) {}
+
+    const pop = document.createElement('div');
+    pop.className = 'nk-horiz-popover nk-tpl-popover';
+    pop.style.cssText = 'width:348px;max-width:calc(100vw - 16px);padding:10px;display:flex;flex-direction:column;gap:8px;z-index:9999;';
+    ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown', 'keyup', 'keypress'].forEach((evN) => {
+      pop.addEventListener(evN, (ev) => ev.stopPropagation());
+    });
+
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;';
+    const hTitle = document.createElement('span');
+    hTitle.style.cssText = 'font-weight:800;font-size:12px;color:#FACC15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    hTitle.textContent = `📝 Mẫu làm bài${title ? ' — ' + title : ''}`;
+    const saveBadge = document.createElement('span');
+    saveBadge.style.cssText = 'font-size:10.5px;font-weight:700;color:#4ADE80;white-space:nowrap;';
+    saveBadge.textContent = '✓ Tự động lưu';
+    hdr.appendChild(hTitle);
+    hdr.appendChild(saveBadge);
+    pop.appendChild(hdr);
+
+    const tabsRow = document.createElement('div');
+    tabsRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;';
+    const tabBtns = [];
+
+    const ta = document.createElement('textarea');
+    ta.rows = 6;
+    ta.placeholder = 'Thầy viết mẫu làm bài, các bước giải hoặc công thức gợi ý tại đây...\n(Hệ thống tự động lưu ngay khi thầy gõ)';
+    ta.style.cssText = 'width:100%;min-height:118px;resize:vertical;border-radius:7px;border:1px solid rgba(148,163,184,0.4);background:#0F172A;color:#F8FAFC;padding:8px;font-size:12.5px;line-height:1.45;font-family:inherit;outline:none;';
+
+    const syncTabs = () => {
+      tabBtns.forEach((b, idx) => {
+        const s = idx + 1;
+        const hasTxt = readSlot(s).trim().length > 0;
+        const isAct = s === curSlot;
+        b.textContent = `Mẫu ${s}${hasTxt ? ' •' : ''}`;
+        b.style.background = isAct ? '#0284C7' : '#334155';
+        b.style.borderColor = isAct ? '#38BDF8' : 'rgba(148,163,184,0.4)';
+        b.style.color = isAct ? '#FFFFFF' : '#E2E8F0';
+      });
+    };
+
+    for (let s = 1; s <= 4; s++) {
+      const tb = document.createElement('button');
+      tb.type = 'button';
+      tb.className = 'nk-horiz-btn';
+      tb.style.cssText = 'justify-content:center;font-weight:700;font-size:11px;padding:4px 6px;';
+      tb.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        curSlot = s;
+        try { localStorage.setItem(activeStorageKey, String(curSlot)); } catch (_) {}
+        ta.value = readSlot(curSlot);
+        syncTabs();
+        ta.focus();
+      });
+      tabBtns.push(tb);
+      tabsRow.appendChild(tb);
+    }
+    pop.appendChild(tabsRow);
+
+    ta.value = readSlot(curSlot);
+    syncTabs();
+
+    let saveTimer = null;
+    ta.addEventListener('input', () => {
+      saveBadge.textContent = '⏳ Đang lưu...';
+      saveBadge.style.color = '#FACC15';
+      writeSlot(curSlot, ta.value);
+      syncTabs();
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        saveBadge.textContent = '✓ Đã tự lưu';
+        saveBadge.style.color = '#4ADE80';
+      }, 180);
+    });
+    pop.appendChild(ta);
+
+    const foot = document.createElement('div');
+    foot.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;';
+    const bClear = document.createElement('button');
+    bClear.type = 'button';
+    bClear.className = 'nk-horiz-btn';
+    bClear.textContent = '🗑 Xóa mẫu';
+    bClear.style.background = 'rgba(220,38,38,0.28)';
+    bClear.style.borderColor = 'rgba(248,113,113,0.5)';
+    bClear.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      ta.value = '';
+      writeSlot(curSlot, '');
+      syncTabs();
+      saveBadge.textContent = '✓ Đã xóa';
+      saveBadge.style.color = '#F8FAFC';
+    });
+
+    const bDone = document.createElement('button');
+    bDone.type = 'button';
+    bDone.className = 'nk-horiz-btn';
+    bDone.textContent = '✕ Đóng';
+    bDone.style.background = '#334155';
+    bDone.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      pop.remove();
+    });
+    foot.appendChild(bClear);
+    foot.appendChild(bDone);
+    pop.appendChild(foot);
+
+    document.body.appendChild(pop);
+    const br = anchorBtn.getBoundingClientRect();
+    const pr = pop.getBoundingClientRect();
+    const left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, br.left));
+    const top = (br.top - pr.height - 8 >= 8) ? (br.top - pr.height - 8) : (br.bottom + 8);
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.top = Math.round(top) + 'px';
+  }
+
   function applyPhysHorizStrip(el, body) {
     document.querySelectorAll('.nk-horiz-popover').forEach((p) => p.remove());
     const origNodes = Array.from(body.childNodes);
@@ -1123,6 +1258,22 @@
       });
       row1.appendChild(bOpts);
     }
+
+    // 7. Nút Mẫu làm bài (Mẫu 1–4 tự lưu cho mọi mô hình)
+    const bTpl = document.createElement('button');
+    bTpl.type = 'button';
+    bTpl.className = 'nk-horiz-btn';
+    bTpl.textContent = '📝 Mẫu';
+    bTpl.title = 'Mẫu làm bài (Mẫu 1 – Mẫu 4, tự động lưu)';
+    bTpl.style.background = 'rgba(14,116,144,0.45)';
+    bTpl.style.borderColor = 'rgba(56,189,248,0.6)';
+    bTpl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const curObj = (typeof physCtrlTarget !== 'undefined' && physCtrlTarget) ? physCtrlTarget.obj : null;
+      const curTitle = el._titleSpan ? el._titleSpan.textContent : '';
+      openPhysTemplatePopover(bTpl, curObj, curTitle);
+    });
+    row1.appendChild(bTpl);
 
     // 8. Nút đóng bảng điều khiển
     const bClose = document.createElement('button');
@@ -1768,6 +1919,17 @@
         () => { obj.snapPhase = obj.snapPhase === false; renderPhysCtrlPanel(); }
       ));
       body.appendChild(row2);
+    }
+    if (!physPanelHoriz) {
+      const bTplVert = document.createElement('button');
+      bTplVert.type = 'button';
+      bTplVert.textContent = '📝 Mẫu làm bài (Mẫu 1–4)';
+      bTplVert.style.cssText = 'width:100%;margin-top:6px;padding:7px 10px;border-radius:7px;border:1px solid rgba(56,189,248,0.6);background:rgba(14,116,144,0.42);color:#F8FAFC;font-weight:700;font-size:12px;cursor:pointer;';
+      bTplVert.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPhysTemplatePopover(bTplVert, obj, title);
+      });
+      body.appendChild(bTplVert);
     }
     if (physPanelHoriz) {
       applyPhysHorizStrip(el, body);
@@ -16866,7 +17028,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261210.144133';
+        rubikFrameEl.src = './rubik/index.html?v=20261210.144520';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
