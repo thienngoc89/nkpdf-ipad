@@ -45,9 +45,9 @@
 
   function drawRutherford(ctx, w, h, sc, p, t, th) {
     const box = { x: 18 * sc, y: 46 * sc, w: w * 0.62, h: h - 134 * sc };
-    const cx = box.x + box.w * 0.58, cy = box.y + box.h * 0.50;
-    const dMin = 0.8;
-    const scaleB = 42 * sc;
+    const cx = box.x + box.w * 0.56, cy = box.y + box.h * 0.50;
+    const dMin = 0.55;
+    const scaleB = 26 * sc;
 
     ctx.save();
     Rend.roundRectPath(ctx, box.x, box.y, box.w, box.h, 8 * sc);
@@ -57,36 +57,65 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(box.x + 2, box.y + 2, box.w - 4, box.h - 4); ctx.clip();
 
-    // Faint atom electron cloud boundary vs tiny dense Gold nucleus!
-    ctx.strokeStyle = th.grid; ctx.setLineDash([4 * sc, 4 * sc]); ctx.lineWidth = 1.2 * sc;
-    ctx.beginPath(); ctx.arc(cx, cy, 118 * sc, 0, Core.TWO_PI); ctx.stroke(); ctx.setLineDash([]);
+    // Multiple Gold atoms (2 staggered columns in thin gold foil) showing vast empty space vs tiny dense nuclei
+    const atomR = 46 * sc;
+    const nuclei = [
+      { x: cx - 72 * sc, y: cy - 86 * sc, main: false },
+      { x: cx - 72 * sc, y: cy + 86 * sc, main: false },
+      { x: cx,           y: cy - 92 * sc, main: false },
+      { x: cx,           y: cy,           main: true  },
+      { x: cx,           y: cy + 92 * sc, main: false },
+      { x: cx + 74 * sc, y: cy - 48 * sc, main: false },
+      { x: cx + 74 * sc, y: cy + 48 * sc, main: false }
+    ];
 
-    // Draw background sample alpha rays (above & below)
-    const sampleBs = [-2.2, -1.5, -0.9, -0.35, 0.9, 1.5, 2.2];
-    const drawRay = (bVal, isHighlight) => {
-      const sgn = bVal < 0 ? -1 : 1;
-      const absB = Math.abs(bVal);
-      const { thetaRad } = Nuc.evalRutherfordAngle(absB, dMin);
-      const yIn = cy - bVal * scaleB;
-      const xStart = box.x + 14 * sc;
+    // Subtle gold foil band behind the atoms
+    ctx.fillStyle = th.isTv3 ? 'rgba(250, 204, 21, 0.04)' : 'rgba(250, 204, 21, 0.05)';
+    ctx.fillRect(cx - 108 * sc, box.y + 4 * sc, 216 * sc, box.h - 8 * sc);
+
+    // Faint dashed atomic boundaries (empty space of Gold atoms)
+    ctx.strokeStyle = th.grid; ctx.setLineDash([3 * sc, 4 * sc]); ctx.lineWidth = 1.0 * sc;
+    nuclei.forEach((n) => {
+      ctx.beginPath(); ctx.arc(n.x, n.y, atomR, 0, Core.TWO_PI); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    const xStart = box.x + 12 * sc;
+    const xEnd = box.x + box.w - 10 * sc;
+
+    // Helper: draw an alpha ray interacting with its nearest nucleus (or going straight if far!)
+    const drawRay = (yIn, targetNuc, isHighlight, phaseOffset) => {
+      const bUnits = (targetNuc.y - yIn) / scaleB;
+      const absB = Math.abs(bUnits);
+      const sgn = bUnits < 0 ? -1 : 1;
+      // Realistic sharp Coulomb falloff: rays far from any nucleus (absB > 0.52) go virtually STRAIGHT!
+      const isStraight = !isHighlight && absB > 0.52;
+      const { thetaRad } = isStraight ? { thetaRad: 0 } : Nuc.evalRutherfordAngle(absB, isHighlight ? dMin : 0.26);
+
       ctx.strokeStyle = isHighlight ? th.accent : th.primary;
-      ctx.lineWidth = (isHighlight ? 2.8 : 1.3) * sc;
-      ctx.globalAlpha = isHighlight ? 1.0 : 0.45;
+      ctx.lineWidth = (isHighlight ? 2.6 : 1.25) * sc;
+      ctx.globalAlpha = isHighlight ? 1.0 : (isStraight ? 0.55 : 0.72);
 
       const pts = [];
-      if (absB < 0.05) {
-        // Head-on bounce back (180 deg)!
-        const xTurn = cx - 24 * sc;
+      if (!isStraight && absB < 0.06) {
+        // Head-on bounce back (180 deg) off the tiny nucleus!
+        const xTurn = targetNuc.x - 14 * sc;
         for (let i = 0; i <= 40; i++) {
           const u = i / 40;
           const px = u <= 0.5 ? (xStart + (xTurn - xStart) * (u * 2)) : (xTurn - (xTurn - xStart) * ((u - 0.5) * 2));
-          pts.push({ x: px, y: cy + (u > 0.5 ? 4 * sc : 0) });
+          pts.push({ x: px, y: yIn + (u > 0.5 ? 3.5 * sc : 0) });
+        }
+      } else if (isStraight || thetaRad < 0.03) {
+        // Straight through empty atomic space!
+        for (let i = 0; i <= 30; i++) {
+          const u = i / 30;
+          pts.push({ x: xStart + (xEnd - xStart) * u, y: yIn });
         }
       } else {
-        // Smooth quadratic Bezier matching incoming horizontal tangent & outgoing Coulomb angle θ!
-        const xApex = cx - 14 * sc * Math.max(0.2, Math.cos(thetaRad * 0.5));
+        // Smooth Coulomb hyperbolic deflection around targetNuc
+        const xApex = targetNuc.x - 10 * sc * Math.max(0.15, Math.cos(thetaRad * 0.5));
         const yApex = yIn;
-        const outLen = 220 * sc;
+        const outLen = 230 * sc;
         const xOut = xApex + outLen * Math.cos(thetaRad);
         const yOut = yApex - sgn * outLen * Math.sin(thetaRad);
         for (let i = 0; i <= 50; i++) {
@@ -98,29 +127,51 @@
           });
         }
       }
+
       ctx.beginPath();
       pts.forEach((pt, idx) => { if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
       ctx.stroke();
 
       // Animated alpha particle dot travelling along ray
-      const frac = (((t * 0.48 + (isHighlight ? 0 : Math.abs(bVal) * 0.23)) % 1) + 1) % 1;
+      const frac = (((t * 0.52 + phaseOffset) % 1) + 1) % 1;
       const ptA = pts[Math.min(pts.length - 1, Math.floor(frac * (pts.length - 1)))];
       ctx.globalAlpha = 1.0;
       ctx.fillStyle = isHighlight ? th.danger : th.accent;
-      ctx.beginPath(); ctx.arc(ptA.x, ptA.y, (isHighlight ? 5.5 : 3.4) * sc, 0, Core.TWO_PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(ptA.x, ptA.y, (isHighlight ? 5.2 : 3.0) * sc, 0, Core.TWO_PI); ctx.fill();
     };
 
-    sampleBs.forEach((bv) => drawRay(bv, false));
-    drawRay(p.impactB, true);
+    // Dense parallel beam across the foil: majority (~75%) pass STRAIGHT through empty space, only close-impact rays deflect!
+    const beamOffsets = [
+      -124, -108, -90, -72, -60, -44, -30, -18,
+      18, 30, 44, 60, 72, 90, 108, 124
+    ];
+    beamOffsets.forEach((dy, idx) => {
+      const yRay = cy + dy * sc;
+      // Find closest nucleus vertically (and within reasonable horizontal band)
+      let bestNuc = nuclei[3];
+      let minDist = Infinity;
+      nuclei.forEach((n) => {
+        const d = Math.abs(n.y - yRay);
+        if (d < minDist) { minDist = d; bestNuc = n; }
+      });
+      drawRay(yRay, bestNuc, false, (idx * 0.17) % 1);
+    });
 
-    // Dense Gold Nucleus ⁷⁹Au (+79e)
-    const grad = ctx.createRadialGradient(cx, cy, 2 * sc, cx, cy, 16 * sc);
-    grad.addColorStop(0, '#FACC15'); grad.addColorStop(1, '#EA580C');
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(cx, cy, 12 * sc, 0, Core.TWO_PI); ctx.fill();
-    ctx.strokeStyle = th.text; ctx.lineWidth = 1.4 * sc; ctx.stroke();
-    ctx.fillStyle = th.accent; ctx.font = `800 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`;
-    ctx.textAlign = 'center'; ctx.fillText('Hạt nhân Vàng (+79e)', cx, cy + 24 * sc);
+    // Interactive highlighted ray controlled by impact parameter b around main center nucleus
+    drawRay(cy - p.impactB * scaleB, nuclei[3], true, 0);
+
+    // Draw all dense Gold Nuclei ⁷⁹Au (+79e) on top
+    nuclei.forEach((n) => {
+      const rN = (n.main ? 7.5 : 5.5) * sc;
+      const grad = ctx.createRadialGradient(n.x, n.y, 1 * sc, n.x, n.y, rN * 1.6);
+      grad.addColorStop(0, '#FACC15'); grad.addColorStop(1, '#EA580C');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(n.x, n.y, rN, 0, Core.TWO_PI); ctx.fill();
+      ctx.strokeStyle = th.text; ctx.lineWidth = (n.main ? 1.3 : 1.0) * sc; ctx.stroke();
+    });
+
+    ctx.fillStyle = th.accent; ctx.font = `800 ${Math.round(9.2 * sc)}px "Be Vietnam Pro", sans-serif`;
+    ctx.textAlign = 'center'; ctx.fillText('Các hạt nhân Vàng (+79e)', cx, cy + 20 * sc);
     ctx.restore();
     ctx.restore();
 
