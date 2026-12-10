@@ -67,7 +67,15 @@
           { id: 'VL10-B27', label: 'Bài 27: Hiệu suất' }
         ]
       },
-      { id: 'vl10_ch5', label: 'Chương V: Động lượng', lessons: [] },
+      {
+        id: 'vl10_ch5',
+        label: 'Chương V: Động lượng',
+        lessons: [
+          { id: 'VL10-B28', label: 'Bài 28: Động lượng' },
+          { id: 'VL10-B29', label: 'Bài 29: Định luật bảo toàn động lượng' },
+          { id: 'VL10-B30', label: 'Bài 30: Thực hành xác định động lượng' }
+        ]
+      },
       { id: 'vl10_ch6', label: 'Chương VI: Chuyển động tròn', lessons: [] },
       {
         id: 'vl10_ch7',
@@ -1442,6 +1450,37 @@
       groupId: 'grp_vl10_ch4', groupLabel: 'Chương IV: Năng lượng, Công, Công suất (Bài 23–27)',
       keywords: ['eng05', 'hieu suat', 'hao phi', 'co ich', 'toan phan', 'mat phang nghieng', 'bai 27'],
       icon: '⚡', order: 405, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+
+    // =========================================================================
+    // VẬT LÍ 10 — CHƯƠNG V: ĐỘNG LƯỢNG (BÀI 28 – BÀI 30)
+    // =========================================================================
+    {
+      id: 'vl10_mom01', code: 'MOM01', shapeId: 'vl10_mom_01', modelKey: 'mom01_momentum_impulse',
+      title: 'Bài 28: Động lượng & Xung lượng của lực (p = m·v, F·Δt = Δp)',
+      shortLabel: '🎯 MOM01: Động lượng & Xung lượng (Bài 28)',
+      subject: 'ly10', grades: [10], chapterId: 'vl10_ch5', chapterIds: ['vl10_ch5'], lessonIds: ['VL10-B28'],
+      groupId: 'grp_vl10_ch5', groupLabel: 'Chương V: Động lượng (Bài 28–30)',
+      keywords: ['mom01', 'dong luong', 'xung luong', 'bai 28'],
+      icon: '🎯', order: 501, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl10_mom02', code: 'MOM02', shapeId: 'vl10_mom_02', modelKey: 'mom02_conservation',
+      title: 'Bài 29: Định luật bảo toàn động lượng (Va chạm & Phản lực)',
+      shortLabel: '🎯 MOM02: Bảo toàn động lượng (Bài 29)',
+      subject: 'ly10', grades: [10], chapterId: 'vl10_ch5', chapterIds: ['vl10_ch5'], lessonIds: ['VL10-B29'],
+      groupId: 'grp_vl10_ch5', groupLabel: 'Chương V: Động lượng (Bài 28–30)',
+      keywords: ['mom02', 'bao toan dong luong', 'va cham mem', 'va cham dan hoi', 'phan luc', 'sung giat', 'bai 29'],
+      icon: '🎯', order: 502, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl10_mom03', code: 'MOM03', shapeId: 'vl10_mom_03', modelKey: 'mom03_airtrack_lab',
+      title: 'Bài 30: Thực hành Đệm khí & Cổng quang điện đo động lượng',
+      shortLabel: '🔬 MOM03: Thí nghiệm đệm khí (Bài 30)',
+      subject: 'ly10', grades: [10], chapterId: 'vl10_ch5', chapterIds: ['vl10_ch5'], lessonIds: ['VL10-B30'],
+      groupId: 'grp_vl10_ch5', groupLabel: 'Chương V: Động lượng (Bài 28–30)',
+      keywords: ['mom03', 'dem khi', 'cong quang dien', 'thuc hanh', 'bai 30'],
+      icon: '🔬', order: 503, mainList: true, schemaVersion: 1, isSgkCore: true
     }
   ];
 
