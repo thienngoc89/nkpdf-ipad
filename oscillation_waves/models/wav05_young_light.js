@@ -531,9 +531,9 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(`MN = ${Core.fmtVi(lenMm, 2)} mm`, midPx, barY - 7.5 * sc);
 
-      obj._hM = { x: mPx, y: stripY + stripH * 0.30 };
-      obj._hN = { x: nPx, y: stripY + stripH * 0.30 };
-      obj._hMid = { x: midPx, y: barY - 7 * sc };
+      obj._hM = { x: mPx, y: stripY + stripH * 0.25 };
+      obj._hN = { x: nPx, y: stripY + stripH * 0.25 };
+      obj._hMid = { x: midPx, y: barY + 12 * sc };
     }
 
     // Draggable vertical probe cursor x_M (when not zoomed)

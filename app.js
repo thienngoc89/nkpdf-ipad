@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261210.084449').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261210.085451').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -2685,7 +2685,7 @@
               const isDiem = obj.type === 'diem';
               if (isDiem && !obj.text && (obj.oppTipRef || obj.sumTipRef) && state.tool !== 'chinh_hinh_dong') continue;
               if (isDiem && !state.showPointDots && (state.tool === 'chon' || state.tool === 'chinh_sua') && !obj.text && obj.id && list.some((v) => v && !v.hidden && v.type === 'mui_ten' && ((v.p1Ref && v.p1Ref.id === obj.id) || (v.p2Ref && v.p2Ref.id === obj.id)))) continue;
-              const isPolyOrBox = obj.type === 'tam_giac' || obj.type === 'to_trong_suot' || obj.type === 'hcn' || obj.type === 'elip' || obj.type === 'measurement_lab';
+              const isPolyOrBox = obj.type === 'tam_giac' || obj.type === 'to_trong_suot' || obj.type === 'hcn' || obj.type === 'elip' || obj.type === 'measurement_lab' || obj.type === 'kinematics_lab' || obj.type === 'osc_wave_lab' || obj.type === 'vl12_lab';
               const isCurveObj = obj.type === 'but' && Boolean(obj.curveType || obj.waveRole === 'hyperbola' || (obj.bezierCtrlPts && obj.bezierCtrlPts.length === 4));
               const isCurveSel = isCurveObj && (state.tool === 'chinh_hinh_dong' || (isSingleSelHit && state.selectedIndices[0] === objIdx));
               if (!isDiem && !isPolyOrBox && !isCurveSel && obj.type !== 'duong' && obj.type !== 'mui_ten') continue;
@@ -16840,7 +16840,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261210.084449';
+        rubikFrameEl.src = './rubik/index.html?v=20261210.085451';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
