@@ -712,8 +712,8 @@
     { id: 'ratioPQ', label: 'Tỉ lệ λ₁/λ₂ = p/q', defaultBasic: true },
     { id: 'aMm', label: 'Khoảng cách 2 khe a (mm)', defaultBasic: true },
     { id: 'DM', label: 'Khoảng cách màn D (m)', defaultBasic: true },
-    { id: 'xMm', label: 'Tọa độ khảo sát x_M (mm)', defaultBasic: false },
-    { id: 'fieldLMm', label: 'Bề rộng trường giao thoa L (mm)', defaultBasic: false }
+    { id: 'xMm', label: 'Tọa độ khảo sát x_M (mm)', defaultBasic: true },
+    { id: 'fieldLMm', label: 'Bề rộng trường giao thoa L (mm)', defaultBasic: true }
   ];
 
   function createToggleBtn(label, active, onClick) {
