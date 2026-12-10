@@ -212,14 +212,14 @@
     ctx.stroke();
 
     // Dimension arrows for `a` and `D`
-    drawDoubleArrow(ctx, slitX - 11 * sc, midY - slitGap, slitX - 11 * sc, midY + slitGap, '#38BDF8', sc);
-    ctx.fillStyle = '#38BDF8'; ctx.font = `700 ${Math.round(8.5 * sc)}px "Be Vietnam Pro", sans-serif`;
-    ctx.textAlign = 'right'; ctx.fillText(`a=${Core.fmtVi(p.aMm, 2)}`, slitX - 14 * sc, midY + 3 * sc);
+    drawDoubleArrow(ctx, slitX - 15 * sc, midY - slitGap, slitX - 15 * sc, midY + slitGap, '#38BDF8', sc);
+    ctx.fillStyle = '#38BDF8'; ctx.font = `800 ${Math.round(9 * sc)}px "Be Vietnam Pro", sans-serif`;
+    ctx.textAlign = 'left'; ctx.fillText('a', slitX - 11 * sc, midY - 4 * sc);
 
     const dArrowY = sch.y + sch.h - 18 * sc;
     drawDoubleArrow(ctx, slitX, dArrowY, scrLineX, dArrowY, '#FACC15', sc);
     ctx.fillStyle = '#FACC15'; ctx.textAlign = 'center';
-    ctx.fillText(`D = ${Core.fmtVi(p.DM, 2)} m`, (slitX + scrLineX) * 0.5, dArrowY + 11 * sc);
+    ctx.fillText('D', (slitX + scrLineX) * 0.5, dArrowY + 11 * sc);
 
     // Labels S1, S2, O, M
     ctx.fillStyle = th.text; ctx.font = `700 ${Math.round(8.5 * sc)}px "Be Vietnam Pro", sans-serif`;
