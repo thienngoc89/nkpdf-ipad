@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261210.090244').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261210.091032').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -1065,7 +1065,7 @@
     // 6. Giữ các nút hay dùng nhất trên dòng 1 (Ngừng lực ngay, Lực, Chiếu, Đồ thị, Trục Oxy) & gom Hiện số liệu + các nút phụ vào popover '⚙'
     const isPrimaryQuickBtn = (b) => {
       const t = (b.textContent || '').trim();
-      return /oxy|ngừng lực|bật lại|lực:\s*(bật|tắt)|chiếu|đồ thị|đáp số/i.test(t);
+      return /oxy|ngừng lực|bật lại|lực:\s*(bật|tắt)|chiếu|đồ thị|đáp số|bài tập|vân tối|vùng mn|2 vân trùng/i.test(t);
     };
     const primaryQuickBtns = quickToggleBtns.filter(isPrimaryQuickBtn);
     const extraQuickBtns = quickToggleBtns.filter((b) => !isPrimaryQuickBtn(b));
@@ -16840,7 +16840,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261210.090244';
+        rubikFrameEl.src = './rubik/index.html?v=20261210.091032';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
