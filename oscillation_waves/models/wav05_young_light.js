@@ -502,8 +502,11 @@
       }
     }
 
-    // === Draggable Region MN (Bề rộng tự do di chuyển & thay đổi độ dài bằng 2 đầu mút) ===
+    // === Draggable Region MN (Nửa dưới màn, 2 đầu mút M/N ở thanh dưới + tay nắm giữa) ===
     obj._hM = null; obj._hN = null; obj._hMid = null;
+    const regTop = stripY + stripH * 0.50;
+    const regBot = stripY + stripH;
+    const barY = regBot - 22 * sc;
     if (p.showRegionMN) {
       const mPx = xToPx(p.x1Mm);
       const nPx = xToPx(p.x2Mm);
@@ -511,16 +514,15 @@
       const rightPx = Math.max(mPx, nPx);
       const regW = Math.max(2, rightPx - leftPx);
       ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-      ctx.fillRect(leftPx, stripY + 2 * sc, regW, stripH - 4 * sc);
+      ctx.fillRect(leftPx, regTop, regW, regBot - regTop);
       ctx.strokeStyle = '#38BDF8';
       ctx.lineWidth = 1.8 * sc;
       ctx.beginPath();
-      ctx.moveTo(mPx, stripY); ctx.lineTo(mPx, stripY + stripH);
-      ctx.moveTo(nPx, stripY); ctx.lineTo(nPx, stripY + stripH);
+      ctx.moveTo(mPx, regTop); ctx.lineTo(mPx, regBot);
+      ctx.moveTo(nPx, regTop); ctx.lineTo(nPx, regBot);
       ctx.stroke();
 
-      // Top dimension bar between M and N
-      const barY = stripY + stripH - 22 * sc;
+      // Dimension bar between M and N at bottom
       drawDoubleArrow(ctx, leftPx, barY, rightPx, barY, '#38BDF8', sc);
       const midPx = (mPx + nPx) * 0.5;
       const lenMm = Math.abs(p.x2Mm - p.x1Mm);
@@ -531,15 +533,17 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(`MN = ${Core.fmtVi(lenMm, 2)} mm`, midPx, barY - 7.5 * sc);
 
-      obj._hM = { x: mPx, y: stripY + stripH * 0.25 };
-      obj._hN = { x: nPx, y: stripY + stripH * 0.25 };
+      obj._hM = { x: mPx, y: barY };
+      obj._hN = { x: nPx, y: barY };
       obj._hMid = { x: midPx, y: barY + 12 * sc };
     }
 
-    // Draggable vertical probe cursor x_M (when not zoomed)
+    // Draggable vertical probe cursor x_M (dot below axis, label hidden)
     const mxPx = xToPx(p.xMm);
+    const probeTop = p.exerciseMode ? (stripY + stripH * 0.25) : stripY;
+    const probeY = stripY + stripH * 0.72;
     ctx.strokeStyle = th.accent; ctx.lineWidth = 1.6 * sc;
-    ctx.beginPath(); ctx.moveTo(mxPx, stripY); ctx.lineTo(mxPx, stripY + stripH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mxPx, probeTop); ctx.lineTo(mxPx, regBot); ctx.stroke();
     ctx.restore(); // end clip
 
     // Draw drag handles outside clip so they are always crisp
@@ -548,9 +552,9 @@
       Rend.drawDragHandle(ctx, obj._hN.x, obj._hN.y, 'N', '#38BDF8', th, sc * 0.88);
       Rend.drawDragHandle(ctx, obj._hMid.x, obj._hMid.y, '⇄', '#FACC15', th, sc * 0.82);
     }
-    Rend.drawDragHandle(ctx, mxPx, stripY + stripH * 0.58, 'x_M', th.accent, th, sc * 0.86);
+    Rend.drawDragHandle(ctx, mxPx, probeY, '', th.accent, th, sc * 0.86);
     obj._scrMap = { rx, rw, xViewMin, xViewMax, viewSpan };
-    obj._hXM = { x: mxPx, y: stripY + stripH * 0.58 };
+    obj._hXM = { x: mxPx, y: probeY };
     ctx.restore();
 
     // 3. Intensity distribution graph I(x) (Lab mode only, when showGraph)
