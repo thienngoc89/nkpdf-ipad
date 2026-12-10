@@ -56,7 +56,17 @@
           { id: 'VL10-B22', label: 'Bài 22: Thực hành tổng hợp lực' }
         ]
       },
-      { id: 'vl10_ch4', label: 'Chương IV: Năng lượng, công, công suất', lessons: [] },
+      {
+        id: 'vl10_ch4',
+        label: 'Chương IV: Năng lượng, công, công suất',
+        lessons: [
+          { id: 'VL10-B23', label: 'Bài 23: Năng lượng. Công cơ học' },
+          { id: 'VL10-B24', label: 'Bài 24: Công suất' },
+          { id: 'VL10-B25', label: 'Bài 25: Động năng, thế năng' },
+          { id: 'VL10-B26', label: 'Bài 26: Cơ năng & Bảo toàn cơ năng' },
+          { id: 'VL10-B27', label: 'Bài 27: Hiệu suất' }
+        ]
+      },
       { id: 'vl10_ch5', label: 'Chương V: Động lượng', lessons: [] },
       { id: 'vl10_ch6', label: 'Chương VI: Chuyển động tròn', lessons: [] },
       {
@@ -1383,6 +1393,55 @@
       groupId: 'grp_vl12_nuc', groupLabel: 'Chương IV: Vật lí hạt nhân (Bài 21–25)',
       keywords: ['nuc04', 'phan hach', 'nhiet hach', 'day chuyen', 'he so nhan neutron', 'thanh dieu khien', 'lo phan ung', 'dien hat nhan', 'u235', 'bai 24'],
       icon: '🏭', order: 804, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+
+    // =========================================================================
+    // VẬT LÍ 10 — CHƯƠNG IV: NĂNG LƯỢNG, CÔNG, CÔNG SUẤT (BÀI 23 – BÀI 27)
+    // =========================================================================
+    {
+      id: 'vl10_eng01', code: 'ENG01', shapeId: 'vl10_eng_01', modelKey: 'eng01_work',
+      title: 'Bài 23: Năng lượng. Công cơ học (A = F·s·cos α)',
+      shortLabel: '⚡ ENG01: Công cơ học A = F·s·cosα (Bài 23)',
+      subject: 'ly10', grades: [10], chapterId: 'vl10_ch4', chapterIds: ['vl10_ch4'], lessonIds: ['VL10-B23'],
+      groupId: 'grp_vl10_ch4', groupLabel: 'Chương IV: Năng lượng, Công, Công suất (Bài 23–27)',
+      keywords: ['eng01', 'cong co hoc', 'nang luong', 'cong phat dong', 'cong can', 'bai 23'],
+      icon: '⚡', order: 401, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl10_eng02', code: 'ENG02', shapeId: 'vl10_eng_02', modelKey: 'eng02_power',
+      title: 'Bài 24: Công suất (P = A/t = F·v)',
+      shortLabel: '⚡ ENG02: Công suất P = A/t = F·v (Bài 24)',
+      subject: 'ly10', grades: [10], chapterId: 'vl10_ch4', chapterIds: ['vl10_ch4'], lessonIds: ['VL10-B24'],
+      groupId: 'grp_vl10_ch4', groupLabel: 'Chương IV: Năng lượng, Công, Công suất (Bài 23–27)',
+      keywords: ['eng02', 'cong suat', 'can cau', 'toc do', 'bai 24'],
+      icon: '⚡', order: 402, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl10_eng03', code: 'ENG03', shapeId: 'vl10_eng_03', modelKey: 'eng03_ke_pe',
+      title: 'Bài 25: Động năng & Thế năng trọng trường',
+      shortLabel: '⚡ ENG03: Động năng Wđ & Thế năng Wt (Bài 25)',
+      subject: 'ly10', grades: [10], chapterId: 'vl10_ch4', chapterIds: ['vl10_ch4'], lessonIds: ['VL10-B25'],
+      groupId: 'grp_vl10_ch4', groupLabel: 'Chương IV: Năng lượng, Công, Công suất (Bài 23–27)',
+      keywords: ['eng03', 'dong nang', 'the nang', 'moc the nang', 'dinh li dong nang', 'bai 25'],
+      icon: '⚡', order: 403, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl10_eng04', code: 'ENG04', shapeId: 'vl10_eng_04', modelKey: 'eng04_mech_energy',
+      title: 'Bài 26: Cơ năng & Định luật bảo toàn cơ năng',
+      shortLabel: '⚡ ENG04: Bảo toàn cơ năng (Máng · Con lắc) (Bài 26)',
+      subject: 'ly10', grades: [10], chapterId: 'vl10_ch4', chapterIds: ['vl10_ch4'], lessonIds: ['VL10-B26'],
+      groupId: 'grp_vl10_ch4', groupLabel: 'Chương IV: Năng lượng, Công, Công suất (Bài 23–27)',
+      keywords: ['eng04', 'co nang', 'bao toan co nang', 'mang truot', 'con lac don', 'vuong dinh', 'bai 26'],
+      icon: '⚡', order: 404, mainList: true, schemaVersion: 1, isSgkCore: true
+    },
+    {
+      id: 'vl10_eng05', code: 'ENG05', shapeId: 'vl10_eng_05', modelKey: 'eng05_efficiency',
+      title: 'Bài 27: Hiệu suất & Dòng năng lượng (H = A_ích / A_tp)',
+      shortLabel: '⚡ ENG05: Hiệu suất H = A_ích/A_tp (Bài 27)',
+      subject: 'ly10', grades: [10], chapterId: 'vl10_ch4', chapterIds: ['vl10_ch4'], lessonIds: ['VL10-B27'],
+      groupId: 'grp_vl10_ch4', groupLabel: 'Chương IV: Năng lượng, Công, Công suất (Bài 23–27)',
+      keywords: ['eng05', 'hieu suat', 'hao phi', 'co ich', 'toan phan', 'mat phang nghieng', 'bai 27'],
+      icon: '⚡', order: 405, mainList: true, schemaVersion: 1, isSgkCore: true
     }
   ];
 

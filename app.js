@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261210.105220').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261210.142707').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -5437,6 +5437,19 @@
             label: `⚡ Chương III: Động lực học (${ch3Items.length} khung)`,
             action: () => {
               geomHubChapter = 'vl10_ch3';
+              geomHubLesson = 'all';
+              renderGeomHub();
+            },
+            tabKey: 'ly10'
+          });
+        }
+        const ch4Count = measEnabled ? NKMeasurementRegistry.entries.filter((e) => e.chapterId === 'vl10_ch4').length : 0;
+        if (ch4Count > 0) {
+          orderedPool.push({
+            id: 'eng_open_ch4_all',
+            label: `🔋 Chương IV: Năng lượng, Công, Công suất (${ch4Count} khung)`,
+            action: () => {
+              geomHubChapter = 'vl10_ch4';
               geomHubLesson = 'all';
               renderGeomHub();
             },
@@ -16840,7 +16853,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261210.105220';
+        rubikFrameEl.src = './rubik/index.html?v=20261210.142707';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
