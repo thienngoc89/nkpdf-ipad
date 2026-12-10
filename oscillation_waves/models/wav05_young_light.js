@@ -538,12 +538,12 @@
       obj._hMid = { x: midPx, y: barY + 12 * sc };
     }
 
-    // Draggable vertical probe cursor x_M (dot below axis, label hidden)
+    // Draggable vertical probe cursor x_M (dot below axis, ray goes UP from dot to screen only)
     const mxPx = xToPx(p.xMm);
-    const probeTop = p.exerciseMode ? (stripY + stripH * 0.25) : stripY;
-    const probeY = stripY + stripH * 0.72;
+    const probeTop = p.exerciseMode ? (stripY + stripH * 0.50 - 30 * sc) : stripY;
+    const probeY = stripY + stripH * 0.78;
     ctx.strokeStyle = th.accent; ctx.lineWidth = 1.6 * sc;
-    ctx.beginPath(); ctx.moveTo(mxPx, probeTop); ctx.lineTo(mxPx, regBot); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mxPx, probeY); ctx.lineTo(mxPx, probeTop); ctx.stroke();
     ctx.restore(); // end clip
 
     // Draw drag handles outside clip so they are always crisp
