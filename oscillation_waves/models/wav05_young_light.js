@@ -212,7 +212,8 @@
     ctx.stroke();
 
     // Dimension arrows for `a` and `D`
-    drawDoubleArrow(ctx, slitX - 6 * sc, midY - slitGap, slitX - 6 * sc, midY + slitGap, '#38BDF8', sc);
+    const aArrowHalf = Math.max(4 * sc, slitGap * ((slitX - 6 * sc - srcX) / Math.max(1, slitX - srcX)) - 1.5 * sc);
+    drawDoubleArrow(ctx, slitX - 6 * sc, midY - aArrowHalf, slitX - 6 * sc, midY + aArrowHalf, '#38BDF8', sc);
     ctx.fillStyle = '#38BDF8'; ctx.font = `800 ${Math.round(9 * sc)}px "Be Vietnam Pro", sans-serif`;
     ctx.textAlign = 'right'; ctx.fillText('a', slitX - 10 * sc, midY - 4 * sc);
 
