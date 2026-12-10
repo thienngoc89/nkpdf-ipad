@@ -22,6 +22,21 @@
   const SHAPE_ID = 'vl10_eng_01';
   const TRACK_M = 12.0;
 
+  const LBL_KEYS = ['P', 'N', 'F', 'Fms', 'Fcos', 'alpha'];
+
+  function sanitizeOffsets(rawOffsets) {
+    const out = {};
+    const src = rawOffsets && typeof rawOffsets === 'object' ? rawOffsets : {};
+    for (const k of LBL_KEYS) {
+      const o = src[k];
+      out[k] = {
+        dx: o && Number.isFinite(o.dx) ? Core.clamp(o.dx, -260, 260) : 0,
+        dy: o && Number.isFinite(o.dy) ? Core.clamp(o.dy, -260, 260) : 0
+      };
+    }
+    return out;
+  }
+
   function validateParams(raw) {
     const p = {
       F: 40, alphaDeg: 30, mu: 0.15, m: 4.0,
@@ -35,14 +50,15 @@
     p.showForces = Boolean(p.showForces);
     p.showDecomp = Boolean(p.showDecomp);
     p.showGraph = Boolean(p.showGraph);
+    p.lblOffsets = sanitizeOffsets(p.lblOffsets);
     return p;
   }
 
   function createDefaultState(cx, cy) {
-    const w = 740, h = 440;
+    const w = 920, h = 520;
     return {
       type: 'vl12_lab', isVL12Lab: true, modelKey: ID, shapeId: SHAPE_ID, schemaVersion: 1,
-      x: (cx || 400) - w * 0.5, y: (cy || 260) - h * 0.5, w, h, minW: 540, minH: 340,
+      x: (cx || 460) - w * 0.5, y: (cy || 260) - h * 0.5, w, h, minW: 540, minH: 340,
       angle: 0, allowRotate: false, teachMode: 'explain', colorScheme: 'auto',
       isRunning: true, loopTime: true, time: 0, tMax: 4.0, playSpeed: 0.5,
       layers: Ser ? Ser.defaultLayersForMode('explain') : {},
@@ -62,50 +78,141 @@
     const Fx = p.F * Math.cos(rad);
     const Fy = p.F * Math.sin(rad);
     const N = Math.max(0, p.m * g - Fy);
-    const Fms = p.mu * N;
-    // Nếu góc tù (công cản), giả sử vật có vận tốc đầu v0 = 8 m/s đang trượt sang phải
+    const FmsMax = p.mu * N;
     const isBrake = p.alphaDeg > 90;
-    const v0 = isBrake ? 8.0 : 2.0;
-    const a = (Fx - Fms) / p.m;
-    let s = v0 * t + 0.5 * a * t * t;
-    let v = v0 + a * t;
-    if (isBrake && v <= 0) {
-      const tStop = Math.abs(a) > 1e-4 ? (-v0 / a) : t;
-      v = 0;
-      s = v0 * tStop + 0.5 * a * tStop * tStop;
+    let v0 = 0, a = 0, s = 0, v = 0, Fms = FmsMax;
+
+    if (!isBrake) {
+      // Kéo từ trạng thái đứng yên: nếu Fx <= FmsMax (hoặc α = 90°) thì vật đứng yên, không thể bị kéo lùi!
+      if (Fx > FmsMax) {
+        a = (Fx - FmsMax) / p.m;
+        s = 0.5 * a * t * t;
+        v = a * t;
+      } else {
+        Fms = Math.max(0, Fx);
+        a = 0; v = 0; s = 0;
+      }
+    } else {
+      // Góc tù (công cản): vật đang trượt sang phải với v0 = 8 m/s và dừng lại khi v <= 0
+      v0 = 8.0;
+      a = (Fx - FmsMax) / p.m;
+      const tStop = Math.abs(a) > 1e-4 ? (-v0 / a) : Infinity;
+      if (t >= tStop) {
+        v = 0;
+        s = v0 * tStop + 0.5 * a * tStop * tStop;
+      } else {
+        v = v0 + a * t;
+        s = v0 * t + 0.5 * a * t * t;
+      }
     }
+
     s = Core.clamp(s, 0, TRACK_M);
     const A_F = p.F * s * Math.cos(rad);
     const A_ms = -Fms * s;
-    const workType = Math.abs(Math.cos(rad)) < 0.02
-      ? 'Không sinh công (A = 0)'
-      : (Math.cos(rad) > 0 ? 'Công phát động (A > 0)' : 'Công cản (A < 0)');
-    return { rad, Fx, Fy, N, Fms, v0, a, s, v, A_F, A_ms, workType };
+    let workType;
+    if (Math.abs(Math.cos(rad)) < 0.02) {
+      workType = 'Không sinh công (A = 0)';
+    } else if (!isBrake && Fx <= FmsMax) {
+      workType = 'Vật đứng yên (F·cosα ≤ Fms)';
+    } else {
+      workType = Math.cos(rad) > 0 ? 'Công phát động (A > 0)' : 'Công cản (A < 0)';
+    }
+    return { rad, Fx, Fy, N, Fms, FmsMax, v0, a, s, v, A_F, A_ms, workType };
   }
 
-  function draw(ctx, obj, th) {
+  function computeGeometry(obj) {
     const p = Core.syncParamsInPlace(obj, validateParams);
-    const w = obj.w || 740, h = obj.h || 440;
+    const w = obj.w || 920, h = obj.h || 520;
     const sc = Math.min(w / 740, h / 440);
     const t = Core.safeNum(obj.time, 0);
     const st = evalState(p, t);
-    const layers = obj.layers || {};
-
-    Rend.drawFrame(ctx, w, h, '⚡ ENG01 — Công cơ học A = F·s·cos(α) (Bài 23)', th, sc, `A_F = ${Core.fmtVi(st.A_F, 1)} J`);
 
     const trackX0 = 60 * sc;
     const trackX1 = (p.showGraph ? 430 : 500) * sc;
     const trackW = trackX1 - trackX0;
-    const groundY = 278 * sc;
-    const pxPerM = (trackW - 70 * sc) / TRACK_M;
-    const boxW = 46 * sc, boxH = 30 * sc;
-    const xStart = trackX0 + 24 * sc;
+    const groundY = 290 * sc;
+    const pxPerM = (trackW - 86 * sc) / TRACK_M;
+    const boxW = 68 * sc, boxH = 44 * sc;
+    const xStart = trackX0 + 36 * sc;
     const boxCx = xStart + st.s * pxPerM;
     const boxCy = groundY - boxH * 0.5;
 
+    const fScale = 1.12 * sc;
+    const fLen = Core.clamp(p.F * fScale, 48 * sc, 118 * sc);
+    const fxTip = boxCx + fLen * Math.cos(st.rad);
+    const fyTip = boxCy - fLen * Math.sin(st.rad);
+    const fxProj = boxCx + fLen * Math.cos(st.rad);
+    const pLen = Core.clamp(p.m * 10 * 0.72 * sc, 42 * sc, 82 * sc);
+    const nLen = Core.clamp(st.N * 0.72 * sc, 36 * sc, 82 * sc);
+    const msLen = Core.clamp(st.Fms * fScale, 34 * sc, 92 * sc);
+
+    const anchors = {
+      P: { x: boxCx - 16 * sc, y: boxCy + pLen - 4 * sc },
+      N: { x: boxCx - 16 * sc, y: boxCy - nLen + 4 * sc },
+      F: { x: fxTip + 14 * Math.cos(st.rad) * sc, y: fyTip - 14 * Math.sin(st.rad) * sc },
+      Fms: { x: boxCx - msLen * 0.55, y: groundY - 18 * sc },
+      Fcos: { x: (boxCx + fxProj) * 0.5, y: boxCy + 16 * sc },
+      alpha: { x: boxCx + 36 * sc * Math.cos(st.rad * 0.5), y: boxCy - 36 * sc * Math.sin(st.rad * 0.5) }
+    };
+
+    return {
+      p, w, h, sc, st, trackX0, trackX1, groundY, boxW, boxH,
+      xStart, boxCx, boxCy, fLen, fxTip, fyTip, fxProj, pLen, nLen, msLen, anchors
+    };
+  }
+
+  function getLabelPos(g, key) {
+    const a = g.anchors[key];
+    const off = (g.p.lblOffsets && g.p.lblOffsets[key]) || { dx: 0, dy: 0 };
+    return { x: a.x + off.dx * g.sc, y: a.y + off.dy * g.sc };
+  }
+
+  function getLocalHandles(obj) {
+    const g = computeGeometry(obj);
+    const { p, st } = g;
+    if (!p.showForces) return [];
+    const out = [];
+    const push = (key) => {
+      const pos = getLabelPos(g, key);
+      out.push({ id: `lbl_${key}`, role: `lbl_${key}`, x: pos.x, y: pos.y });
+    };
+    push('P');
+    if (st.N > 0.5) push('N');
+    if (st.Fms > 0.5) push('Fms');
+    push('F');
+    if (p.alphaDeg > 2) push('alpha');
+    if (p.showDecomp && p.alphaDeg > 2 && p.alphaDeg < 178 && Math.abs(Math.cos(st.rad)) >= 0.05) {
+      push('Fcos');
+    }
+    return out;
+  }
+
+  function dragLocalHandle(obj, role, lx, ly) {
+    if (!role || !role.startsWith('lbl_')) return;
+    const key = role.slice(4);
+    if (!LBL_KEYS.includes(key)) return;
+    const g = computeGeometry(obj);
+    const a = g.anchors[key];
+    if (!obj.params.lblOffsets) obj.params.lblOffsets = sanitizeOffsets({});
+    obj.params.lblOffsets[key] = {
+      dx: Core.clamp((lx - a.x) / g.sc, -260, 260),
+      dy: Core.clamp((ly - a.y) / g.sc, -260, 260)
+    };
+  }
+
+  function draw(ctx, obj, th) {
+    const g = computeGeometry(obj);
+    const {
+      p, w, h, sc, st, trackX0, trackX1, groundY, boxW, boxH,
+      xStart, boxCx, boxCy, fxTip, fyTip, fxProj, pLen, nLen, msLen
+    } = g;
+    const layers = obj.layers || {};
+
+    Rend.drawFrame(ctx, w, h, '⚡ ENG01 — Công cơ học A = F·s·cos(α) (Bài 23)', th, sc, `A_F = ${Core.fmtVi(st.A_F, 1)} J`);
+
     // Ground & hatch
     ctx.save();
-    ctx.strokeStyle = th.axis; ctx.lineWidth = 2.0 * sc;
+    ctx.strokeStyle = th.axis; ctx.lineWidth = 2.2 * sc;
     ctx.beginPath(); ctx.moveTo(trackX0 - 15 * sc, groundY); ctx.lineTo(trackX1 + 10 * sc, groundY); ctx.stroke();
     ctx.strokeStyle = th.grid; ctx.lineWidth = 1.0 * sc;
     for (let x = trackX0 - 10 * sc; x <= trackX1 + 5 * sc; x += 14 * sc) {
@@ -114,79 +221,81 @@
 
     // Distance displacement vector s from start to current position
     if (st.s > 0.15) {
-      Rend.drawVectorArrow(ctx, xStart, groundY + 20 * sc, boxCx, groundY + 20 * sc, {
-        color: th.tertiary, lineWidth: 2.2, sc
+      Rend.drawVectorArrow(ctx, xStart, groundY + 22 * sc, boxCx, groundY + 22 * sc, {
+        color: th.tertiary, lineWidth: 2.3, sc
       });
       ctx.fillStyle = th.tertiary;
-      ctx.font = `700 ${Math.round(10 * sc)}px "Be Vietnam Pro", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`s = ${Core.fmtVi(st.s, 2)} m`, (xStart + boxCx) * 0.5, groundY + 34 * sc);
+      ctx.font = `700 ${Math.round(11 * sc)}px "Be Vietnam Pro", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`s = ${Core.fmtVi(st.s, 2)} m`, (xStart + boxCx) * 0.5, groundY + 38 * sc);
     }
 
-    // Moving block
-    Rend.roundRectPath(ctx, boxCx - boxW * 0.5, groundY - boxH, boxW, boxH, 5 * sc);
+    // Moving block (label: m, không hiện số liệu khối lượng trên hình)
+    Rend.roundRectPath(ctx, boxCx - boxW * 0.5, groundY - boxH, boxW, boxH, 6 * sc);
     ctx.fillStyle = th.panelBg; ctx.fill();
-    ctx.strokeStyle = th.primary; ctx.lineWidth = 1.8 * sc; ctx.stroke();
+    ctx.strokeStyle = th.primary; ctx.lineWidth = 2.1 * sc; ctx.stroke();
     ctx.fillStyle = th.text;
-    ctx.font = `800 ${Math.round(10.5 * sc)}px "Be Vietnam Pro", sans-serif`;
+    ctx.font = `800 ${Math.round(13 * sc)}px "Be Vietnam Pro", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${Core.fmtVi(p.m, 1)} kg`, boxCx, boxCy);
+    ctx.fillText('m', boxCx, boxCy);
 
-    // Force vectors
+    // Force vectors & draggable labels
     if (p.showForces) {
-      const fScale = 0.72 * sc;
-      const fLen = Core.clamp(p.F * fScale, 28 * sc, 78 * sc);
-      const fxTip = boxCx + fLen * Math.cos(st.rad);
-      const fyTip = boxCy - fLen * Math.sin(st.rad);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `800 ${Math.round(12 * sc)}px "Be Vietnam Pro", sans-serif`;
 
-      // Weight P & Normal N
-      const pLen = Core.clamp(p.m * 10 * 0.45 * sc, 24 * sc, 54 * sc);
-      Rend.drawVectorArrow(ctx, boxCx, boxCy, boxCx, boxCy + pLen, { color: th.danger, lineWidth: 2.0, sc });
-      ctx.fillStyle = th.danger; ctx.font = `700 ${Math.round(10 * sc)}px "Be Vietnam Pro", sans-serif`;
-      ctx.fillText('P', boxCx - 10 * sc, boxCy + pLen - 4 * sc);
+      // Weight P
+      Rend.drawVectorArrow(ctx, boxCx, boxCy, boxCx, boxCy + pLen, { color: th.danger, lineWidth: 2.2, sc });
+      const posP = getLabelPos(g, 'P');
+      ctx.fillStyle = th.danger;
+      ctx.fillText('P', posP.x, posP.y);
 
+      // Normal N
       if (st.N > 0.5) {
-        const nLen = Core.clamp(st.N * 0.45 * sc, 20 * sc, 54 * sc);
-        Rend.drawVectorArrow(ctx, boxCx, boxCy, boxCx, boxCy - nLen, { color: th.primary, lineWidth: 2.0, sc });
+        Rend.drawVectorArrow(ctx, boxCx, boxCy, boxCx, boxCy - nLen, { color: th.primary, lineWidth: 2.2, sc });
+        const posN = getLabelPos(g, 'N');
         ctx.fillStyle = th.primary;
-        ctx.fillText('N', boxCx - 11 * sc, boxCy - nLen + 4 * sc);
+        ctx.fillText('N', posN.x, posN.y);
       }
 
       // Friction F_ms
       if (st.Fms > 0.5) {
-        const msLen = Core.clamp(st.Fms * fScale, 18 * sc, 55 * sc);
-        Rend.drawVectorArrow(ctx, boxCx, groundY - 4 * sc, boxCx - msLen, groundY - 4 * sc, { color: th.secondary, lineWidth: 2.1, sc });
+        Rend.drawVectorArrow(ctx, boxCx, groundY - 4 * sc, boxCx - msLen, groundY - 4 * sc, { color: th.secondary, lineWidth: 2.3, sc });
+        const posMs = getLabelPos(g, 'Fms');
         ctx.fillStyle = th.secondary;
-        ctx.fillText('Fms', boxCx - msLen * 0.5, groundY - 14 * sc);
+        ctx.fillText('Fms', posMs.x, posMs.y);
       }
 
       // Applied force F
       const fCol = Math.abs(Math.cos(st.rad)) < 0.02 ? th.muted : (Math.cos(st.rad) > 0 ? th.accent : th.danger);
-      Rend.drawVectorArrow(ctx, boxCx, boxCy, fxTip, fyTip, { color: fCol, lineWidth: 2.6, sc });
+      Rend.drawVectorArrow(ctx, boxCx, boxCy, fxTip, fyTip, { color: fCol, lineWidth: 2.8, sc });
+      const posF = getLabelPos(g, 'F');
       ctx.fillStyle = fCol;
-      ctx.fillText('F', fxTip + 10 * Math.cos(st.rad) * sc, fyTip - 10 * Math.sin(st.rad) * sc);
+      ctx.fillText('F', posF.x, posF.y);
 
-      // Reference horizontal line & angle alpha arc
-      ctx.strokeStyle = th.guide; ctx.setLineDash([4 * sc, 3 * sc]); ctx.lineWidth = 1.1 * sc;
-      ctx.beginPath(); ctx.moveTo(boxCx, boxCy); ctx.lineTo(boxCx + 52 * sc, boxCy); ctx.stroke();
+      // Reference horizontal line & angle alpha arc (chỉ hiện α, ẩn số độ trên hình)
+      ctx.strokeStyle = th.guide; ctx.setLineDash([4 * sc, 3 * sc]); ctx.lineWidth = 1.2 * sc;
+      ctx.beginPath(); ctx.moveTo(boxCx, boxCy); ctx.lineTo(boxCx + 68 * sc, boxCy); ctx.stroke();
       ctx.setLineDash([]);
       if (p.alphaDeg > 2) {
-        ctx.strokeStyle = th.accent; ctx.lineWidth = 1.3 * sc;
-        ctx.beginPath(); ctx.arc(boxCx, boxCy, 22 * sc, -st.rad, 0); ctx.stroke();
-        ctx.fillStyle = th.accent; ctx.font = `700 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`;
-        ctx.fillText(`α=${p.alphaDeg}°`, boxCx + 28 * sc * Math.cos(st.rad * 0.5), boxCy - 28 * sc * Math.sin(st.rad * 0.5));
+        ctx.strokeStyle = th.accent; ctx.lineWidth = 1.5 * sc;
+        ctx.beginPath(); ctx.arc(boxCx, boxCy, 26 * sc, -st.rad, 0); ctx.stroke();
+        const posA = getLabelPos(g, 'alpha');
+        ctx.fillStyle = th.accent;
+        ctx.fillText('α', posA.x, posA.y);
       }
 
       // Decomposition F·cos(α)
       if (p.showDecomp && p.alphaDeg > 2 && p.alphaDeg < 178) {
-        const fxProj = boxCx + fLen * Math.cos(st.rad);
-        ctx.strokeStyle = th.guide; ctx.setLineDash([3 * sc, 3 * sc]); ctx.lineWidth = 1.0 * sc;
+        ctx.strokeStyle = th.guide; ctx.setLineDash([3 * sc, 3 * sc]); ctx.lineWidth = 1.1 * sc;
         ctx.beginPath(); ctx.moveTo(fxTip, fyTip); ctx.lineTo(fxProj, boxCy); ctx.stroke();
         ctx.setLineDash([]);
         if (Math.abs(Math.cos(st.rad)) >= 0.05) {
-          Rend.drawVectorArrow(ctx, boxCx, boxCy, fxProj, boxCy, { color: th.tertiary, lineWidth: 2.0, dashed: true, sc });
+          Rend.drawVectorArrow(ctx, boxCx, boxCy, fxProj, boxCy, { color: th.tertiary, lineWidth: 2.2, dashed: true, sc });
+          const posFc = getLabelPos(g, 'Fcos');
           ctx.fillStyle = th.tertiary;
-          ctx.fillText('F·cosα', (boxCx + fxProj) * 0.5, boxCy + 14 * sc);
+          ctx.font = `700 ${Math.round(11 * sc)}px "Be Vietnam Pro", sans-serif`;
+          ctx.fillText('F·cosα', posFc.x, posFc.y);
         }
       }
     }
@@ -269,5 +378,5 @@
     }
   }
 
-  return { id: ID, shapeId: SHAPE_ID, title: '⚡ ENG01: Công cơ học (Bài 23)', minW: 540, minH: 340, allowRotate: false, validateParams, createDefaultState, reset, step, draw, controlSchema, renderControls };
+  return { id: ID, shapeId: SHAPE_ID, title: '⚡ ENG01: Công cơ học (Bài 23)', minW: 540, minH: 340, allowRotate: false, validateParams, createDefaultState, reset, step, draw, getLocalHandles, dragLocalHandle, controlSchema, renderControls };
 });
