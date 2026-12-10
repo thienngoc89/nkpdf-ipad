@@ -255,10 +255,12 @@
     const xToPx = (xm) => rx + ((xm - xViewMin) / viewSpan) * rw;
 
     ctx.save();
-    Rend.roundRectPath(ctx, rx, stripY, rw, stripH, 8 * sc);
-    ctx.fillStyle = p.exerciseMode ? th.panelBg : '#05070B';
-    ctx.fill();
-    ctx.strokeStyle = th.border; ctx.lineWidth = 1.4 * sc; ctx.stroke();
+    if (!p.exerciseMode) {
+      Rend.roundRectPath(ctx, rx, stripY, rw, stripH, 8 * sc);
+      ctx.fillStyle = '#05070B';
+      ctx.fill();
+      ctx.strokeStyle = th.border; ctx.lineWidth = 1.4 * sc; ctx.stroke();
+    }
 
     ctx.save();
     Rend.roundRectPath(ctx, rx + 1, stripY + 1, rw - 2, stripH - 2, 7 * sc);
@@ -384,126 +386,109 @@
         ctx.fillText('Vân trung tâm TRẮNG (k=0)', xToPx(0), stripY + 5 * sc);
       }
     } else {
-      // === EXERCISE MODE: Clean, High-Contrast Chalkboard Axis Screen ===
-      const drawSingleTrack = (cy, iMm, colHex, labelTag, trackHalfH, showDark, numberMonochromRange) => {
-        // Horizontal axis
-        ctx.strokeStyle = colHex;
-        ctx.lineWidth = 1.6 * sc;
+      // === EXERCISE MODE: Single-Axis Concentric Bars Directly on Chalkboard ===
+      const cy = stripY + stripH * 0.50;
+      const drawYellowAxis = () => {
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 1.8 * sc;
         ctx.beginPath();
-        ctx.moveTo(rx + 10 * sc, cy);
-        ctx.lineTo(rx + rw - 10 * sc, cy);
+        ctx.moveTo(rx + 8 * sc, cy);
+        ctx.lineTo(rx + rw - 8 * sc, cy);
         ctx.stroke();
-
-        if (labelTag) {
-          ctx.fillStyle = colHex;
-          ctx.font = `800 ${Math.round(9 * sc)}px "Be Vietnam Pro", sans-serif`;
-          ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-          ctx.fillText(labelTag, rx + 8 * sc, cy - trackHalfH + 2 * sc);
-        }
-
-        // Bright fringes (solid crisp ticks)
-        const kLo = Math.ceil(xViewMin / iMm - 1e-6);
-        const kHi = Math.floor(xViewMax / iMm + 1e-6);
-        const stepLabel = (kHi - kLo) > 18 ? 2 : 1;
-        for (let k = kLo; k <= kHi; k++) {
-          const px = xToPx(k * iMm);
-          const isCenter = (k === 0);
-          const hh = isCenter ? trackHalfH : trackHalfH * 0.72;
-          ctx.strokeStyle = isCenter ? '#FACC15' : colHex;
-          ctx.lineWidth = (isCenter ? 3.0 : 2.2) * sc;
-          ctx.beginPath();
-          ctx.moveTo(px, cy - hh);
-          ctx.lineTo(px, cy + hh);
-          ctx.stroke();
-
-          if (isCenter) {
-            ctx.fillStyle = '#FACC15';
-            ctx.font = `800 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-            ctx.fillText('VSTT', px, cy - hh - 2 * sc);
-          } else if (numberMonochromRange) {
-            if (k >= 1 && k < numberMonochromRange) {
-              ctx.fillStyle = colHex;
-              ctx.font = `800 ${Math.round(9 * sc)}px "Be Vietnam Pro", sans-serif`;
-              ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-              ctx.fillText(`${k}`, px, cy + hh + 2 * sc);
-            }
-          } else if (k % stepLabel === 0) {
-            ctx.fillStyle = th.text;
-            ctx.font = `700 ${Math.round(8.5 * sc)}px "Be Vietnam Pro", sans-serif`;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-            ctx.fillText(`${k}`, px, cy + hh + 2 * sc);
-          }
-        }
-
-        // Dark fringes (dashed shorter ticks)
-        if (showDark) {
-          const dLo = Math.ceil(xViewMin / iMm - 0.5 - 1e-6);
-          const dHi = Math.floor(xViewMax / iMm - 0.5 + 1e-6);
-          ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
-          ctx.lineWidth = 1.3 * sc;
-          ctx.setLineDash([3 * sc, 2.5 * sc]);
-          for (let k = dLo; k <= dHi; k++) {
-            const px = xToPx((k + 0.5) * iMm);
-            const dh = trackHalfH * 0.45;
-            ctx.beginPath();
-            ctx.moveTo(px, cy - dh);
-            ctx.lineTo(px, cy + dh);
-            ctx.stroke();
-          }
-          ctx.setLineDash([]);
+        const px0 = xToPx(0);
+        if (px0 >= rx && px0 <= rx + rw) {
+          ctx.fillStyle = '#FACC15';
+          ctx.font = `800 ${Math.round(10 * sc)}px "Be Vietnam Pro", sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          ctx.fillText('VSTT', px0, cy - 34 * sc);
         }
       };
 
+      const drawBrightBars = (iMm, colHex, halfW, halfH, labelPos, numberLimit) => {
+        const kLo = Math.ceil(xViewMin / iMm - 1e-6);
+        const kHi = Math.floor(xViewMax / iMm + 1e-6);
+        const stepLabel = (kHi - kLo) > 18 ? 2 : 1;
+        ctx.fillStyle = colHex;
+        for (let k = kLo; k <= kHi; k++) {
+          const px = xToPx(k * iMm);
+          const hh = (k === 0 && labelPos === 'bottom') ? halfH + 3 * sc : halfH;
+          ctx.fillRect(px - halfW, cy - hh, halfW * 2, hh * 2);
+          if (numberLimit) {
+            if (k >= 1 && k < numberLimit) {
+              ctx.font = `800 ${Math.round(9 * sc)}px "Be Vietnam Pro", sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = labelPos === 'top' ? 'bottom' : 'top';
+              ctx.fillText(`${k}`, px, labelPos === 'top' ? cy - hh - 3 * sc : cy + hh + 3 * sc);
+            }
+          } else if (labelPos === 'bottom' && k % stepLabel === 0) {
+            ctx.save();
+            ctx.fillStyle = '#E2E8F0';
+            ctx.font = `700 ${Math.round(8.5 * sc)}px "Be Vietnam Pro", sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            ctx.fillText(`${k}`, px, cy + hh + 4 * sc);
+            ctx.restore();
+          }
+        }
+      };
+
+      const drawDarkTicks = (iMm, colRgba, halfH) => {
+        const dLo = Math.ceil(xViewMin / iMm - 0.5 - 1e-6);
+        const dHi = Math.floor(xViewMax / iMm - 0.5 + 1e-6);
+        ctx.save();
+        ctx.strokeStyle = colRgba;
+        ctx.lineWidth = 1.4 * sc;
+        ctx.setLineDash([3 * sc, 2.5 * sc]);
+        for (let k = dLo; k <= dHi; k++) {
+          const px = xToPx((k + 0.5) * iMm);
+          ctx.beginPath();
+          ctx.moveTo(px, cy - halfH);
+          ctx.lineTo(px, cy + halfH);
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      drawYellowAxis();
+
       if (p.lightMode === 'mono') {
         const st = Solver.evalYoungMono(p.lambda1Nm, p.aMm, p.DM, p.xMm, p.fieldLMm);
-        const col = th.isTv3 ? '#FACC15' : st.color;
-        drawSingleTrack(stripY + stripH * 0.54, st.iMm, col, `λ = ${p.lambda1Nm} nm (i = ${Core.fmtVi(st.iMm, 2)} mm)`, 28 * sc, p.showDarkFringes, 0);
+        const col = th.isTv3 ? '#38BDF8' : st.color;
+        if (p.showDarkFringes) drawDarkTicks(st.iMm, 'rgba(248, 250, 252, 0.65)', 14 * sc);
+        drawBrightBars(st.iMm, col, 3.2 * sc, 26 * sc, 'bottom', 0);
       } else if (p.lightMode === 'dual') {
         const st = dualState;
-        const y1 = stripY + stripH * 0.34;
-        const y2 = stripY + stripH * 0.68;
-        drawSingleTrack(y1, st.i1, st.color1, `λ₁ = ${st.l1Nm} nm`, 18 * sc, p.showDarkFringes, p.zoomCoincide ? st.k1 : 0);
-        drawSingleTrack(y2, st.i2, st.color2, `λ₂ = ${st.l2Nm} nm`, 18 * sc, p.showDarkFringes, p.zoomCoincide ? st.k2 : 0);
-        // Vertical dashed lines for coincidence fringes
-        const mLo = Math.ceil(xViewMin / st.iCoincide - 1e-6), mHi = Math.floor(xViewMax / st.iCoincide + 1e-6);
-        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5 * sc; ctx.setLineDash([4 * sc, 3 * sc]);
-        for (let m = mLo; m <= mHi; m++) {
-          const px = xToPx(m * st.iCoincide);
-          ctx.beginPath(); ctx.moveTo(px, stripY + 14 * sc); ctx.lineTo(px, stripY + stripH - 12 * sc); ctx.stroke();
-          ctx.fillStyle = '#FFFFFF'; ctx.font = `800 ${Math.round(8.5 * sc)}px "Be Vietnam Pro", sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-          ctx.fillText(m === 0 ? 'Trùng 0' : `Trùng ${m}`, px, stripY + 3 * sc);
+        if (p.showDarkFringes) {
+          drawDarkTicks(st.i1, 'rgba(248, 250, 252, 0.55)', 12 * sc);
+          drawDarkTicks(st.i2, 'rgba(250, 204, 21, 0.50)', 10 * sc);
         }
-        ctx.setLineDash([]);
+        // Concentric bars on the SAME axis: λ₁ thicker/taller behind, λ₂ thinner/shorter in front!
+        drawBrightBars(st.i1, st.color1, 4.6 * sc, 28 * sc, p.zoomCoincide ? 'top' : 'bottom', p.zoomCoincide ? st.k1 : 0);
+        drawBrightBars(st.i2, st.color2, 2.2 * sc, 18 * sc, 'bottom', p.zoomCoincide ? st.k2 : 0);
+        // Coincidence markers
+        const mLo = Math.ceil(xViewMin / st.iCoincide - 1e-6), mHi = Math.floor(xViewMax / st.iCoincide + 1e-6);
+        ctx.fillStyle = '#FFFFFF'; ctx.font = `800 ${Math.round(8.5 * sc)}px "Be Vietnam Pro", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        for (let m = mLo; m <= mHi; m++) {
+          if (m !== 0) ctx.fillText(`Trùng ${m}`, xToPx(m * st.iCoincide), cy - 31 * sc);
+        }
       } else if (p.lightMode === 'triple') {
         const st = Solver.evalYoungTriple(p.lambda1Nm, p.lambda2Nm, p.lambda3Nm, p.aMm, p.DM);
-        const y1 = stripY + stripH * 0.25;
-        const y2 = stripY + stripH * 0.52;
-        const y3 = stripY + stripH * 0.79;
-        drawSingleTrack(y1, st.i1, st.color1, `λ₁=${st.l1Nm}`, 13 * sc, p.showDarkFringes, 0);
-        drawSingleTrack(y2, st.i2, st.color2, `λ₂=${st.l2Nm}`, 13 * sc, p.showDarkFringes, 0);
-        drawSingleTrack(y3, st.i3, st.color3, `λ₃=${st.l3Nm}`, 13 * sc, p.showDarkFringes, 0);
-        // Mark triple coincidences
+        if (p.showDarkFringes) drawDarkTicks(st.i1, 'rgba(248, 250, 252, 0.45)', 10 * sc);
+        // Concentric bars for 3 colors on the SAME axis!
+        drawBrightBars(st.i1, st.color1, 5.4 * sc, 30 * sc, 'bottom', 0);
+        drawBrightBars(st.i2, st.color2, 3.1 * sc, 21 * sc, 'none', 0);
+        drawBrightBars(st.i3, st.color3, 1.5 * sc, 13 * sc, 'none', 0);
         const mLo = Math.ceil(xViewMin / st.i123 - 1e-6), mHi = Math.floor(xViewMax / st.i123 + 1e-6);
-        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6 * sc; ctx.setLineDash([4 * sc, 3 * sc]);
+        ctx.fillStyle = '#FFFFFF'; ctx.font = `800 ${Math.round(8.5 * sc)}px "Be Vietnam Pro", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         for (let m = mLo; m <= mHi; m++) {
-          const px = xToPx(m * st.i123);
-          ctx.beginPath(); ctx.moveTo(px, stripY + 14 * sc); ctx.lineTo(px, stripY + stripH - 6 * sc); ctx.stroke();
-          ctx.fillStyle = '#FFFFFF'; ctx.font = `800 ${Math.round(8.5 * sc)}px "Be Vietnam Pro", sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-          ctx.fillText(m === 0 ? 'Trùng 3 (O)' : `Trùng 3`, px, stripY + 3 * sc);
+          if (m !== 0) ctx.fillText(`Trùng 3`, xToPx(m * st.i123), cy - 33 * sc);
         }
-        ctx.setLineDash([]);
       } else {
         // White light simplified spectrum bars
         const stW = Solver.evalYoungWhite(p.aMm, p.DM, p.xMm);
-        const cy = stripY + stripH * 0.52;
-        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6 * sc;
-        ctx.beginPath(); ctx.moveTo(rx + 10 * sc, cy); ctx.lineTo(rx + rw - 10 * sc, cy); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(xToPx(0), cy - 30 * sc); ctx.lineTo(xToPx(0), cy + 30 * sc); ctx.stroke();
-        ctx.fillStyle = '#FFFFFF'; ctx.font = `800 ${Math.round(9 * sc)}px "Be Vietnam Pro", sans-serif`;
-        ctx.textAlign = 'center'; ctx.fillText('VSTT Trắng', xToPx(0), cy - 34 * sc);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(xToPx(0) - 2.5 * sc, cy - 28 * sc, 5 * sc, 56 * sc);
         for (const k of [1, 2, 3]) {
           for (const sgn of [-1, 1]) {
             const pA = xToPx(sgn * k * stW.iViolet), pB = xToPx(sgn * k * stW.iRed);
