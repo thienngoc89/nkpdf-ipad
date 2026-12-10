@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261209.104251').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261210.083725').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -903,6 +903,8 @@
       const mGraph = t.match(/^((?:📈\s*)?Đồ thị)\s*:\s*(Bật|Tắt)$/i);
       if (mGraph) return mGraph[1];
       if (/^(👁|🙈)\s*(Đáp số|Ẩn đáp số)\s*:\s*(Hiện|Bật)$/i.test(t)) return '👁 Đáp số';
+      const mYoung = t.match(/^(📝\s*Bài tập|🌑\s*Vân tối|📏\s*Vùng MN|🔍\s*2 vân trùng)\s*:\s*(Bật|Tắt)$/i);
+      if (mYoung) return mYoung[1];
       return t;
     };
 
@@ -16838,7 +16840,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261209.104251';
+        rubikFrameEl.src = './rubik/index.html?v=20261210.083725';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

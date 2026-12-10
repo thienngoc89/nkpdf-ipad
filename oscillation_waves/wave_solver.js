@@ -320,6 +320,53 @@
     };
   }
 
+  function evalYoungTriple(l1Nm, l2Nm, l3Nm, aMm, DM) {
+    const lam1 = Math.round(Core.clamp(Core.safeNum(l1Nm, 400), 380, 760));
+    const lam2 = Math.round(Core.clamp(Core.safeNum(l2Nm, 500), 380, 760));
+    const lam3 = Math.round(Core.clamp(Core.safeNum(l3Nm, 600), 380, 760));
+    const a = Core.clamp(Core.safeNum(aMm, 1.0), 0.1, 5.0);
+    const D = Core.clamp(Core.safeNum(DM, 2.0), 0.3, 5.0);
+    const i1 = (lam1 * 1e-3 * D) / a;
+    const i2 = (lam2 * 1e-3 * D) / a;
+    const i3 = (lam3 * 1e-3 * D) / a;
+    const lcm2 = (x, y) => Math.round((x * y) / Core.gcd(x, y));
+    const lcm12 = lcm2(lam1, lam2);
+    const lcm13 = lcm2(lam1, lam3);
+    const lcm23 = lcm2(lam2, lam3);
+    const lcm123 = lcm2(lcm12, lam3);
+    const k1 = lcm123 / lam1;
+    const k2 = lcm123 / lam2;
+    const k3 = lcm123 / lam3;
+    return {
+      l1Nm: lam1, l2Nm: lam2, l3Nm: lam3,
+      aMm: a, DM: D, i1, i2, i3,
+      k1, k2, k3,
+      i12: (lcm12 * 1e-3 * D) / a,
+      i13: (lcm13 * 1e-3 * D) / a,
+      i23: (lcm23 * 1e-3 * D) / a,
+      i123: (lcm123 * 1e-3 * D) / a,
+      color1: Core.wavelengthToRgb(lam1).css,
+      color2: Core.wavelengthToRgb(lam2).css,
+      color3: Core.wavelengthToRgb(lam3).css
+    };
+  }
+
+  function countFringesInRange(iMm, x1Mm, x2Mm) {
+    const lo = Math.min(x1Mm, x2Mm);
+    const hi = Math.max(x1Mm, x2Mm);
+    if (iMm <= 1e-9) return { brightCount: 0, darkCount: 0, kMin: 0, kMax: -1 };
+    const eps = 1e-6;
+    const kMin = Math.ceil(lo / iMm - eps);
+    const kMax = Math.floor(hi / iMm + eps);
+    const dMin = Math.ceil(lo / iMm - 0.5 - eps);
+    const dMax = Math.floor(hi / iMm - 0.5 + eps);
+    return {
+      brightCount: Math.max(0, kMax - kMin + 1),
+      darkCount: Math.max(0, dMax - dMin + 1),
+      kMin, kMax, dMin, dMax
+    };
+  }
+
   return {
     EM_BANDS,
     evalProgressiveWave,
@@ -329,7 +376,9 @@
     evalWaterInterference,
     evalYoungMono,
     evalYoungDual,
+    evalYoungTriple,
     evalYoungWhite,
+    countFringesInRange,
     evalStandingWave,
     evalResonanceTube
   };
