@@ -212,9 +212,9 @@
     ctx.stroke();
 
     // Dimension arrows for `a` and `D`
-    drawDoubleArrow(ctx, slitX - 15 * sc, midY - slitGap, slitX - 15 * sc, midY + slitGap, '#38BDF8', sc);
+    drawDoubleArrow(ctx, slitX - 6 * sc, midY - slitGap, slitX - 6 * sc, midY + slitGap, '#38BDF8', sc);
     ctx.fillStyle = '#38BDF8'; ctx.font = `800 ${Math.round(9 * sc)}px "Be Vietnam Pro", sans-serif`;
-    ctx.textAlign = 'left'; ctx.fillText('a', slitX - 11 * sc, midY - 4 * sc);
+    ctx.textAlign = 'right'; ctx.fillText('a', slitX - 10 * sc, midY - 4 * sc);
 
     const dArrowY = sch.y + sch.h - 18 * sc;
     drawDoubleArrow(ctx, slitX, dArrowY, scrLineX, dArrowY, '#FACC15', sc);
@@ -548,9 +548,19 @@
 
     // Draw drag handles outside clip so they are always crisp
     if (p.showRegionMN && obj._hM && obj._hN && obj._hMid) {
-      Rend.drawDragHandle(ctx, obj._hM.x, obj._hM.y, 'M', '#38BDF8', th, sc * 0.88);
-      Rend.drawDragHandle(ctx, obj._hN.x, obj._hN.y, 'N', '#38BDF8', th, sc * 0.88);
-      Rend.drawDragHandle(ctx, obj._hMid.x, obj._hMid.y, '⇄', '#FACC15', th, sc * 0.82);
+      Rend.drawDragHandle(ctx, obj._hM.x, obj._hM.y, '', '#38BDF8', th, sc * 0.88);
+      Rend.drawDragHandle(ctx, obj._hN.x, obj._hN.y, '', '#38BDF8', th, sc * 0.88);
+      Rend.drawDragHandle(ctx, obj._hMid.x, obj._hMid.y, '', '#FACC15', th, sc * 0.82);
+      ctx.save();
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = `800 ${Math.round(9.5 * sc)}px "Be Vietnam Pro", sans-serif`;
+      ctx.textBaseline = 'middle';
+      const mIsLeft = obj._hM.x <= obj._hN.x;
+      ctx.textAlign = mIsLeft ? 'right' : 'left';
+      ctx.fillText('M', obj._hM.x + (mIsLeft ? -11 * sc : 11 * sc), obj._hM.y);
+      ctx.textAlign = mIsLeft ? 'left' : 'right';
+      ctx.fillText('N', obj._hN.x + (mIsLeft ? 11 * sc : -11 * sc), obj._hN.y);
+      ctx.restore();
     }
     Rend.drawDragHandle(ctx, mxPx, probeY, '', th.accent, th, sc * 0.86);
     obj._scrMap = { rx, rw, xViewMin, xViewMax, viewSpan };
