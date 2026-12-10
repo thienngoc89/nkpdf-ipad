@@ -230,14 +230,10 @@
       ctx.fillText(`s = ${Core.fmtVi(st.s, 2)} m`, (xStart + boxCx) * 0.5, groundY + 38 * sc);
     }
 
-    // Moving block (label: m, không hiện số liệu khối lượng trên hình)
+    // Moving block (không vẽ chữ/số trên vật)
     Rend.roundRectPath(ctx, boxCx - boxW * 0.5, groundY - boxH, boxW, boxH, 6 * sc);
     ctx.fillStyle = th.panelBg; ctx.fill();
     ctx.strokeStyle = th.primary; ctx.lineWidth = 2.1 * sc; ctx.stroke();
-    ctx.fillStyle = th.text;
-    ctx.font = `800 ${Math.round(13 * sc)}px "Be Vietnam Pro", sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('m', boxCx, boxCy);
 
     // Force vectors & draggable labels
     if (p.showForces) {

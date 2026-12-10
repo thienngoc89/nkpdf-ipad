@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261210.144941').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261210.145716').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -1989,7 +1989,7 @@
           if (!pObj || pObj.hidden) continue;
           const vs = NKInkEngine.getObjectVertices(pObj);
           const vMatch = vs.find((vv) => vv.role === sv.role);
-          if (vMatch) {
+          if (vMatch && !vMatch.invisible) {
             ctx.save();
             ctx.fillStyle = 'rgba(239, 68, 68, 0.24)';
             ctx.beginPath(); ctx.arc(vMatch.x, vMatch.y, 11, 0, Math.PI * 2); ctx.fill();
@@ -17028,7 +17028,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261210.144941';
+        rubikFrameEl.src = './rubik/index.html?v=20261210.145716';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
