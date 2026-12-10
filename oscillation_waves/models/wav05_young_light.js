@@ -227,7 +227,7 @@
     ctx.fillText('S₁', slitX + 4 * sc, midY - slitGap - 2 * sc);
     ctx.fillText('S₂', slitX + 4 * sc, midY + slitGap + 8 * sc);
     ctx.fillText('O', scrLineX + 4 * sc, midY + 3 * sc);
-    ctx.fillStyle = th.accent; ctx.fillText('M', scrLineX + 4 * sc, mY + 3 * sc);
+    ctx.fillStyle = th.accent; ctx.fillText('I', scrLineX + 4 * sc, mY + 3 * sc);
     ctx.restore();
 
     // 2. Right side: Observation Screen (Lab optical strip OR Exercise simplified axis)
@@ -634,7 +634,7 @@
           : `λ = ${p.lambda1Nm} nm | Khoảng vân i = λD/a = ${Core.fmtVi(st.iMm, 2)} mm | Trường L = ${Core.fmtVi(p.fieldLMm, 0)} mm: ${st.numBright} sáng, ${st.numDark} tối`;
         lines = [
           { text: line1, color: th.accent, bold: true },
-          { text: `Tại tọa độ x_M = ${Core.fmtVi(p.xMm, 2)} mm: x/i = ${Core.fmtVi(st.ratio, 2)} ⇒ ${posDesc}`, color: th.tertiary }
+          { text: `Tại tọa độ x_I = ${Core.fmtVi(p.xMm, 2)} mm: x_I/i = ${Core.fmtVi(st.ratio, 2)} ⇒ ${posDesc}`, color: th.tertiary }
         ];
       } else if (p.lightMode === 'dual') {
         const st = dualState;
@@ -666,7 +666,7 @@
           : 'Không có bức xạ cho vân sáng tại vị trí này';
         lines = [
           { text: `Bề rộng quang phổ bậc 1: Δx₁ = i_đỏ − i_tím = ${Core.fmtVi(st.widthOrder1, 2)} mm  |  Bậc 2: Δx₂ = ${Core.fmtVi(st.widthOrder2, 2)} mm`, color: th.accent, bold: true },
-          { text: `Tại x_M = ${Core.fmtVi(p.xMm, 2)} mm: Các bức xạ cho vân sáng: ${bList}`, color: th.tertiary }
+          { text: `Tại x_I = ${Core.fmtVi(p.xMm, 2)} mm: Các bức xạ cho vân sáng: ${bList}`, color: th.tertiary }
         ];
       }
       Rend.drawReadout(ctx, 16 * sc, h - 58 * sc, w - 32 * sc, lines, th, sc);
@@ -722,7 +722,7 @@
     { id: 'ratioPQ', label: 'Tỉ lệ λ₁/λ₂ = p/q', defaultBasic: true },
     { id: 'aMm', label: 'Khoảng cách 2 khe a (mm)', defaultBasic: true },
     { id: 'DM', label: 'Khoảng cách màn D (m)', defaultBasic: true },
-    { id: 'xMm', label: 'Tọa độ khảo sát x_M (mm)', defaultBasic: true },
+    { id: 'xMm', label: 'Tọa độ điểm gióng I (mm)', defaultBasic: true },
     { id: 'fieldLMm', label: 'Bề rộng trường giao thoa L (mm)', defaultBasic: true }
   ];
 
@@ -848,7 +848,7 @@
     }
     if (visibleIds.has('xMm')) {
       body.appendChild(ui.createTouchSlider({
-        label: 'Tọa độ điểm M (x_M)', min: -p.fieldLMm * 0.5, max: p.fieldLMm * 0.5, step: 0.2, value: p.xMm, unit: 'mm',
+        label: 'Tọa độ điểm gióng I', min: -p.fieldLMm * 0.5, max: p.fieldLMm * 0.5, step: 0.2, value: p.xMm, unit: 'mm',
         onCommit: commit, onChange: (v) => { obj.params.xMm = v; helpers.redraw(); }
       }));
     }
