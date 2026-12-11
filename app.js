@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261211.142717').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261211.143723').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -16759,7 +16759,7 @@
     ansDragHandle.addEventListener('pointercancel', endAnsDrag);
   }
 
-  function renderAnswerSheet(graded = false) {
+  function renderAnswerSheet(graded = false, revealAnswers = false) {
     if (!ansBodyEl || !activeExamKey) return;
     ansBodyEl.innerHTML = '';
     const p1 = Array.isArray(activeExamKey.part1) ? activeExamKey.part1 : [];
@@ -16785,7 +16785,7 @@
         ['A', 'B', 'C', 'D'].forEach((ch) => {
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = 'ans-opt-btn' + (userAns === ch ? ' selected' : '') + (graded && keyAns === ch ? ' ans-key' : '');
+          b.className = 'ans-opt-btn' + (userAns === ch ? ' selected' : '') + (graded && revealAnswers && keyAns === ch ? ' ans-key' : '');
           b.textContent = ch;
           b.addEventListener('click', () => {
             studentAnswers.part1[idx] = studentAnswers.part1[idx] === ch ? '' : ch;
@@ -16818,7 +16818,7 @@
           const ok = graded && uVal === keyObj[sub];
           subRow.className = 'ans-tf-sub' + (graded ? (ok ? ' is-correct' : ' is-wrong') : '');
           const lbl = document.createElement('span');
-          lbl.textContent = `Ý ${sub})` + (graded ? ` (ĐA: ${keyObj[sub] ? 'Đ' : 'S'})` : '');
+          lbl.textContent = `Ý ${sub})` + (graded && revealAnswers ? ` (ĐA: ${keyObj[sub] ? 'Đ' : 'S'})` : '');
           subRow.appendChild(lbl);
           const btns = document.createElement('div');
           btns.style.cssText = 'display:flex;gap:5px;';
@@ -16853,7 +16853,7 @@
         row.className = 'ans-q-row' + (graded ? (ok ? ' is-correct' : ' is-wrong') : '');
         const num = document.createElement('span');
         num.className = 'ans-q-num';
-        num.textContent = `Câu ${idx + 1}` + (graded ? ` (ĐA: ${keyVal})` : '');
+        num.textContent = `Câu ${idx + 1}` + (graded && revealAnswers ? ` (ĐA: ${keyVal})` : '');
         row.appendChild(num);
         const inp = document.createElement('input');
         inp.type = 'text';
@@ -16924,7 +16924,7 @@
       notify(passedHdg
         ? `🎉 Đạt ${scoreText}/10 điểm — Đã mở Hướng dẫn giải chi tiết!`
         : `🔒 Đạt ${scoreText}/10 điểm — Cần ≥ 6,0 điểm để xem Hướng dẫn giải!`);
-      renderAnswerSheet(true);
+      renderAnswerSheet(true, passedHdg);
     });
   }
   if (ansResetBtn) {
@@ -17028,7 +17028,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261211.142717';
+        rubikFrameEl.src = './rubik/index.html?v=20261211.143723';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
