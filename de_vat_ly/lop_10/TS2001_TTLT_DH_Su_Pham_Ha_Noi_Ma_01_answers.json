@@ -1,0 +1,37 @@
+{
+  "title": "TS2001_TTLT_DH_Su_Pham_Ha_Noi_Ma_01",
+  "part1": [
+    "B",
+    "B",
+    "A",
+    "D",
+    "A",
+    "A",
+    "C",
+    "C",
+    "C",
+    "D",
+    "B",
+    "B"
+  ],
+  "part2": [
+    {
+      "a": true,
+      "b": true,
+      "c": true,
+      "d": true
+    },
+    {
+      "a": false,
+      "b": false,
+      "c": true,
+      "d": true
+    }
+  ],
+  "part3": [
+    "35",
+    "120",
+    "0,3",
+    "0,12"
+  ]
+}
