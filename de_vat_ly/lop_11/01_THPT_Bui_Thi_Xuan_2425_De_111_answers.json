@@ -1,0 +1,44 @@
+{
+  "title": "01_THPT_Bui_Thi_Xuan_2425_De_111",
+  "part1": [
+    "D",
+    "D",
+    "A",
+    "D",
+    "D",
+    "A",
+    "B",
+    "C",
+    "C",
+    "C",
+    "C",
+    "B",
+    "A",
+    "B",
+    "B",
+    "B",
+    "C",
+    "C",
+    "A",
+    "C",
+    "C",
+    "B",
+    "D",
+    "A"
+  ],
+  "part2": [
+    {
+      "a": false,
+      "b": false,
+      "c": false,
+      "d": true
+    },
+    {
+      "a": false,
+      "b": true,
+      "c": false,
+      "d": true
+    }
+  ],
+  "part3": []
+}

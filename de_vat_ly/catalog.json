@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11 14:37:23",
+  "updatedAt": "2026-12-11 19:34:17",
   "grades": {
     "10": [
       {
@@ -14,13 +14,13 @@
     ],
     "11": [
       {
-        "title": "TS2001 Nguyen Hue Ninh Binh De",
-        "fileName": "TS2001_Nguyen_Hue_Ninh_Binh_De.pdf",
+        "title": "01 THPT Bui Thi Xuan 2425 De 111 De",
+        "fileName": "01_THPT_Bui_Thi_Xuan_2425_De_111_De.pdf",
         "topic": "",
-        "sizeKb": 576,
-        "url": "./de_vat_ly/lop_11/TS2001_Nguyen_Hue_Ninh_Binh_De.pdf",
-        "hdgUrl": "./de_vat_ly/lop_11/TS2001_Nguyen_Hue_Ninh_Binh_HDG.pdf",
-        "answersUrl": "./de_vat_ly/lop_11/TS2001_Nguyen_Hue_Ninh_Binh_answers.json"
+        "sizeKb": 353,
+        "url": "./de_vat_ly/lop_11/01_THPT_Bui_Thi_Xuan_2425_De_111_De.pdf",
+        "hdgUrl": "./de_vat_ly/lop_11/01_THPT_Bui_Thi_Xuan_2425_De_111_HDG.pdf",
+        "answersUrl": "./de_vat_ly/lop_11/01_THPT_Bui_Thi_Xuan_2425_De_111_answers.json"
       }
     ],
     "12": [
