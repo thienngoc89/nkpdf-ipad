@@ -1,7 +1,17 @@
 {
-  "updatedAt": "2026-12-11 19:34:17",
+  "updatedAt": "2026-12-12 08:11:31",
   "grades": {
-    "10": [],
+    "10": [
+      {
+        "title": "De Kiem Tra CK1 Hoa 10 CaoThang Ma1010 De",
+        "fileName": "De_Kiem_Tra_CK1_Hoa_10_CaoThang_Ma1010_De.pdf",
+        "topic": "",
+        "sizeKb": 168,
+        "url": "./de_hoa/lop_10/De_Kiem_Tra_CK1_Hoa_10_CaoThang_Ma1010_De.pdf",
+        "hdgUrl": "./de_hoa/lop_10/De_Kiem_Tra_CK1_Hoa_10_CaoThang_Ma1010_HDG.pdf",
+        "answersUrl": "./de_hoa/lop_10/De_Kiem_Tra_CK1_Hoa_10_CaoThang_Ma1010_answers.json"
+      }
+    ],
     "11": [],
     "12": []
   }

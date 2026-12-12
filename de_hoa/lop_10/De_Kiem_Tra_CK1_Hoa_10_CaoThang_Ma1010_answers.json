@@ -1,0 +1,37 @@
+{
+  "title": "De_Kiem_Tra_CK1_Hoa_10_CaoThang_Ma1010",
+  "part1": [
+    "A",
+    "D",
+    "B",
+    "C",
+    "C",
+    "B",
+    "D",
+    "C",
+    "D",
+    "D",
+    "A",
+    "A"
+  ],
+  "part2": [
+    {
+      "a": false,
+      "b": true,
+      "c": true,
+      "d": false
+    },
+    {
+      "a": false,
+      "b": true,
+      "c": true,
+      "d": false
+    }
+  ],
+  "part3": [
+    "4312",
+    "50",
+    "10",
+    "1"
+  ]
+}
