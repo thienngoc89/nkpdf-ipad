@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nkpdf-ipad-v20261212.081131';
-const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261212.081131';
+const CACHE_NAME = 'nkpdf-ipad-v20261219.143215';
+const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261219.143215';
 const ASSETS = [
   './',
   './index.html',
@@ -130,6 +130,7 @@ const ASSETS = [
   './ink_engine.js',
   './app.js',
   './cloud_drive.js',
+  './camera_audio.js',
   './manifest.json',
   './sample.pdf',
   './de_vat_ly/catalog.json',

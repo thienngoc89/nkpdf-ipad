@@ -4150,3 +4150,471 @@ body.rubik-active #mobile-student-dock {
   font-size: 13.5px;
   line-height: 1.5;
 }
+
+/* ==========================================================================
+ * CAMERA NỔI (PiP), MICRO & LOA TRỢ GIẢNG (camera_audio.js)
+ * ========================================================================== */
+.fav-btn.nk-live-cam-on {
+  background: linear-gradient(135deg, #DC2626, #B91C1C) !important;
+  border-color: #FCA5A5 !important;
+  color: #FFFFFF !important;
+}
+.fav-btn.nk-live-mic-on {
+  background: linear-gradient(135deg, #2563EB, #1D4ED8) !important;
+  border-color: #93C5FD !important;
+  color: #FFFFFF !important;
+}
+.fav-btn.nk-live-spk-on {
+  background: linear-gradient(135deg, #059669, #047857) !important;
+  border-color: #6EE7B7 !important;
+  color: #FFFFFF !important;
+}
+
+.nk-cam-bubble {
+  position: fixed;
+  z-index: 675;
+  width: 200px;
+  height: 200px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transition: box-shadow 0.15s ease;
+}
+.nk-cam-bubble.dragging {
+  cursor: grabbing;
+}
+.nk-cam-bubble.hidden {
+  display: none !important;
+}
+
+.nk-cam-ring {
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease, box-shadow 0.12s ease;
+}
+.nk-cam-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0F172A;
+  border: 3.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.34), 0 2px 8px rgba(15, 23, 42, 0.18);
+}
+.nk-cam-bubble.shape-circle .nk-cam-frame,
+.nk-cam-bubble.shape-circle .nk-cam-ring {
+  border-radius: 50%;
+}
+.nk-cam-bubble.shape-rounded .nk-cam-frame,
+.nk-cam-bubble.shape-rounded .nk-cam-ring {
+  border-radius: 22px;
+}
+.nk-cam-bubble.shape-wide .nk-cam-frame,
+.nk-cam-bubble.shape-wide .nk-cam-ring {
+  border-radius: 16px;
+}
+
+.nk-cam-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.nk-cam-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.82);
+  color: #FFFFFF;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.nk-cam-badge.hidden {
+  display: none !important;
+}
+
+/* Thanh mini nổi gọn gàng (chỉ hiện khi rê chuột hoặc chạm nhẹ vào Camera) */
+.nk-cam-minibar {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  transform: translateX(-50%) translateY(4px);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  white-space: nowrap;
+}
+.nk-cam-bubble:hover .nk-cam-minibar,
+.nk-cam-bubble.controls-open .nk-cam-minibar {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.nk-cam-mbtn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #F8FAFC;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.nk-cam-mbtn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+.nk-cam-mbtn.on {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+.nk-cam-mbtn.on-spk {
+  background: #059669;
+  color: #FFFFFF;
+}
+.nk-cam-mbtn-close:hover {
+  background: #DC2626;
+  color: #FFFFFF;
+}
+
+.nk-cam-resize {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.85);
+  color: #FFFFFF;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  cursor: nwse-resize;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+.nk-cam-bubble:hover .nk-cam-resize,
+.nk-cam-bubble.controls-open .nk-cam-resize {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Popover cài đặt Camera · Micro · Loa */
+.nk-media-popover {
+  position: fixed;
+  z-index: 880;
+  width: 332px;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 14px;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.nk-media-popover.hidden {
+  display: none !important;
+}
+.nk-mp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 13px;
+  background: linear-gradient(135deg, #1E3A8A, #1D58B4);
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.nk-mp-close {
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nk-mp-close:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+.nk-mp-body {
+  padding: 10px 12px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.nk-mp-error {
+  background: #FEF2F2;
+  border: 1px solid #FCA5A5;
+  color: #991B1B;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.nk-mp-error.hidden {
+  display: none !important;
+}
+.nk-mp-section {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 11px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.nk-mp-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nk-mp-sec-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0F172A;
+}
+.nk-mp-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.nk-mp-between {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.nk-mp-select {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #FFFFFF;
+  color: #0F172A;
+}
+.nk-mp-btn-sm {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nk-mp-btn-sm:hover {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+}
+.nk-mp-btn-test {
+  background: #FEF3C7;
+  border-color: #F59E0B;
+  color: #92400E;
+}
+.nk-mp-btn-test:hover {
+  background: #FDE68A;
+}
+.nk-mp-shapes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.nk-shape-chip {
+  height: 29px;
+  border-radius: 8px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nk-shape-chip.active {
+  background: #1D58B4;
+  border-color: #1D58B4;
+  color: #FFFFFF;
+}
+.nk-mp-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  width: 60px;
+  flex-shrink: 0;
+}
+.nk-mp-range {
+  flex: 1;
+  accent-color: #1D58B4;
+  cursor: pointer;
+}
+.nk-mp-val {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #1E293B;
+  width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.nk-mp-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}
+.nk-mp-snaps {
+  display: inline-flex;
+  gap: 3px;
+}
+.nk-snap-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+.nk-snap-btn:hover {
+  background: #DBEAFE;
+  border-color: #3B82F6;
+}
+.nk-vu-track {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: #E2E8F0;
+  overflow: hidden;
+}
+.nk-vu-fill {
+  height: 100%;
+  width: 0%;
+  background: #10B981;
+  border-radius: 999px;
+  transition: width 0.06s linear;
+}
+.nk-mp-hint {
+  background: #FFFBEB;
+  border: 1px solid #FCD34D;
+  color: #92400E;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.nk-mp-hint.hidden,
+.nk-mp-note.hidden {
+  display: none !important;
+}
+.nk-mp-note {
+  font-size: 11px;
+  color: #64748B;
+  line-height: 1.35;
+}
+.nk-mp-footer {
+  display: flex;
+  justify-content: stretch;
+}
+.nk-mp-btn-stopall {
+  width: 100%;
+  height: 33px;
+  border-radius: 9px;
+  border: 1px solid #FECACA;
+  background: #FEF2F2;
+  color: #B91C1C;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.nk-mp-btn-stopall:hover {
+  background: #FEE2E2;
+}
+
+/* Công tắc trượt gọn kiểu iOS */
+.nk-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.nk-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.nk-slider {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background: #CBD5E1;
+  border-radius: 999px;
+  transition: background 0.18s ease;
+}
+.nk-slider::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease;
+}
+.nk-switch input:checked + .nk-slider {
+  background: #2563EB;
+}
+.nk-switch input:checked + .nk-slider.nk-slider-spk {
+  background: #059669;
+}
+.nk-switch input:checked + .nk-slider::before {
+  transform: translateX(18px);
+}

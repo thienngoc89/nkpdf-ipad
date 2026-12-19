@@ -244,11 +244,54 @@
 
     const alphaRad = Core.degToRad(alphaDeg);
     const disc = Math.max(0, vy0 * vy0 + 2 * g * h0);
-    const tFlight = Math.max(0, (vy0 + Math.sqrt(disc)) / g);
+    const tGround = Math.max(0, (vy0 + Math.sqrt(disc)) / g);
+    const rangeGround = vx0 * tGround;
+
+    // Kiểm tra va chạm với Lưới / Tường chắn / Tường cửa sổ
+    let blocked = null;
+    if (!meta.isVertical && vx0 > 1e-6) {
+      if (obj.taskMode === 'net' || obj.enableObstacle) {
+        const wallX = Math.max(0.5, Core.safeNum(obj.wallX, 25));
+        const wallH = Math.max(0.5, Core.safeNum(obj.wallH, 10));
+        const tW = wallX / vx0;
+        if (tW <= tGround + 1e-6) {
+          const yW = h0 + vy0 * tW - 0.5 * g * tW * tW;
+          if (yW <= wallH + 1e-6) {
+            blocked = {
+              type: obj.taskMode === 'net' ? 'net' : 'wall',
+              t: tW,
+              x: wallX,
+              y: Math.max(0, yW)
+            };
+          }
+        }
+      }
+      if (obj.taskMode === 'window') {
+        const winX = Math.max(1, Core.safeNum(obj.winX, 25));
+        const winYMin = Math.max(0, Core.safeNum(obj.winYMin, 8));
+        const winH = Math.max(1, Core.safeNum(obj.winH, 5));
+        const winYMax = winYMin + winH;
+        const tWin = winX / vx0;
+        if (tWin <= tGround + 1e-6) {
+          const yWin = h0 + vy0 * tWin - 0.5 * g * tWin * tWin;
+          const passes = yWin > winYMin + 1e-4 && yWin < winYMax - 1e-4;
+          if (!passes && (!blocked || tWin < blocked.t)) {
+            blocked = {
+              type: 'window',
+              t: tWin,
+              x: winX,
+              y: Math.max(0, yWin)
+            };
+          }
+        }
+      }
+    }
+
+    const tFlight = blocked ? blocked.t : tGround;
     const tPeak = vy0 > 0 ? vy0 / g : 0;
     const hMax = vy0 > 0 ? h0 + (vy0 * vy0) / (2 * g) : h0;
     const xPeak = vx0 * tPeak;
-    const rangeL = vx0 * tFlight;
+    const rangeL = blocked ? blocked.x : rangeGround;
     const vyLand = vy0 - g * tFlight;
     const vLand = Math.hypot(vx0, vyLand);
 
@@ -264,12 +307,15 @@
       vx0,
       vy0,
       tFlight,
+      tFlightGround: tGround,
       tPeak,
       hMax,
       xPeak,
       rangeL,
+      rangeLGround: rangeGround,
       vyLand,
-      vLand
+      vLand,
+      blocked
     };
   }
 
@@ -294,7 +340,7 @@
     }
 
     const phase = phys.tFlight > 0 && t >= phys.tFlight - 1e-6
-      ? 'landed'
+      ? (phys.blocked ? 'blocked' : 'landed')
       : (vy > 0.05 ? 'rising' : (vy < -0.05 ? 'falling' : 'peak'));
 
     return { t, x, y, vx, vy, v, pathS, phase };
@@ -323,10 +369,11 @@
     const targetY = Math.max(0, Core.safeNum(o.targetY, 5));
     const tol = Math.max(0.1, Core.safeNum(o.tol, 1.2));
 
+    const tGround = phys.tFlightGround != null ? phys.tFlightGround : phys.tFlight;
     let yAtWall = null, clearsWall = true, tAtWall = null;
     if (phys.vx0 > 1e-6) {
       tAtWall = wallX / phys.vx0;
-      if (tAtWall <= phys.tFlight + 1e-6) {
+      if (tAtWall <= tGround + 1e-6) {
         yAtWall = phys.h0 + phys.vy0 * tAtWall - 0.5 * phys.g * tAtWall * tAtWall;
         clearsWall = yAtWall > wallH + 1e-6;
       } else {
@@ -338,7 +385,7 @@
     let yAtTarget = null, missDist = Infinity, hitsTarget = false;
     if (phys.vx0 > 1e-6) {
       const tT = targetX / phys.vx0;
-      if (tT <= phys.tFlight + 1e-6) {
+      if (tT <= tGround + 1e-6) {
         yAtTarget = phys.h0 + phys.vy0 * tT - 0.5 * phys.g * tT * tT;
         missDist = Math.abs(yAtTarget - targetY);
         hitsTarget = missDist <= tol;
@@ -353,10 +400,11 @@
     const winYMin = Math.max(0, Core.safeNum(obj.winYMin, 8));
     const winH = Math.max(1, Core.safeNum(obj.winH, 5));
     const winYMax = winYMin + winH;
+    const tGround = phys.tFlightGround != null ? phys.tFlightGround : phys.tFlight;
     let tAtWin = null, yAtWin = null, status = 'short'; // 'pass' | 'high' | 'low' | 'short'
     if (phys.vx0 > 1e-6) {
       tAtWin = winX / phys.vx0;
-      if (tAtWin <= phys.tFlight + 1e-6) {
+      if (tAtWin <= tGround + 1e-6) {
         yAtWin = phys.h0 + phys.vy0 * tAtWin - 0.5 * phys.g * tAtWin * tAtWin;
         if (yAtWin > winYMin + 1e-4 && yAtWin < winYMax - 1e-4) status = 'pass';
         else if (yAtWin >= winYMax - 1e-4) status = 'high';
@@ -702,12 +750,24 @@
 
     if (phys.modeId === 'horizontal') {
       lines.push({ text: `v₀=${Core.fmt(phys.v0, 0)} m/s · h₀=${Core.fmt(phys.h0, 0)} m · g=${phys.g}`, color: '#E2E8F0' });
-      lines.push({ text: `t_bay = √(2h₀/g) = ${q(phys.tFlight, 2)} s · L = v₀·t = ${q(phys.rangeL, 1)} m`, color: '#BEF264', bold: true });
+      lines.push({
+        text: phys.blocked
+          ? `t_va = ${q(phys.tFlight, 2)} s · x_dừng = ${q(phys.rangeL, 1)} m (y=${q(phys.blocked.y, 1)} m)`
+          : `t_bay = √(2h₀/g) = ${q(phys.tFlight, 2)} s · L = v₀·t = ${q(phys.rangeL, 1)} m`,
+        color: phys.blocked ? '#FCA5A5' : '#BEF264',
+        bold: true
+      });
       lines.push({ text: `t=${Core.fmt(st.t, 2)}s: x=${q(st.x, 1)}m, y=${q(st.y, 1)}m`, color: '#7DD3FC' });
       lines.push({ text: `vx=${q(st.vx, 1)} · vy=${q(st.vy, 1)} ⇒ v=${q(st.v, 1)} m/s`, color: '#FDE68A', bold: true });
     } else if (phys.modeId === 'oblique') {
       lines.push({ text: `v₀=${Core.fmt(phys.v0, 0)}m/s · α=${Math.round(phys.alphaDeg)}° · h₀=${Core.fmt(phys.h0, 0)}m · g=${phys.g}`, color: '#E2E8F0' });
-      lines.push({ text: `Hmax=${q(phys.hMax, 1)}m · L=${q(phys.rangeL, 1)}m · t_bay=${q(phys.tFlight, 2)}s`, color: '#BEF264', bold: true });
+      lines.push({
+        text: phys.blocked
+          ? `t_va=${q(phys.tFlight, 2)}s · x_dừng=${q(phys.rangeL, 1)}m · y_va=${q(phys.blocked.y, 1)}m`
+          : `Hmax=${q(phys.hMax, 1)}m · L=${q(phys.rangeL, 1)}m · t_bay=${q(phys.tFlight, 2)}s`,
+        color: phys.blocked ? '#FCA5A5' : '#BEF264',
+        bold: true
+      });
       lines.push({ text: `t=${Core.fmt(st.t, 2)}s: x=${q(st.x, 1)}m, y=${q(st.y, 1)}m`, color: '#7DD3FC' });
       lines.push({ text: `vx=${q(st.vx, 1)} · vy=${q(st.vy, 1)} ⇒ v=${q(st.v, 1)} m/s`, color: '#FDE68A', bold: true });
     } else if (phys.modeId === 'vertical_up') {
@@ -962,7 +1022,7 @@
         ctx.restore();
 
         // Peak Hmax & Range L markers (hide numeric labels when hide === true)
-        if (phys.modeId === 'oblique' && phys.tPeak > 1e-3) {
+        if (phys.modeId === 'oblique' && phys.tPeak > 1e-3 && phys.tPeak <= phys.tFlight + 1e-6) {
           const pPeak = toScreen(g, phys.xPeak, phys.hMax);
           ctx.save();
           ctx.strokeStyle = 'rgba(251,146,60,0.65)';
@@ -981,7 +1041,7 @@
           }
           ctx.restore();
         }
-        if (phys.rangeL > 0.5) {
+        if (phys.rangeL > 0.5 && !phys.blocked) {
           const pLand = toScreen(g, phys.rangeL, 0);
           ctx.save();
           ctx.fillStyle = '#A3E635';
