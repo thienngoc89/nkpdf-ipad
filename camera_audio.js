@@ -2,17 +2,20 @@
  * NKPDF 2.9 iPad / Web PWA — Studio Quay Video Màn Hình (FastStone Style)
  * Tích hợp 3-trong-1 vào ĐÚNG 1 NÚT & 1 BẢNG:
  *   1. Quay video màn hình (Toàn màn hình / Vùng chữ nhật / Trang NKPDF),
- *      có Tạm dừng / Tiếp tục liền mạch, đếm ngược, thanh nổi mini & xuất MP4.
- *   2. Bong bóng Camera nổi (PiP) kéo thả, đổi hình tròn / bo góc / 16:9.
+ *      có Tạm dừng / Tiếp tục liền mạch, đếm ngược & xuất MP4 chuẩn H.264.
+ *      - Hợp nhất bộ điều khiển quay gọn ngay trong thanh ẩn dưới Webcam!
+ *      - Khi không bật Webcam: hiện thanh pill siêu nhỏ bán trong suốt.
+ *   2. Bong bóng Camera nổi sạch đẹp (không chấm đỏ, không viền sáng nhấp nháy)
+ *      + AI Tách nền / Thay Background (Làm mờ, 4 mẫu sẵn, chọn ảnh từ máy).
  *   3. Micro & Loa trợ giảng (VU-meter sóng âm, lọc ồn AEC, thử loa, chống hú).
- * - 100% thuần trình duyệt (không cần OBS, không cần FastStone, không cần server).
- * - Tương thích Chrome / Edge PC và iPad Safari PWA (có fallback Canvas→MP4).
  * ============================================================================ */
 (function () {
   'use strict';
 
   const STORAGE_KEY = 'nkpdf_camera_audio_v2';
   const LEGACY_STORAGE_KEY = 'nkpdf_camera_audio_v1';
+  const CUSTOM_BG_KEY = 'nkpdf_cam_custom_bg_v1';
+
   const SHAPES = ['circle', 'rounded', 'wide'];
   const SHAPE_LABELS = {
     circle: '⭕ Tròn',
@@ -25,6 +28,15 @@
     wide: '▭'
   };
 
+  const BG_PRESETS = [
+    { id: 'none', label: 'Nền thật', icon: '🚫', url: '' },
+    { id: 'blur', label: 'Làm mờ', icon: '🌫️', url: '' },
+    { id: 'chalkboard', label: 'Bảng đen', icon: '📐', url: './assets/cam_bg/bg_chalkboard.jpg' },
+    { id: 'greenboard', label: 'Bảng xanh', icon: '🟩', url: './assets/cam_bg/bg_greenboard.jpg' },
+    { id: 'studio_blue', label: 'Studio xanh', icon: '🌊', url: './assets/cam_bg/bg_studio_blue.jpg' },
+    { id: 'classroom_warm', label: 'Phòng dạy', icon: '🏫', url: './assets/cam_bg/bg_classroom_warm.jpg' }
+  ];
+
   const DEFAULT_PREFS = {
     // Camera nổi
     xPct: 0.84,
@@ -35,6 +47,7 @@
     quality: 'hd',
     facingMode: 'user',
     camDeviceId: '',
+    bgMode: 'none',          // 'none' | 'blur' | 'chalkboard' | 'greenboard' | 'studio_blue' | 'classroom_warm' | 'custom'
     // Micro & Loa
     micDeviceId: '',
     micGain: 100,
@@ -47,7 +60,7 @@
     recQuality: '1080p',     // '1080p' | '720p'
     recCountdown: true,
     recAutoHide: true,
-    lastRegion: null         // { x, y, w, h } theo viewport px
+    lastRegion: null
   };
 
   function loadPrefs() {
@@ -65,6 +78,24 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
     } catch (_) {}
+  }
+
+  function loadCustomBgDataUrl() {
+    try {
+      return localStorage.getItem(CUSTOM_BG_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function saveCustomBgDataUrl(dataUrl) {
+    try {
+      if (!dataUrl) localStorage.removeItem(CUSTOM_BG_KEY);
+      else localStorage.setItem(CUSTOM_BG_KEY, dataUrl);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function supportsDisplayMedia() {
@@ -136,7 +167,6 @@
     const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
     let base = 'BaiGiang_NKPDF';
     try {
-      // Thử lấy tên tài liệu PDF đang mở nếu có
       const activeTab = document.querySelector('.doc-tab.active .doc-tab-title, #DocTitle, .pdf-doc-title');
       if (activeTab && activeTab.textContent) {
         const cleaned = activeTab.textContent
@@ -153,6 +183,7 @@
 
   const state = {
     prefs: loadPrefs(),
+    customBgUrl: loadCustomBgDataUrl(),
     camOn: false,
     micOn: false,
     spkOn: false,
@@ -163,6 +194,21 @@
 
     camStream: null,
     micStream: null,
+
+    // AI Virtual Background (MediaPipe Selfie Segmenter)
+    bgSegmenter: null,
+    bgLoading: false,
+    bgLoadFailed: false,
+    bgRafId: 0,
+    bgLastTs: 0,
+    bgImgCache: {},          // id -> HTMLImageElement
+    bgMaskCanvas: null,
+    bgMaskCtx: null,
+    bgMaskImgData: null,
+    bgFgCanvas: null,
+    bgFgCtx: null,
+    bgBlurCanvas: null,
+    bgBlurCtx: null,
 
     audioCtx: null,
     micSource: null,
@@ -218,8 +264,7 @@
   let btnTopStudio = null;
   let bubbleEl = null;
   let videoEl = null;
-  let ringEl = null;
-  let badgeEl = null;
+  let bgCanvasEl = null;
   let popoverEl = null;
   let errBoxEl = null;
   let recBarEl = null;
@@ -290,37 +335,50 @@
   }
 
   // ==========================================================================
-  // 1. KHỞI TẠO GIAO DIỆN HỢP NHẤT (BONG BÓNG CAM + 1 BẢNG + THANH NỔI QUAY + MODAL MP4)
+  // 1. KHỞI TẠO GIAO DIỆN HỢP NHẤT (BONG BÓNG CAM SẠCH + 1 BẢNG + PILL SIÊU GỌN)
   // ==========================================================================
   function injectDom() {
     if (document.getElementById('NkCameraBubble')) return;
 
-    // 1A. Bong bóng Camera nổi (#NkCameraBubble)
+    // 1A. Bong bóng Camera nổi SẠCH ĐẸP (KHÔNG chấm đỏ góc, KHÔNG viền phát sáng âm thanh!)
+    //     Thanh điều khiển ẩn dưới webcam hợp nhất cả Camera + Nút Quay/Tạm dừng/Lưu MP4!
     bubbleEl = document.createElement('div');
     bubbleEl.id = 'NkCameraBubble';
     bubbleEl.className = 'nk-cam-bubble hidden shape-circle';
     bubbleEl.setAttribute('aria-label', 'Camera nổi giáo viên');
     bubbleEl.innerHTML = `
-      <div class="nk-cam-ring" id="nk-cam-ring"></div>
       <div class="nk-cam-frame" id="nk-cam-frame">
         <video id="nk-cam-video" autoplay playsinline webkit-playsinline muted></video>
+        <canvas id="nk-cam-bg-canvas" class="nk-cam-bg-canvas hidden"></canvas>
       </div>
-      <div class="nk-cam-badge hidden" id="nk-cam-badge"></div>
       <div class="nk-cam-minibar" id="nk-cam-minibar">
-        <button type="button" class="nk-cam-mbtn" data-camact="mirror" title="Lật gương ngang">↔</button>
-        <button type="button" class="nk-cam-mbtn" data-camact="shape" title="Đổi kiểu khung (Tròn / Bo góc / 16:9)">⭕</button>
-        <button type="button" class="nk-cam-mbtn" data-camact="flip" title="Đổi Camera trước / sau hoặc Webcam khác">🔄</button>
-        <button type="button" class="nk-cam-mbtn" data-camact="mic" title="Bật / Tắt Micro">🎤</button>
-        <button type="button" class="nk-cam-mbtn" data-camact="spk" title="Bật / Tắt Loa trợ giảng">🔊</button>
-        <button type="button" class="nk-cam-mbtn" data-camact="settings" title="Mở bảng Quay video · Camera · Mic · Loa">⚙</button>
-        <button type="button" class="nk-cam-mbtn nk-cam-mbtn-close" data-camact="close" title="Tắt Camera">✕</button>
+        <!-- Chế độ chờ (không quay) -->
+        <div class="nk-cam-bar-group" id="nk-cam-bar-idle">
+          <button type="button" class="nk-cam-mbtn nk-cam-mbtn-rec" data-camact="rec_start" title="Bắt đầu quay video MP4">⏺</button>
+          <button type="button" class="nk-cam-mbtn" data-camact="bg" title="Đổi nền ảo Webcam (Làm mờ / Bảng đen / Bảng xanh / Studio)">🖼️</button>
+          <button type="button" class="nk-cam-mbtn" data-camact="shape" title="Đổi kiểu khung (Tròn / Bo góc / 16:9)">⭕</button>
+          <button type="button" class="nk-cam-mbtn" data-camact="mirror" title="Lật gương ngang">↔</button>
+          <button type="button" class="nk-cam-mbtn" data-camact="flip" title="Đổi Camera trước / sau">🔄</button>
+          <button type="button" class="nk-cam-mbtn" data-camact="mic" title="Bật / Tắt Micro">🎤</button>
+          <button type="button" class="nk-cam-mbtn" data-camact="settings" title="Mở bảng Quay video · Camera · Mic · Loa">⚙</button>
+          <button type="button" class="nk-cam-mbtn nk-cam-mbtn-close" data-camact="close" title="Tắt Camera">✕</button>
+        </div>
+        <!-- Chế độ đang quay / tạm dừng (HỢP NHẤT ĐẦY ĐỦ NGAY DƯỚI WEBCAM!) -->
+        <div class="nk-cam-bar-group hidden" id="nk-cam-bar-rec">
+          <span class="nk-cam-rec-time" id="nk-cam-rec-time">00:00</span>
+          <button type="button" class="nk-cam-mbtn nk-cam-mbtn-pause" data-camact="rec_pause" id="nk-cam-btn-pause" title="Tạm dừng / Tiếp tục quay (Alt+R)">⏸</button>
+          <button type="button" class="nk-cam-mbtn nk-cam-mbtn-stop" data-camact="rec_stop" title="Kết thúc quay &amp; Lưu MP4 (Alt+S)">⏹</button>
+          <button type="button" class="nk-cam-mbtn" data-camact="rec_mic" id="nk-cam-btn-recmic" title="Tắt / Mở tiếng Micro trong bản quay">🎤</button>
+          <button type="button" class="nk-cam-mbtn" data-camact="bg" title="Đổi nhanh nền ảo Webcam">🖼️</button>
+          <button type="button" class="nk-cam-mbtn" data-camact="settings" title="Mở bảng cài đặt">⚙</button>
+          <button type="button" class="nk-cam-mbtn nk-cam-mbtn-close" data-camact="rec_cancel" id="nk-cam-btn-reccancel" title="Hủy bản quay (bấm 2 lần)">🗑</button>
+        </div>
       </div>
       <div class="nk-cam-resize" id="nk-cam-resize" title="Kéo để phóng to / thu nhỏ Camera">⤡</div>
     `;
     document.body.appendChild(bubbleEl);
     videoEl = document.getElementById('nk-cam-video');
-    ringEl = document.getElementById('nk-cam-ring');
-    badgeEl = document.getElementById('nk-cam-badge');
+    bgCanvasEl = document.getElementById('nk-cam-bg-canvas');
 
     // 1B. Thẻ <audio> ẩn dùng để điều hướng Loa đầu ra
     state.spkAudioEl = document.createElement('audio');
@@ -334,7 +392,17 @@
     const fmtInfo = pickBestRecorderMime(true);
     state.recFormat = fmtInfo;
 
-    // 1C. 1 BẢNG THỐNG NHẤT: Quay video (FastStone) + Camera nổi + Micro · Loa
+    const bgTilesHtml = BG_PRESETS.map((p) => {
+      const thumbStyle = p.url ? `style="background-image:url('${p.url}')"` : '';
+      return `
+        <button type="button" class="nk-bg-tile" data-bgid="${p.id}" title="${p.label}">
+          <span class="nk-bg-thumb nk-bg-thumb-${p.id}" ${thumbStyle}>${p.url ? '' : p.icon}</span>
+          <span class="nk-bg-lbl">${p.label}</span>
+        </button>
+      `;
+    }).join('');
+
+    // 1C. 1 BẢNG THỐNG NHẤT: Quay video (FastStone) + Camera nổi (có Background AI) + Micro · Loa
     popoverEl = document.createElement('div');
     popoverEl.id = 'NkMediaPopover';
     popoverEl.className = 'nk-media-popover hidden';
@@ -356,13 +424,13 @@
           </div>
 
           <div class="nk-rec-modes" role="radiogroup" aria-label="Chế độ vùng quay">
-            <button type="button" class="nk-rec-mode-btn" data-recmode="screen" title="Quay toàn màn hình, cửa sổ ứng dụng hoặc tab (chuẩn FastStone)">
+            <button type="button" class="nk-rec-mode-btn" data-recmode="screen" title="Quay toàn màn hình, cửa sổ ứng dụng hoặc tab">
               <span>🖥️</span><span>Màn hình</span>
             </button>
-            <button type="button" class="nk-rec-mode-btn" data-recmode="region" title="Kéo chọn vùng chữ nhật trên trang NKPDF (Rectangular Region)">
+            <button type="button" class="nk-rec-mode-btn" data-recmode="region" title="Kéo chọn vùng chữ nhật trên trang NKPDF">
               <span>✂️</span><span>Vùng chọn</span>
             </button>
-            <button type="button" class="nk-rec-mode-btn" data-recmode="tab" title="Quay gọn trang viết NKPDF (tự tương thích cả iPad Safari)">
+            <button type="button" class="nk-rec-mode-btn" data-recmode="tab" title="Quay gọn trang viết NKPDF (tương thích cả iPad)">
               <span>📄</span><span>Trang NKPDF</span>
             </button>
           </div>
@@ -399,14 +467,12 @@
             <span class="nk-rec-live-size" id="nk-rec-panel-size">0 KB</span>
           </div>
 
-          <!-- Nút bắt đầu quay (chế độ chờ) -->
           <div class="nk-rec-actions" id="nk-rec-actions-idle">
             <button type="button" class="nk-rec-btn-start" id="nk-btn-rec-start">
               <span class="nk-rec-start-dot"></span> Bắt đầu quay MP4
             </button>
           </div>
 
-          <!-- Cụm nút điều khiển khi đang quay / tạm dừng -->
           <div class="nk-rec-actions-live hidden" id="nk-rec-actions-live">
             <button type="button" class="nk-rec-btn-pause" id="nk-btn-rec-pause">⏸ Tạm dừng</button>
             <button type="button" class="nk-rec-btn-stop" id="nk-btn-rec-stop">⏹ Lưu MP4</button>
@@ -414,16 +480,16 @@
           </div>
 
           <div class="nk-mp-note hidden" id="nk-rec-ipad-note">
-            💡 Trên iPad Safari: chế độ Quay trực tiếp bảng viết PDF + Nét bút + Camera nổi + Micro, xuất thẳng MP4.
+            💡 Trên iPad Safari: quay trực tiếp bảng viết PDF + Nét bút + Camera nổi + Micro, xuất thẳng MP4.
           </div>
         </div>
 
-        <!-- KHỐI 2: CAMERA NỔI (PiP) -->
+        <!-- KHỐI 2: CAMERA NỔI (PiP) + NỀN ẢO AI -->
         <div class="nk-mp-section">
           <div class="nk-mp-sec-head">
-            <span class="nk-mp-sec-title">📹 Camera nổi</span>
+            <span class="nk-mp-sec-title">📹 Camera nổi &amp; Nền ảo</span>
             <div class="nk-mp-head-right">
-              <button type="button" class="nk-mp-toggle-detail" id="nk-btn-cam-details" title="Mở rộng / Thu gọn tùy chỉnh Camera">Tùy chỉnh ▾</button>
+              <button type="button" class="nk-mp-toggle-detail" id="nk-btn-cam-details" title="Mở rộng / Thu gọn tùy chỉnh Camera &amp; Nền ảo">Tùy chỉnh ▾</button>
               <label class="nk-switch">
                 <input type="checkbox" id="nk-sw-cam" />
                 <span class="nk-slider"></span>
@@ -456,6 +522,25 @@
                 <button type="button" class="nk-snap-btn" data-snap="bl" title="Góc dưới trái">↙</button>
                 <button type="button" class="nk-snap-btn" data-snap="br" title="Góc dưới phải">↘</button>
               </div>
+            </div>
+
+            <!-- CHỌN NỀN ẢO WEBCAM (AI TÁCH NỀN) -->
+            <div class="nk-mp-divider"></div>
+            <div class="nk-mp-sec-head">
+              <span class="nk-bg-title">🖼️ Nền ảo Webcam (AI)</span>
+              <span class="nk-bg-status hidden" id="nk-bg-status">⏳ Đang nạp AI...</span>
+            </div>
+            <div class="nk-bg-grid" id="nk-bg-grid">
+              ${bgTilesHtml}
+            </div>
+            <div class="nk-bg-custom-row">
+              <input type="file" id="nk-bg-file" accept="image/*" hidden />
+              <button type="button" class="nk-bg-upload-btn" id="nk-btn-bg-upload">📁 Chọn ảnh nền từ máy...</button>
+              <button type="button" class="nk-bg-custom-tile hidden" id="nk-bg-custom-tile" data-bgid="custom" title="Dùng ảnh nền riêng đã chọn">
+                <span class="nk-bg-custom-thumb" id="nk-bg-custom-thumb"></span>
+                <span>Ảnh riêng</span>
+              </button>
+              <button type="button" class="nk-bg-clear-btn hidden" id="nk-btn-bg-clear" title="Xóa ảnh nền riêng">✕</button>
             </div>
           </div>
         </div>
@@ -535,29 +620,25 @@
       state.prefs.recMode = 'tab';
     }
 
-    // 1D. Thanh nổi siêu gọn khi đang quay (FastStone Floating Recording Bar — #NkRecBar)
+    // 1D. Viên thuốc nổi SIÊU GỌN (chỉ hiện khi đang quay mà KHÔNG bật Webcam — khi bật Webcam đã hợp nhất ngay dưới Webcam!)
     recBarEl = document.createElement('div');
     recBarEl.id = 'NkRecBar';
-    recBarEl.className = 'nk-rec-bar hidden';
+    recBarEl.className = 'nk-rec-bar nk-rec-bar-compact hidden';
     recBarEl.setAttribute('role', 'toolbar');
-    recBarEl.setAttribute('aria-label', 'Thanh điều khiển quay video');
+    recBarEl.setAttribute('aria-label', 'Thanh điều khiển quay video thu gọn');
     recBarEl.innerHTML = `
-      <span class="nk-rec-grip" title="Kéo di chuyển thanh quay">⋮⋮</span>
+      <span class="nk-rec-grip" title="Kéo di chuyển">⋮⋮</span>
       <span class="nk-rec-dot" id="nk-recbar-dot"></span>
       <span class="nk-rec-bar-time" id="nk-recbar-time">00:00</span>
-      <span class="nk-rec-bar-size" id="nk-recbar-size">0 KB</span>
-      <div class="nk-rec-bar-vu" id="nk-recbar-vu" title="Mức tiếng Micro đang thu">
-        <i></i><i></i><i></i><i></i>
-      </div>
-      <button type="button" class="nk-rec-bar-btn nk-rec-bar-pause" id="nk-recbar-pause" title="Tạm dừng / Tiếp tục quay (Alt+R)">⏸ Tạm dừng</button>
-      <button type="button" class="nk-rec-bar-btn nk-rec-bar-icon" id="nk-recbar-mic" title="Tắt / Mở nhanh tiếng Micro trong bản quay">🎤</button>
-      <button type="button" class="nk-rec-bar-btn nk-rec-bar-icon" id="nk-recbar-cam" title="Bật / Tắt nhanh bóng Camera nổi">📹</button>
-      <button type="button" class="nk-rec-bar-btn nk-rec-bar-stop" id="nk-recbar-stop" title="Kết thúc quay và xuất file MP4 (Alt+S)">⏹ Lưu MP4</button>
-      <button type="button" class="nk-rec-bar-btn nk-rec-bar-cancel" id="nk-recbar-cancel" title="Hủy bản quay hiện tại">✕</button>
+      <button type="button" class="nk-rec-bar-btn nk-rec-bar-icon nk-rec-bar-pause" id="nk-recbar-pause" title="Tạm dừng / Tiếp tục (Alt+R)">⏸</button>
+      <button type="button" class="nk-rec-bar-btn nk-rec-bar-icon nk-rec-bar-stop" id="nk-recbar-stop" title="Dừng &amp; Lưu MP4 (Alt+S)">⏹</button>
+      <button type="button" class="nk-rec-bar-btn nk-rec-bar-icon" id="nk-recbar-mic" title="Tắt / Mở tiếng Micro">🎤</button>
+      <button type="button" class="nk-rec-bar-btn nk-rec-bar-icon" id="nk-recbar-cam" title="Bật Webcam nổi">📹</button>
+      <button type="button" class="nk-rec-bar-btn nk-rec-bar-cancel" id="nk-recbar-cancel" title="Hủy bản quay (bấm 2 lần)">✕</button>
     `;
     document.body.appendChild(recBarEl);
 
-    // 1E. Lớp chọn vùng chữ nhật (FastStone Rectangular Region Overlay — #NkRegionOverlay)
+    // 1E. Lớp chọn vùng chữ nhật (FastStone Rectangular Region Overlay)
     regionOverlayEl = document.createElement('div');
     regionOverlayEl.id = 'NkRegionOverlay';
     regionOverlayEl.className = 'nk-region-overlay hidden';
@@ -578,20 +659,20 @@
     `;
     document.body.appendChild(regionOverlayEl);
 
-    // 1F. Khung viền vùng đang quay (không cản thao tác viết/chạm)
+    // 1F. Khung viền vùng đang quay
     regionFrameEl = document.createElement('div');
     regionFrameEl.id = 'NkRegionFrame';
     regionFrameEl.className = 'nk-region-frame hidden';
     document.body.appendChild(regionFrameEl);
 
-    // 1G. Số đếm ngược 3 - 2 - 1 trước khi bắt đầu ghi
+    // 1G. Số đếm ngược 3 - 2 - 1
     countdownEl = document.createElement('div');
     countdownEl.id = 'NkRecCountdown';
     countdownEl.className = 'nk-rec-countdown hidden';
     countdownEl.innerHTML = '<div class="nk-rec-cd-num" id="nk-rec-cd-num">3</div><div class="nk-rec-cd-sub">Chuẩn bị quay bài giảng...</div>';
     document.body.appendChild(countdownEl);
 
-    // 1H. Hộp thoại xem trước & xuất file MP4 (#NkRecExportModal)
+    // 1H. Hộp thoại xem trước & xuất file MP4
     exportModalEl = document.createElement('div');
     exportModalEl.id = 'NkRecExportModal';
     exportModalEl.className = 'nk-rec-modal-backdrop hidden';
@@ -617,7 +698,7 @@
             <input type="text" id="nk-ex-filename" class="nk-rec-name-input" spellcheck="false" />
           </div>
           <div class="nk-mp-note hidden" id="nk-ex-webm-note">
-            ℹ️ Trình duyệt hiện tại không hỗ trợ ghi MP4 trực tiếp nên đã xuất chuẩn WebM (mở mượt trên Chrome/Edge/VLC/YouTube). Khuyên dùng Chrome/Edge bản mới nhất để xuất thẳng MP4.
+            ℹ️ Trình duyệt hiện tại không hỗ trợ ghi MP4 trực tiếp nên đã xuất chuẩn WebM. Khuyên dùng Chrome/Edge bản mới nhất để xuất thẳng MP4.
           </div>
           <div class="nk-rec-modal-actions">
             <button type="button" class="nk-rec-ex-save" id="nk-ex-save">💾 Lưu file MP4</button>
@@ -694,9 +775,354 @@
   }
 
   // ==========================================================================
-  // 3. CAMERA NỔI (BẬT / TẮT / ĐỔI CAM / KÉO THẢ / CO GIÃN)
+  // 3. AI TÁCH NỀN WEBCAM (MEDIAPIPE SELFIE SEGMENTER — 100% CỤC BỘ TRÊN MÁY)
+  // ==========================================================================
+  function getBgImageForMode(mode) {
+    if (!mode || mode === 'none' || mode === 'blur') return null;
+    if (mode === 'custom') {
+      if (!state.customBgUrl) return null;
+      if (!state.bgImgCache.custom || state.bgImgCache.custom._src !== state.customBgUrl) {
+        const im = new Image();
+        im._src = state.customBgUrl;
+        im.src = state.customBgUrl;
+        state.bgImgCache.custom = im;
+      }
+      return state.bgImgCache.custom;
+    }
+    const preset = BG_PRESETS.find((p) => p.id === mode);
+    if (!preset || !preset.url) return null;
+    if (!state.bgImgCache[mode]) {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.src = preset.url;
+      state.bgImgCache[mode] = im;
+    }
+    return state.bgImgCache[mode];
+  }
+
+  function setBgStatusUi(text) {
+    const el = document.getElementById('nk-bg-status');
+    if (!el) return;
+    if (!text) {
+      el.textContent = '';
+      el.classList.add('hidden');
+    } else {
+      el.textContent = text;
+      el.classList.remove('hidden');
+    }
+  }
+
+  async function ensureBgSegmenter() {
+    if (state.bgSegmenter) return state.bgSegmenter;
+    if (state.bgLoading) return null;
+
+    state.bgLoading = true;
+    state.bgLoadFailed = false;
+    setBgStatusUi('⏳ Đang nạp AI tách nền...');
+    showToastSafe('🖼️ Đang nạp AI tách nền Webcam (lần đầu ~2 giây)...');
+
+    try {
+      const mpDirUrl = new URL('./vendor/mediapipe/', window.location.href).href.replace(/\/+$/, '');
+      const mpBundleUrl = `${mpDirUrl}/vision_bundle.mjs`;
+      const modelUrl = `${mpDirUrl}/selfie_segmenter_landscape.tflite`;
+      const mp = await import(mpBundleUrl);
+      const vision = await mp.FilesetResolver.forVisionTasks(mpDirUrl);
+
+      // Thử GPU WebGL trước cho mượt 30-60fps, tự lùi sang CPU WASM nếu GPU hạn chế
+      let seg = null;
+      try {
+        seg = await mp.ImageSegmenter.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: modelUrl,
+            delegate: 'GPU'
+          },
+          runningMode: 'VIDEO',
+          outputCategoryMask: false,
+          outputConfidenceMasks: true
+        });
+      } catch (_) {
+        seg = await mp.ImageSegmenter.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: modelUrl,
+            delegate: 'CPU'
+          },
+          runningMode: 'VIDEO',
+          outputCategoryMask: false,
+          outputConfidenceMasks: true
+        });
+      }
+      state.bgSegmenter = seg;
+      state.bgLoading = false;
+      setBgStatusUi('');
+      showToastSafe('✨ Đã bật nền ảo Webcam!');
+      return seg;
+    } catch (err) {
+      state.bgLoading = false;
+      state.bgLoadFailed = true;
+      setBgStatusUi('');
+      setErrorMsg(`Không nạp được AI tách nền Webcam: ${(err && err.message) || 'Lỗi trình duyệt/WASM'}.`);
+      return null;
+    }
+  }
+
+  function stopBgLoop() {
+    if (state.bgRafId) {
+      cancelAnimationFrame(state.bgRafId);
+      state.bgRafId = 0;
+    }
+    if (bgCanvasEl) bgCanvasEl.classList.add('hidden');
+    if (videoEl) videoEl.classList.remove('nk-vid-hidden');
+  }
+
+  function drawCoverImage(ctx, img, w, h) {
+    const iw = img.naturalWidth || img.width || w;
+    const ih = img.naturalHeight || img.height || h;
+    if (!iw || !ih) return;
+    const scale = Math.max(w / iw, h / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = (w - dw) / 2;
+    const dy = (h - dh) / 2;
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  function drawVideoFrame(ctx, vid, w, h, mirror) {
+    ctx.save();
+    if (mirror) {
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(vid, 0, 0, w, h);
+    ctx.restore();
+  }
+
+  function renderSegmentedFrame() {
+    if (!state.camOn || !videoEl || !bgCanvasEl || state.prefs.bgMode === 'none') {
+      stopBgLoop();
+      return;
+    }
+
+    if (videoEl.readyState >= 2 && videoEl.videoWidth > 0 && state.bgSegmenter) {
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      const maxW = 640;
+      const scale = vw > maxW ? (maxW / vw) : 1;
+      const cw = Math.max(160, Math.round(vw * scale));
+      const ch = Math.max(120, Math.round(vh * scale));
+
+      if (bgCanvasEl.width !== cw || bgCanvasEl.height !== ch) {
+        bgCanvasEl.width = cw;
+        bgCanvasEl.height = ch;
+      }
+      if (!state.bgFgCanvas) {
+        state.bgFgCanvas = document.createElement('canvas');
+        state.bgFgCtx = state.bgFgCanvas.getContext('2d');
+      }
+      if (state.bgFgCanvas.width !== cw || state.bgFgCanvas.height !== ch) {
+        state.bgFgCanvas.width = cw;
+        state.bgFgCanvas.height = ch;
+      }
+
+      const nowTs = Math.max(state.bgLastTs + 1, Math.round(performance.now()));
+      state.bgLastTs = nowTs;
+
+      let result = null;
+      try {
+        result = state.bgSegmenter.segmentForVideo(videoEl, nowTs);
+      } catch (_) {
+        result = null;
+      }
+
+      if (result && result.confidenceMasks && result.confidenceMasks.length > 0) {
+        const maskObj = result.confidenceMasks.length >= 2
+          ? result.confidenceMasks[1]
+          : result.confidenceMasks[0];
+        const mw = maskObj.width;
+        const mh = maskObj.height;
+        const probs = maskObj.getAsFloat32Array();
+
+        if (!state.bgMaskCanvas || state.bgMaskCanvas.width !== mw || state.bgMaskCanvas.height !== mh) {
+          state.bgMaskCanvas = document.createElement('canvas');
+          state.bgMaskCanvas.width = mw;
+          state.bgMaskCanvas.height = mh;
+          state.bgMaskCtx = state.bgMaskCanvas.getContext('2d');
+          state.bgMaskImgData = state.bgMaskCtx.createImageData(mw, mh);
+        }
+
+        const data = state.bgMaskImgData.data;
+        const len = mw * mh;
+        // Làm mượt biên tóc & vai bằng đường cong smoothstep [0.30, 0.72]
+        for (let i = 0; i < len; i++) {
+          const p = probs[i];
+          let a = 0;
+          if (p >= 0.72) a = 255;
+          else if (p > 0.30) {
+            const t = (p - 0.30) / 0.42;
+            a = Math.round((t * t * (3 - 2 * t)) * 255);
+          }
+          const idx4 = i * 4;
+          data[idx4] = 255;
+          data[idx4 + 1] = 255;
+          data[idx4 + 2] = 255;
+          data[idx4 + 3] = a;
+        }
+        state.bgMaskCtx.putImageData(state.bgMaskImgData, 0, 0);
+        try { result.close(); } catch (_) {}
+
+        const outCtx = bgCanvasEl.getContext('2d');
+        const fgCtx = state.bgFgCtx;
+        const mirror = !!state.prefs.mirror;
+        const mode = state.prefs.bgMode;
+
+        // 1. Vẽ nền phía sau (Làm mờ hoặc Ảnh nền KHÔNG bị lật ngược chữ công thức!)
+        outCtx.save();
+        if (mode === 'blur') {
+          if (typeof outCtx.filter === 'string') {
+            outCtx.filter = 'blur(11px)';
+            drawVideoFrame(outCtx, videoEl, cw, ch, mirror);
+            outCtx.filter = 'none';
+          } else {
+            // Fallback làm mờ downscale cho trình duyệt Safari cũ
+            if (!state.bgBlurCanvas) {
+              state.bgBlurCanvas = document.createElement('canvas');
+              state.bgBlurCanvas.width = 48;
+              state.bgBlurCanvas.height = 36;
+              state.bgBlurCtx = state.bgBlurCanvas.getContext('2d');
+            }
+            drawVideoFrame(state.bgBlurCtx, videoEl, 48, 36, mirror);
+            outCtx.drawImage(state.bgBlurCanvas, 0, 0, cw, ch);
+          }
+        } else {
+          const bgImg = getBgImageForMode(mode);
+          if (bgImg && bgImg.complete && (bgImg.naturalWidth || bgImg.width) > 0) {
+            drawCoverImage(outCtx, bgImg, cw, ch);
+          } else {
+            outCtx.fillStyle = '#1E293B';
+            outCtx.fillRect(0, 0, cw, ch);
+          }
+        }
+        outCtx.restore();
+
+        // 2. Tách người trên fgCanvas với viền mờ nhẹ chống răng cưa
+        fgCtx.clearRect(0, 0, cw, ch);
+        fgCtx.save();
+        if (typeof fgCtx.filter === 'string') fgCtx.filter = 'blur(1.5px)';
+        if (mirror) {
+          fgCtx.translate(cw, 0);
+          fgCtx.scale(-1, 1);
+        }
+        fgCtx.drawImage(state.bgMaskCanvas, 0, 0, cw, ch);
+        fgCtx.restore();
+
+        fgCtx.save();
+        fgCtx.globalCompositeOperation = 'source-in';
+        drawVideoFrame(fgCtx, videoEl, cw, ch, mirror);
+        fgCtx.restore();
+
+        // 3. Ghép giáo viên lên nền ảo
+        outCtx.drawImage(state.bgFgCanvas, 0, 0);
+
+        if (bgCanvasEl.classList.contains('hidden')) {
+          bgCanvasEl.classList.remove('hidden');
+          videoEl.classList.add('nk-vid-hidden');
+        }
+      } else if (result) {
+        try { result.close(); } catch (_) {}
+      }
+    }
+
+    state.bgRafId = requestAnimationFrame(renderSegmentedFrame);
+  }
+
+  async function syncVirtualBackground() {
+    const mode = state.prefs.bgMode || 'none';
+    if (!state.camOn || mode === 'none') {
+      stopBgLoop();
+      return;
+    }
+    if (mode === 'custom' && !state.customBgUrl) {
+      state.prefs.bgMode = 'none';
+      savePrefs(state.prefs);
+      stopBgLoop();
+      syncAllUi();
+      return;
+    }
+    // Tải trước ảnh nền
+    getBgImageForMode(mode);
+    const seg = await ensureBgSegmenter();
+    if (!seg) {
+      stopBgLoop();
+      return;
+    }
+    if (!state.bgRafId) {
+      state.bgRafId = requestAnimationFrame(renderSegmentedFrame);
+    }
+  }
+
+  async function setBackgroundMode(mode) {
+    if (mode === 'custom' && !state.customBgUrl) {
+      document.getElementById('nk-bg-file')?.click();
+      return;
+    }
+    state.prefs.bgMode = mode || 'none';
+    savePrefs(state.prefs);
+    syncAllUi();
+    if (state.camOn) {
+      await syncVirtualBackground();
+    } else if (mode !== 'none') {
+      showToastSafe('🖼️ Đã chọn nền ảo — sẽ áp dụng ngay khi Thầy bật Camera');
+    }
+  }
+
+  function cycleBackgroundQuick() {
+    const list = BG_PRESETS.map((p) => p.id);
+    if (state.customBgUrl) list.push('custom');
+    const idx = list.indexOf(state.prefs.bgMode || 'none');
+    const next = list[(idx + 1) % list.length];
+    const meta = BG_PRESETS.find((p) => p.id === next);
+    setBackgroundMode(next);
+    showToastSafe(`🖼️ Nền Webcam: ${meta ? meta.label : 'Ảnh riêng'}`);
+  }
+
+  function handleCustomBgFile(file) {
+    if (!file) return;
+    if (!file.type || !file.type.startsWith('image/')) {
+      showToastSafe('⚠️ Hãy chọn đúng tệp ảnh (JPG, PNG, WebP).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        // Nén gọn ảnh nền tối đa 960px để lưu mượt vào localStorage & vẽ 30fps siêu nhẹ
+        const maxSide = 960;
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(64, Math.round((img.width || 640) * scale));
+        const h = Math.max(64, Math.round((img.height || 480) * scale));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', 0.84);
+        state.customBgUrl = dataUrl;
+        delete state.bgImgCache.custom;
+        saveCustomBgDataUrl(dataUrl);
+        state.prefs.bgMode = 'custom';
+        savePrefs(state.prefs);
+        syncAllUi();
+        if (state.camOn) syncVirtualBackground();
+        else showToastSafe('🖼️ Đã lưu ảnh nền riêng cho Webcam!');
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ==========================================================================
+  // 4. CAMERA NỔI (BẬT / TẮT / ĐỔI CAM / KÉO THẢ / CO GIÃN)
   // ==========================================================================
   function stopCameraTracks() {
+    stopBgLoop();
     if (state.camStream) {
       state.camStream.getTracks().forEach((t) => {
         try { t.stop(); } catch (_) {}
@@ -770,6 +1196,9 @@
     }
     refreshDevices();
     syncAllUi();
+    if (state.prefs.bgMode && state.prefs.bgMode !== 'none') {
+      syncVirtualBackground();
+    }
     showToastSafe('📹 Đã bật Camera nổi');
     return true;
   }
@@ -814,7 +1243,7 @@
   }
 
   // ==========================================================================
-  // 4. MICRO & LOA TRỢ GIẢNG (WEB AUDIO API + CHỐNG VỠ TIẾNG + VU METER)
+  // 5. MICRO & LOA TRỢ GIẢNG (WEB AUDIO API + CHỐNG VỠ TIẾNG + VU METER)
   // ==========================================================================
   function ensureAudioContext() {
     if (!state.audioCtx) {
@@ -891,6 +1320,7 @@
     }
   }
 
+  // CHỈ cập nhật thanh sóng âm VU-meter trong bảng cài đặt — TẮT HOÀN TOÀN phát sáng quanh Webcam!
   function updateVuUi(level01) {
     const pct = Math.min(100, Math.round(level01 * 100));
     const fill = document.getElementById('nk-vu-fill');
@@ -902,32 +1332,6 @@
       else fill.style.background = '#10B981';
     }
     if (val) val.textContent = `${pct}%`;
-
-    // Mini VU trên thanh nổi quay video (#NkRecBar)
-    const miniVu = document.getElementById('nk-recbar-vu');
-    if (miniVu) {
-      const bars = miniVu.querySelectorAll('i');
-      const eff = state.recMutedMic ? 0 : level01;
-      bars.forEach((b, idx) => {
-        const thresh = (idx + 1) * 0.2;
-        const h = eff > thresh * 0.5 ? Math.min(14, Math.max(3, Math.round(3 + eff * (idx + 1) * 3.5))) : 3;
-        b.style.height = `${h}px`;
-        b.style.background = eff > 0.78 ? '#EF4444' : eff > 0.06 ? '#10B981' : '#64748B';
-      });
-    }
-
-    // Hiệu ứng vòng sáng nhịp giọng nói quanh bong bóng Camera
-    if (ringEl) {
-      if (state.camOn && state.micOn && level01 > 0.05) {
-        const glow = Math.round(4 + level01 * 16);
-        const col = state.spkOn ? 'rgba(16, 185, 129, 0.78)' : 'rgba(59, 130, 246, 0.75)';
-        ringEl.style.boxShadow = `0 0 ${glow}px ${Math.round(glow * 0.45)}px ${col}`;
-        ringEl.style.opacity = '1';
-      } else {
-        ringEl.style.boxShadow = 'none';
-        ringEl.style.opacity = '0';
-      }
-    }
   }
 
   function startVuLoop() {
@@ -1031,7 +1435,6 @@
       state.micGainNode.connect(state.compressorNode);
       state.compressorNode.connect(state.spkGainNode);
 
-      // Nếu đang quay video mà đổi Micro -> nối lại ngay vào bộ trộn bản ghi
       if (state.recMicGain) {
         try { state.compressorNode.connect(state.recMicGain); } catch (_) {}
       }
@@ -1158,7 +1561,7 @@
   }
 
   // ==========================================================================
-  // 5. QUAY VIDEO MÀN HÌNH KIỂU FASTSTONE CAPTURE (PAUSE / RESUME / REGION / MP4)
+  // 6. QUAY VIDEO MÀN HÌNH KIỂU FASTSTONE CAPTURE (PAUSE / RESUME / REGION / MP4)
   // ==========================================================================
   function getRecElapsedMs() {
     if (state.recState === 'recording' && state.recSegStartMs > 0) {
@@ -1178,9 +1581,10 @@
     if (pSize) pSize.textContent = sz;
 
     const bTime = document.getElementById('nk-recbar-time');
-    const bSize = document.getElementById('nk-recbar-size');
     if (bTime) bTime.textContent = txt;
-    if (bSize) bSize.textContent = sz;
+
+    const camTime = document.getElementById('nk-cam-rec-time');
+    if (camTime) camTime.textContent = txt;
 
     if (btnTopStudio && (state.recState === 'recording' || state.recState === 'paused')) {
       const sp = btnTopStudio.querySelector('span');
@@ -1194,12 +1598,11 @@
     if (!recBarEl) return;
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 768;
-    const barW = recBarEl.offsetWidth || 430;
-    const barH = recBarEl.offsetHeight || 44;
+    const barW = recBarEl.offsetWidth || 210;
+    const barH = recBarEl.offsetHeight || 36;
 
-    // Đặt ngoài khung vùng chọn nếu có để thanh nổi không lọt vào video
-    let left = 16;
-    let top = vh - barH - 16;
+    let left = 14;
+    let top = vh - barH - 14;
     if (regionRect) {
       if (regionRect.y + regionRect.h + barH + 14 < vh) {
         top = regionRect.y + regionRect.h + 10;
@@ -1276,7 +1679,6 @@
     if (recBarEl) recBarEl.classList.add('hidden');
   }
 
-  // Tạo bộ nguồn Video cắt vùng chữ nhật (30fps, kích thước chẵn chuẩn H.264/MP4)
   async function createRegionCroppedVideoStream(displayStream, regionRect) {
     const srcVid = document.createElement('video');
     srcVid.srcObject = displayStream;
@@ -1302,7 +1704,6 @@
 
     const maxW = state.prefs.recQuality === '720p' ? 1280 : 1920;
     const scaleDown = sw > maxW ? (maxW / sw) : 1;
-    // Làm tròn về số chẵn (H.264 yêu cầu width & height chia hết cho 2)
     const outW = Math.max(64, Math.floor((sw * scaleDown) / 2) * 2);
     const outH = Math.max(64, Math.floor((sh * scaleDown) / 2) * 2);
 
@@ -1322,11 +1723,11 @@
     drawFrame();
     state.recCropVideoEl = srcVid;
     state.recCropCanvas = canvas;
-    state.recCropTimerId = setInterval(drawFrame, 33); // ~30fps ổn định kể cả khi ẩn tab
+    state.recCropTimerId = setInterval(drawFrame, 33);
     return canvas.captureStream(30);
   }
 
-  // Fallback ghép trực tiếp các lớp Canvas NKPDF + bóng Camera (cho iPad Safari không có getDisplayMedia)
+  // Fallback ghép trực tiếp các lớp Canvas NKPDF + bóng Camera (hỗ trợ cả nền ảo AI trên iPad!)
   function createBoardCompositeVideoStream(regionRect) {
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 768;
@@ -1348,15 +1749,13 @@
 
     const drawBoard = () => {
       if (state.recState === 'paused') return;
-      // Nền đồng bộ theo màu nền trang hiện tại
       const bg = getComputedStyle(document.body).backgroundColor || '#F1F5F9';
       ctx2d.fillStyle = bg;
       ctx2d.fillRect(0, 0, outW, outH);
 
-      // Vẽ tất cả canvas đang hiển thị (PDF, nét viết bút, bảng xanh, thước...) đúng thứ tự DOM
       const canvases = document.querySelectorAll('canvas');
       canvases.forEach((c) => {
-        if (!c || c === canvas || c.width === 0 || c.height === 0) return;
+        if (!c || c === canvas || c === bgCanvasEl || c.width === 0 || c.height === 0) return;
         const r = c.getBoundingClientRect();
         if (r.width <= 1 || r.height <= 1) return;
         if (r.right < reg.x || r.left > reg.x + reg.w || r.bottom < reg.y || r.top > reg.y + reg.h) return;
@@ -1367,40 +1766,42 @@
         } catch (_) {}
       });
 
-      // Vẽ luôn bóng Camera nổi nếu đang bật
-      if (state.camOn && bubbleEl && videoEl && !bubbleEl.classList.contains('hidden') && videoEl.readyState >= 2) {
-        const br = bubbleEl.getBoundingClientRect();
-        const bx = (br.left - reg.x) * sx;
-        const by = (br.top - reg.y) * sy;
-        const bw = br.width * sx;
-        const bh = br.height * sy;
-        ctx2d.save();
-        ctx2d.beginPath();
-        if (state.prefs.shape === 'circle') {
-          ctx2d.arc(bx + bw / 2, by + bh / 2, Math.min(bw, bh) / 2, 0, Math.PI * 2);
-        } else {
-          const rad = (state.prefs.shape === 'wide' ? 16 : 22) * sx;
-          ctx2d.roundRect ? ctx2d.roundRect(bx, by, bw, bh, rad) : ctx2d.rect(bx, by, bw, bh);
+      if (state.camOn && bubbleEl && !bubbleEl.classList.contains('hidden')) {
+        const useBgCanvas = bgCanvasEl && !bgCanvasEl.classList.contains('hidden') && bgCanvasEl.width > 0;
+        const camSrc = useBgCanvas ? bgCanvasEl : (videoEl && videoEl.readyState >= 2 ? videoEl : null);
+        if (camSrc) {
+          const br = bubbleEl.getBoundingClientRect();
+          const bx = (br.left - reg.x) * sx;
+          const by = (br.top - reg.y) * sy;
+          const bw = br.width * sx;
+          const bh = br.height * sy;
+          ctx2d.save();
+          ctx2d.beginPath();
+          if (state.prefs.shape === 'circle') {
+            ctx2d.arc(bx + bw / 2, by + bh / 2, Math.min(bw, bh) / 2, 0, Math.PI * 2);
+          } else {
+            const rad = (state.prefs.shape === 'wide' ? 16 : 22) * sx;
+            ctx2d.roundRect ? ctx2d.roundRect(bx, by, bw, bh, rad) : ctx2d.rect(bx, by, bw, bh);
+          }
+          ctx2d.clip();
+          if (!useBgCanvas && state.prefs.mirror) {
+            ctx2d.translate(bx + bw, by);
+            ctx2d.scale(-1, 1);
+            ctx2d.drawImage(camSrc, 0, 0, bw, bh);
+          } else {
+            ctx2d.drawImage(camSrc, bx, by, bw, bh);
+          }
+          ctx2d.restore();
         }
-        ctx2d.clip();
-        if (state.prefs.mirror) {
-          ctx2d.translate(bx + bw, by);
-          ctx2d.scale(-1, 1);
-          ctx2d.drawImage(videoEl, 0, 0, bw, bh);
-        } else {
-          ctx2d.drawImage(videoEl, bx, by, bw, bh);
-        }
-        ctx2d.restore();
       }
     };
 
     drawBoard();
     state.recCropCanvas = canvas;
-    state.recCropTimerId = setInterval(drawBoard, 40); // 25fps mượt trên iPad
+    state.recCropTimerId = setInterval(drawBoard, 40);
     return canvas.captureStream(25);
   }
 
-  // Trộn âm thanh Micro + Âm thanh hệ thống (qua Web Audio API)
   function buildMixedRecordingAudioTrack(displayStream, audioMode) {
     if (audioMode === 'none') return null;
 
@@ -1465,12 +1866,10 @@
       await new Promise((r) => setTimeout(r, 750));
     }
     countdownEl.classList.add('hidden');
-    // Chờ 100ms để lớp đếm ngược biến mất hoàn toàn khỏi khung hình trước khi ghi frame 1
     await new Promise((r) => setTimeout(r, 100));
     return !state.recCancelled;
   }
 
-  // Luồng bắt đầu quay (gọi trực tiếp hoặc sau khi chọn vùng chữ nhật)
   async function startRecording(options = {}) {
     setErrorMsg('');
     if (state.recState === 'recording' || state.recState === 'paused') {
@@ -1478,7 +1877,7 @@
       return false;
     }
     if (!supportsMediaRecorder()) {
-      setErrorMsg('Trình duyệt hiện tại không hỗ trợ API MediaRecorder để quay video. Thầy hãy cập nhật Chrome / Edge / Safari mới nhất.');
+      setErrorMsg('Trình duyệt hiện tại không hỗ trợ API MediaRecorder để quay video.');
       openPopover();
       return false;
     }
@@ -1486,7 +1885,6 @@
     const mode = options.mode || state.prefs.recMode || 'screen';
     const regionRect = options.regionRect || null;
 
-    // Nếu chế độ Vùng chọn mà chưa truyền regionRect -> mở giao diện kéo vùng chữ nhật kiểu FastStone
     if (mode === 'region' && !regionRect) {
       openRegionSelector();
       return true;
@@ -1500,21 +1898,16 @@
     const needMic = audioMode === 'mic' || audioMode === 'mic_sys';
     const needSysAudio = audioMode === 'sys' || audioMode === 'mic_sys';
 
-    // Bước 1: Tự bật Micro nếu người dùng chọn thu tiếng Mic mà chưa gạt nút Mic
     if (needMic && !state.micOn) {
       const micOk = await startMic(true);
-      if (micOk) {
-        state.recAutoStartedMic = true;
-      } else {
-        showToastSafe('⚠️ Không mở được Micro — tiếp tục quay không có tiếng Micro.');
-      }
+      if (micOk) state.recAutoStartedMic = true;
+      else showToastSafe('⚠️ Không mở được Micro — tiếp tục quay không có tiếng Micro.');
     }
 
     if (state.spkOn && needSysAudio) {
-      showToastSafe('💡 Gợi ý: Đang bật Loa trợ giảng + Thu âm máy tính, hãy dùng tai nghe để tránh dội tiếng.');
+      showToastSafe('💡 Đang bật Loa trợ giảng + Thu âm máy tính, khuyên dùng tai nghe để tránh dội tiếng.');
     }
 
-    // Bước 2: Lấy nguồn hình ảnh (getDisplayMedia trên PC, hoặc Canvas Composite trên iPad Safari)
     let displayStream = null;
     let videoTrack = null;
     const is720 = state.prefs.recQuality === '720p';
@@ -1554,7 +1947,6 @@
       }
       state.recDisplayStream = displayStream;
 
-      // Khi bấm "Stop sharing" mặc định của Chrome -> tự kết thúc và lưu MP4 an toàn!
       const rawVTrack = displayStream.getVideoTracks()[0];
       if (rawVTrack) {
         rawVTrack.addEventListener('ended', () => {
@@ -1572,7 +1964,6 @@
         videoTrack = rawVTrack;
       }
     } else {
-      // Fallback thông minh cho iPad Safari: quay trực tiếp toàn bộ bảng viết NKPDF + Camera nổi
       const boardStream = createBoardCompositeVideoStream(mode === 'region' ? regionRect : null);
       videoTrack = boardStream.getVideoTracks()[0];
       if (mode === 'region' && regionRect) state.recActiveRegion = regionRect;
@@ -1586,12 +1977,11 @@
       return false;
     }
 
-    // Bước 3: Tự ẩn bảng điều khiển trước khi đếm ngược để không chắn trang bài giảng
     if (state.prefs.recAutoHide) {
       closePopover();
     }
+    setBubbleControlsVisible(false);
 
-    // Bước 4: Đếm ngược 3 - 2 - 1 (nếu bật)
     const cdOk = await runCountdown(3);
     if (!cdOk) {
       cleanupRecorderPipeline();
@@ -1600,7 +1990,6 @@
       return false;
     }
 
-    // Bước 5: Ghép hình + tiếng & khởi chạy MediaRecorder chuẩn MP4
     const mixedAudioTrack = buildMixedRecordingAudioTrack(displayStream, audioMode);
     const finalTracks = [videoTrack];
     if (mixedAudioTrack) finalTracks.push(mixedAudioTrack);
@@ -1609,9 +1998,7 @@
 
     const fmt = pickBestRecorderMime(!!mixedAudioTrack);
     state.recFormat = fmt;
-    const recOpts = {
-      videoBitsPerSecond: is720 ? 2200000 : 3800000
-    };
+    const recOpts = { videoBitsPerSecond: is720 ? 2200000 : 3800000 };
     if (mixedAudioTrack) recOpts.audioBitsPerSecond = is720 ? 96000 : 128000;
     if (fmt.mimeType) recOpts.mimeType = fmt.mimeType;
 
@@ -1682,11 +2069,6 @@
       return false;
     }
 
-    // Hiện thanh nổi FastStone & viền khung vùng (nếu quay vùng)
-    if (recBarEl) {
-      recBarEl.classList.remove('hidden');
-      positionRecBar(state.recActiveRegion);
-    }
     if (state.recActiveRegion) {
       showRegionFrame(state.recActiveRegion, false);
     }
@@ -1694,7 +2076,13 @@
     state.recTimerInterval = setInterval(updateRecTimersUi, 250);
     updateRecTimersUi();
     syncAllUi();
-    showToastSafe(`🔴 Đang quay bài giảng (${fmt.label}) — Alt+R tạm dừng · Alt+S lưu`);
+    if (recBarEl && !recBarEl.classList.contains('hidden')) {
+      positionRecBar(state.recActiveRegion);
+    }
+    const hint = state.camOn
+      ? 'rê chuột vào Webcam để Tạm dừng / Lưu MP4'
+      : 'Alt+R tạm dừng · Alt+S lưu MP4';
+    showToastSafe(`🔴 Đang quay (${fmt.label}) — ${hint}`);
     return true;
   }
 
@@ -1711,7 +2099,7 @@
     if (state.recActiveRegion) showRegionFrame(state.recActiveRegion, true);
     updateRecTimersUi();
     syncAllUi();
-    showToastSafe('⏸ Đã tạm dừng quay — bấm «Tiếp tục» để quay nối tiếp');
+    showToastSafe('⏸ Đã tạm dừng quay — bấm ▶ để quay nối tiếp');
   }
 
   function resumeRecording() {
@@ -1803,7 +2191,7 @@
   }
 
   // ==========================================================================
-  // 6. CHỌN VÙNG CHỮ NHẬT KIỂU FASTSTONE (RECTANGULAR REGION)
+  // 7. CHỌN VÙNG CHỮ NHẬT KIỂU FASTSTONE (RECTANGULAR REGION)
   // ==========================================================================
   let pendingRegion = null;
 
@@ -1929,7 +2317,7 @@
   }
 
   // ==========================================================================
-  // 7. HỘP THOẠI XEM TRƯỚC & XUẤT FILE MP4
+  // 8. HỘP THOẠI XEM TRƯỚC & XUẤT FILE MP4
   // ==========================================================================
   function releaseLastBlob() {
     if (state.lastBlobUrl) {
@@ -1971,7 +2359,6 @@
     if (saveBtn) saveBtn.textContent = ext === 'mp4' ? '💾 Lưu file MP4' : `💾 Lưu file ${ext.toUpperCase()}`;
     if (webmNote) webmNote.classList.toggle('hidden', ext === 'mp4');
 
-    // Hiện nút Chia sẻ trên iPad / thiết bị hỗ trợ Web Share Files
     if (shareBtn) {
       let canShareFile = false;
       try {
@@ -2016,7 +2403,6 @@
     const ext = (state.lastFormat && state.lastFormat.ext) || 'mp4';
     const mime = ext === 'mp4' ? 'video/mp4' : 'video/webm';
 
-    // Ưu tiên hộp thoại chọn thư mục lưu chuẩn FastStone (Chrome/Edge PC)
     if (typeof window.showSaveFilePicker === 'function') {
       try {
         const handle = await window.showSaveFilePicker({
@@ -2033,11 +2419,10 @@
         showToastSafe(`✅ Đã lưu thành công: ${filename}`);
         return;
       } catch (err) {
-        if (err && err.name === 'AbortError') return; // Người dùng tự bấm Cancel trong hộp Save As
+        if (err && err.name === 'AbortError') return;
       }
     }
 
-    // Fallback tải trực tiếp 1 chạm (mọi trình duyệt & iPad)
     const a = document.createElement('a');
     a.href = state.lastBlobUrl;
     a.download = filename;
@@ -2059,8 +2444,18 @@
   }
 
   // ==========================================================================
-  // 8. ĐỒNG BỘ BỐ CỤC BONG BÓNG CAMERA & TRẠNG THÁI GIAO DIỆN THỐNG NHẤT
+  // 9. ĐỒNG BỘ BỐ CỤC BONG BÓNG CAMERA & TRẠNG THÁI GIAO DIỆN THỐNG NHẤT
   // ==========================================================================
+  function updateMinibarEdgeClasses(x, y, w, h) {
+    if (!bubbleEl) return;
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 768;
+    const cx = x + w / 2;
+    bubbleEl.classList.toggle('bar-align-right', (vw - cx) < 150);
+    bubbleEl.classList.toggle('bar-align-left', cx < 150 && (vw - cx) >= 150);
+    bubbleEl.classList.toggle('bar-inside', (vh - (y + h)) < 26);
+  }
+
   function applyBubbleLayout() {
     if (!bubbleEl) return;
     const { w, h } = getBubbleDims();
@@ -2070,7 +2465,7 @@
     const minX = 8;
     const minY = 54;
     const maxX = Math.max(minX, vw - w - 8);
-    const maxY = Math.max(minY, vh - h - 8);
+    const maxY = Math.max(minY, vh - h - 14);
 
     const x = Math.round(Math.max(minX, Math.min(maxX, state.prefs.xPct * (vw - w))));
     const y = Math.round(Math.max(minY, Math.min(maxY, state.prefs.yPct * (vh - h))));
@@ -2082,6 +2477,7 @@
 
     bubbleEl.classList.remove('shape-circle', 'shape-rounded', 'shape-wide');
     bubbleEl.classList.add(`shape-${state.prefs.shape || 'circle'}`);
+    updateMinibarEdgeClasses(x, y, w, h);
 
     if (videoEl) {
       videoEl.style.transform = state.prefs.mirror ? 'scaleX(-1)' : 'none';
@@ -2143,32 +2539,68 @@
       }
     }
 
-    // 2. Huy hiệu trên góc Bong bóng Camera
-    if (badgeEl) {
-      if (isRec) {
-        badgeEl.textContent = '🔴';
-        badgeEl.classList.remove('hidden');
-      } else if (state.spkOn) {
-        badgeEl.textContent = '🔊';
-        badgeEl.classList.remove('hidden');
-      } else if (state.micOn) {
-        badgeEl.textContent = '🎤';
-        badgeEl.classList.remove('hidden');
-      } else {
-        badgeEl.classList.add('hidden');
-      }
-    }
-
-    // 3. Các nút mini trên bong bóng Camera
+    // 2. Thanh mini ẩn dưới Webcam: HỢP NHẤT điều khiển quay khi đang quay!
     if (bubbleEl) {
+      const idleGrp = document.getElementById('nk-cam-bar-idle');
+      const recGrp = document.getElementById('nk-cam-bar-rec');
+      if (idleGrp) idleGrp.classList.toggle('hidden', isLiveRec);
+      if (recGrp) recGrp.classList.toggle('hidden', !isLiveRec);
+
       const mShape = bubbleEl.querySelector('[data-camact="shape"]');
       if (mShape) mShape.textContent = SHAPE_ICONS[state.prefs.shape] || '⭕';
       const mMir = bubbleEl.querySelector('[data-camact="mirror"]');
       if (mMir) mMir.classList.toggle('on', !!state.prefs.mirror);
       const mMic = bubbleEl.querySelector('[data-camact="mic"]');
       if (mMic) mMic.classList.toggle('on', state.micOn);
-      const mSpk = bubbleEl.querySelector('[data-camact="spk"]');
-      if (mSpk) mSpk.classList.toggle('on-spk', state.spkOn);
+      bubbleEl.querySelectorAll('[data-camact="bg"]').forEach((b) => {
+        b.classList.toggle('on', (state.prefs.bgMode || 'none') !== 'none');
+      });
+
+      const cTime = document.getElementById('nk-cam-rec-time');
+      if (cTime) cTime.classList.toggle('is-paused', isPaused);
+
+      const cPause = document.getElementById('nk-cam-btn-pause');
+      if (cPause) {
+        cPause.textContent = isPaused ? '▶' : '⏸';
+        cPause.classList.toggle('is-resume', isPaused);
+      }
+      const cRecMic = document.getElementById('nk-cam-btn-recmic');
+      if (cRecMic) {
+        const micActive = state.micOn && !state.recMutedMic;
+        cRecMic.textContent = micActive ? '🎤' : '🔇';
+        cRecMic.classList.toggle('is-muted', !micActive);
+      }
+      const cCancel = document.getElementById('nk-cam-btn-reccancel');
+      if (cCancel) {
+        cCancel.textContent = state.recCancelArmed ? 'Bỏ?' : '🗑';
+        cCancel.classList.toggle('is-armed', state.recCancelArmed);
+      }
+    }
+
+    // 3. Viên thuốc nổi siêu gọn #NkRecBar: CHỈ HIỆN khi đang quay mà KHÔNG bật Webcam!
+    //    Khi đã bật Webcam -> bộ điều khiển quay nằm gọn hoàn toàn dưới Webcam, màn hình sạch 100%!
+    if (recBarEl) {
+      const showCompactBar = isLiveRec && !state.camOn;
+      recBarEl.classList.toggle('hidden', !showCompactBar);
+      recBarEl.classList.toggle('is-paused', isPaused);
+      const bDot = document.getElementById('nk-recbar-dot');
+      if (bDot) bDot.classList.toggle('is-paused', isPaused);
+      const bPause = document.getElementById('nk-recbar-pause');
+      if (bPause) {
+        bPause.textContent = isPaused ? '▶' : '⏸';
+        bPause.classList.toggle('is-resume', isPaused);
+      }
+      const bMic = document.getElementById('nk-recbar-mic');
+      if (bMic) {
+        const micActive = state.micOn && !state.recMutedMic;
+        bMic.textContent = micActive ? '🎤' : '🔇';
+        bMic.classList.toggle('is-muted', !micActive);
+      }
+      const bCancel = document.getElementById('nk-recbar-cancel');
+      if (bCancel) {
+        bCancel.textContent = state.recCancelArmed ? 'Bỏ?' : '✕';
+        bCancel.classList.toggle('is-armed', state.recCancelArmed);
+      }
     }
 
     // 4. Trạng thái phần Quay video trong Popover
@@ -2217,38 +2649,34 @@
       pPauseBtn.classList.toggle('is-resume', isPaused);
     }
 
-    // 5. Thanh nổi FastStone (#NkRecBar)
-    if (recBarEl) {
-      recBarEl.classList.toggle('is-paused', isPaused);
-      const bDot = document.getElementById('nk-recbar-dot');
-      if (bDot) bDot.classList.toggle('is-paused', isPaused);
-      const bPause = document.getElementById('nk-recbar-pause');
-      if (bPause) {
-        bPause.textContent = isPaused ? '▶ Tiếp tục' : '⏸ Tạm dừng';
-        bPause.classList.toggle('is-resume', isPaused);
-      }
-      const bMic = document.getElementById('nk-recbar-mic');
-      if (bMic) {
-        const micActive = state.micOn && !state.recMutedMic;
-        bMic.textContent = micActive ? '🎤' : '🔇';
-        bMic.classList.toggle('is-muted', !micActive);
-      }
-      const bCam = document.getElementById('nk-recbar-cam');
-      if (bCam) bCam.classList.toggle('is-on', state.camOn);
-      const bCancel = document.getElementById('nk-recbar-cancel');
-      if (bCancel) {
-        bCancel.textContent = state.recCancelArmed ? 'Bỏ?' : '✕';
-        bCancel.classList.toggle('is-armed', state.recCancelArmed);
-      }
-    }
-
-    // 6. Camera, Micro & Loa controls trong Popover
+    // 5. Camera, Nền ảo, Micro & Loa controls trong Popover
     const swCam = document.getElementById('nk-sw-cam');
     if (swCam) swCam.checked = state.camOn;
     const camDet = document.getElementById('nk-cam-details');
     const camDetBtn = document.getElementById('nk-btn-cam-details');
     if (camDet) camDet.classList.toggle('hidden', !state.camDetailsOpen);
     if (camDetBtn) camDetBtn.textContent = state.camDetailsOpen ? 'Thu gọn ▴' : 'Tùy chỉnh ▾';
+
+    const curBg = state.prefs.bgMode || 'none';
+    if (popoverEl) {
+      popoverEl.querySelectorAll('.nk-bg-tile').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.bgid === curBg);
+      });
+    }
+    const customTile = document.getElementById('nk-bg-custom-tile');
+    const customThumb = document.getElementById('nk-bg-custom-thumb');
+    const customClear = document.getElementById('nk-btn-bg-clear');
+    const hasCustom = !!state.customBgUrl;
+    if (customTile) {
+      customTile.classList.toggle('hidden', !hasCustom);
+      customTile.classList.toggle('active', hasCustom && curBg === 'custom');
+    }
+    if (customThumb && hasCustom) {
+      customThumb.style.backgroundImage = `url("${state.customBgUrl}")`;
+    }
+    if (customClear) {
+      customClear.classList.toggle('hidden', !hasCustom);
+    }
 
     const swMic = document.getElementById('nk-sw-mic');
     if (swMic) swMic.checked = state.micOn;
@@ -2288,13 +2716,13 @@
   }
 
   // ==========================================================================
-  // 9. ĐÓNG / MỞ POPOVER THÔNG MINH
+  // 10. ĐÓNG / MỞ POPOVER THÔNG MINH
   // ==========================================================================
   function positionPopover(anchorEl) {
     if (!popoverEl) return;
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 768;
-    const popW = Math.min(352, vw - 16);
+    const popW = Math.min(354, vw - 16);
     popoverEl.style.width = `${popW}px`;
 
     let left = vw - popW - 12;
@@ -2333,7 +2761,7 @@
   }
 
   // ==========================================================================
-  // 10. GẮN SỰ KIỆN TƯƠNG TÁC (BONG BÓNG CAM + THANH QUAY NỔI + POPOVER + MODAL MP4)
+  // 11. GẮN SỰ KIỆN TƯƠNG TÁC
   // ==========================================================================
   function bindBubbleInteractions() {
     if (!bubbleEl) return;
@@ -2376,9 +2804,10 @@
       const vw = window.innerWidth || 1024;
       const vh = window.innerHeight || 768;
       const nx = Math.max(8, Math.min(vw - w - 8, dragInfo.origLeft + dx));
-      const ny = Math.max(54, Math.min(vh - h - 8, dragInfo.origTop + dy));
+      const ny = Math.max(54, Math.min(vh - h - 14, dragInfo.origTop + dy));
       bubbleEl.style.left = `${Math.round(nx)}px`;
       bubbleEl.style.top = `${Math.round(ny)}px`;
+      updateMinibarEdgeClasses(nx, ny, w, h);
       state.prefs.xPct = vw > w ? nx / (vw - w) : 0.85;
       state.prefs.yPct = vh > h ? ny / (vh - h) : 0.80;
     });
@@ -2427,7 +2856,19 @@
       const btn = e.target.closest('[data-camact]');
       if (!btn) return;
       const act = btn.dataset.camact;
-      if (act === 'mirror') {
+      if (act === 'rec_start') {
+        startRecording();
+      } else if (act === 'rec_pause') {
+        togglePauseRecording();
+      } else if (act === 'rec_stop') {
+        stopRecording(false);
+      } else if (act === 'rec_mic') {
+        toggleRecMicMute();
+      } else if (act === 'rec_cancel') {
+        requestCancelRecording();
+      } else if (act === 'bg') {
+        cycleBackgroundQuick();
+      } else if (act === 'mirror') {
         state.prefs.mirror = !state.prefs.mirror;
         savePrefs(state.prefs);
         applyBubbleLayout();
@@ -2443,14 +2884,14 @@
         flipCamera();
       } else if (act === 'mic') {
         toggleMic();
-      } else if (act === 'spk') {
-        toggleSpeaker();
       } else if (act === 'settings') {
         togglePopover(bubbleEl);
       } else if (act === 'close') {
         stopCamera();
       }
-      setBubbleControlsVisible(true, 4200);
+      if (act !== 'rec_start' && act !== 'rec_stop') {
+        setBubbleControlsVisible(true, 4200);
+      }
     });
   }
 
@@ -2461,7 +2902,6 @@
       recBarEl.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
     });
 
-    // Kéo thả thanh điều khiển quay đi bất cứ đâu trên màn hình
     let drag = null;
     recBarEl.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button')) return;
@@ -2476,8 +2916,8 @@
       if (!drag || e.pointerId !== drag.pid) return;
       const vw = window.innerWidth || 1024;
       const vh = window.innerHeight || 768;
-      const bw = recBarEl.offsetWidth || 400;
-      const bh = recBarEl.offsetHeight || 44;
+      const bw = recBarEl.offsetWidth || 200;
+      const bh = recBarEl.offsetHeight || 36;
       const nx = Math.max(6, Math.min(vw - bw - 6, drag.left0 + (e.clientX - drag.x0)));
       const ny = Math.max(50, Math.min(vh - bh - 6, drag.top0 + (e.clientY - drag.y0)));
       recBarEl.style.left = `${Math.round(nx)}px`;
@@ -2497,6 +2937,10 @@
       e.stopPropagation();
       togglePauseRecording();
     });
+    document.getElementById('nk-recbar-stop')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stopRecording(false);
+    });
     document.getElementById('nk-recbar-mic')?.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleRecMicMute();
@@ -2504,10 +2948,6 @@
     document.getElementById('nk-recbar-cam')?.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleCamera();
-    });
-    document.getElementById('nk-recbar-stop')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      stopRecording(false);
     });
     document.getElementById('nk-recbar-cancel')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2530,7 +2970,6 @@
       closePopover();
     });
 
-    // Phím tắt nhanh FastStone style: Alt+R (Tạm dừng/Tiếp tục), Alt+S (Dừng & Lưu MP4), Esc (Đóng bảng / Hủy chọn vùng)
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (state.recState === 'selecting') closeRegionSelector();
@@ -2600,7 +3039,7 @@
     document.getElementById('nk-btn-rec-stop')?.addEventListener('click', () => stopRecording(false));
     document.getElementById('nk-btn-rec-cancel')?.addEventListener('click', requestCancelRecording);
 
-    // Camera controls
+    // Camera & Virtual Background controls
     document.getElementById('nk-btn-cam-details')?.addEventListener('click', () => {
       state.camDetailsOpen = !state.camDetailsOpen;
       syncAllUi();
@@ -2644,6 +3083,39 @@
     });
     popoverEl.querySelectorAll('.nk-snap-btn').forEach((btn) => {
       btn.addEventListener('click', () => snapBubbleToCorner(btn.dataset.snap));
+    });
+
+    // Nền ảo Webcam
+    document.getElementById('nk-bg-grid')?.addEventListener('click', (e) => {
+      const tile = e.target.closest('.nk-bg-tile');
+      if (!tile) return;
+      setBackgroundMode(tile.dataset.bgid || 'none');
+    });
+    document.getElementById('nk-btn-bg-upload')?.addEventListener('click', () => {
+      const inp = document.getElementById('nk-bg-file');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    });
+    document.getElementById('nk-bg-file')?.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) handleCustomBgFile(f);
+    });
+    document.getElementById('nk-bg-custom-tile')?.addEventListener('click', () => {
+      setBackgroundMode('custom');
+    });
+    document.getElementById('nk-btn-bg-clear')?.addEventListener('click', () => {
+      state.customBgUrl = '';
+      delete state.bgImgCache.custom;
+      saveCustomBgDataUrl('');
+      if (state.prefs.bgMode === 'custom') {
+        state.prefs.bgMode = 'none';
+        savePrefs(state.prefs);
+        stopBgLoop();
+      }
+      syncAllUi();
+      showToastSafe('🗑️ Đã xóa ảnh nền riêng');
     });
 
     // Mic controls
@@ -2735,6 +3207,10 @@
       stopCameraTracks();
       stopMicTracks();
       releaseLastBlob();
+      if (state.bgSegmenter) {
+        try { state.bgSegmenter.close(); } catch (_) {}
+        state.bgSegmenter = null;
+      }
     });
 
     window.NKCameraAudio = {
@@ -2746,10 +3222,13 @@
       stopRecording,
       openRegionSelector,
       pickBestRecorderMime,
-      // Camera · Mic · Loa
+      // Camera · Nền ảo · Mic · Loa
       toggleCamera,
       startCamera,
       stopCamera,
+      setBackgroundMode,
+      cycleBackgroundQuick,
+      BG_PRESETS,
       toggleMic,
       toggleSpeaker,
       testSpeakerTone,
@@ -2760,6 +3239,7 @@
         camOn: state.camOn,
         micOn: state.micOn,
         spkOn: state.spkOn,
+        bgMode: state.prefs.bgMode,
         recState: state.recState,
         recElapsedMs: getRecElapsedMs(),
         recFormat: state.recFormat

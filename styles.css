@@ -4188,13 +4188,6 @@ body.rubik-active #mobile-student-dock {
   display: none !important;
 }
 
-.nk-cam-ring {
-  position: absolute;
-  inset: -4px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.12s ease, box-shadow 0.12s ease;
-}
 .nk-cam-frame {
   position: relative;
   width: 100%;
@@ -4204,16 +4197,13 @@ body.rubik-active #mobile-student-dock {
   border: 3.5px solid rgba(255, 255, 255, 0.96);
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.34), 0 2px 8px rgba(15, 23, 42, 0.18);
 }
-.nk-cam-bubble.shape-circle .nk-cam-frame,
-.nk-cam-bubble.shape-circle .nk-cam-ring {
+.nk-cam-bubble.shape-circle .nk-cam-frame {
   border-radius: 50%;
 }
-.nk-cam-bubble.shape-rounded .nk-cam-frame,
-.nk-cam-bubble.shape-rounded .nk-cam-ring {
+.nk-cam-bubble.shape-rounded .nk-cam-frame {
   border-radius: 22px;
 }
-.nk-cam-bubble.shape-wide .nk-cam-frame,
-.nk-cam-bubble.shape-wide .nk-cam-ring {
+.nk-cam-bubble.shape-wide .nk-cam-frame {
   border-radius: 16px;
 }
 
@@ -4224,42 +4214,40 @@ body.rubik-active #mobile-student-dock {
   display: block;
   pointer-events: none;
 }
-
-.nk-cam-badge {
+.nk-cam-frame video.nk-vid-hidden {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: rgba(15, 23, 42, 0.82);
-  color: #FFFFFF;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
+  inset: 0;
+  opacity: 0;
   pointer-events: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
-.nk-cam-badge.hidden {
+.nk-cam-bg-canvas {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+.nk-cam-bg-canvas.hidden {
   display: none !important;
 }
 
-/* Thanh mini nổi gọn gàng (chỉ hiện khi rê chuột hoặc chạm nhẹ vào Camera) */
+/* Thanh mini nổi gọn gàng ẩn dưới Webcam (hợp nhất cả Camera + Quay/Tạm dừng/Lưu MP4) */
 .nk-cam-minibar {
   position: absolute;
   left: 50%;
   bottom: -14px;
+  z-index: 3;
   transform: translateX(-50%) translateY(4px);
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 4px 6px;
+  padding: 3px 6px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.42);
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.44);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   opacity: 0;
@@ -4267,29 +4255,85 @@ body.rubik-active #mobile-student-dock {
   transition: opacity 0.16s ease, transform 0.16s ease;
   white-space: nowrap;
 }
+.nk-cam-bubble.bar-inside .nk-cam-minibar {
+  bottom: 4px;
+}
+.nk-cam-bubble.bar-align-right .nk-cam-minibar {
+  left: auto;
+  right: 0;
+  transform: translateY(4px);
+}
+.nk-cam-bubble.bar-align-left .nk-cam-minibar {
+  left: 0;
+  right: auto;
+  transform: translateY(4px);
+}
 .nk-cam-bubble:hover .nk-cam-minibar,
 .nk-cam-bubble.controls-open .nk-cam-minibar {
   opacity: 1;
   pointer-events: auto;
   transform: translateX(-50%) translateY(0);
 }
+.nk-cam-bubble.bar-align-right:hover .nk-cam-minibar,
+.nk-cam-bubble.bar-align-right.controls-open .nk-cam-minibar,
+.nk-cam-bubble.bar-align-left:hover .nk-cam-minibar,
+.nk-cam-bubble.bar-align-left.controls-open .nk-cam-minibar {
+  transform: translateY(0);
+}
+
+.nk-cam-bar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.nk-cam-bar-group.hidden {
+  display: none !important;
+}
+
+.nk-cam-rec-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px 0 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #FFFFFF;
+  letter-spacing: 0.2px;
+}
+.nk-cam-rec-time::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #EF4444;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.85);
+}
+.nk-cam-rec-time.is-paused::before {
+  background: #F59E0B;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.85);
+}
 
 .nk-cam-mbtn {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.13);
   color: #F8FAFC;
-  font-size: 13px;
+  font-size: 12.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
+  transition: background 0.14s ease, transform 0.1s ease;
 }
 .nk-cam-mbtn:hover {
   background: rgba(255, 255, 255, 0.28);
+}
+.nk-cam-mbtn:active {
+  transform: scale(0.92);
 }
 .nk-cam-mbtn.on {
   background: #2563EB;
@@ -4298,6 +4342,47 @@ body.rubik-active #mobile-student-dock {
 .nk-cam-mbtn.on-spk {
   background: #059669;
   color: #FFFFFF;
+}
+.nk-cam-mbtn-rec {
+  background: rgba(220, 38, 38, 0.85);
+  color: #FFFFFF;
+}
+.nk-cam-mbtn-rec:hover {
+  background: #DC2626;
+}
+.nk-cam-mbtn-pause {
+  background: #F59E0B;
+  color: #111827;
+}
+.nk-cam-mbtn-pause:hover {
+  background: #FBBF24;
+}
+.nk-cam-mbtn-pause.is-resume {
+  background: #3B82F6;
+  color: #FFFFFF;
+}
+.nk-cam-mbtn-pause.is-resume:hover {
+  background: #2563EB;
+}
+.nk-cam-mbtn-stop {
+  background: #10B981;
+  color: #FFFFFF;
+}
+.nk-cam-mbtn-stop:hover {
+  background: #059669;
+}
+.nk-cam-mbtn.is-muted {
+  background: rgba(239, 68, 68, 0.34);
+  color: #FCA5A5;
+}
+.nk-cam-mbtn.is-armed {
+  width: auto;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
 }
 .nk-cam-mbtn-close:hover {
   background: #DC2626;
@@ -4308,6 +4393,7 @@ body.rubik-active #mobile-student-dock {
   position: absolute;
   right: 4px;
   bottom: 4px;
+  z-index: 2;
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -4893,99 +4979,94 @@ body.rubik-active #mobile-student-dock {
   text-align: center;
 }
 
-/* Thanh nổi điều khiển quay kiểu FastStone (#NkRecBar) */
+/* Thanh nổi điều khiển quay SIÊU GỌN (#NkRecBar - chỉ hiện khi quay không bật Webcam) */
 .nk-rec-bar {
   position: fixed;
   z-index: 910;
-  left: 16px;
-  bottom: 16px;
+  left: 14px;
+  bottom: 14px;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 10px;
+  gap: 5px;
+  padding: 4px 8px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.94);
+  background: rgba(15, 23, 42, 0.9);
   color: #F8FAFC;
-  border: 1.5px solid rgba(248, 113, 113, 0.55);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  opacity: 0.48;
+  transition: opacity 0.18s ease, box-shadow 0.18s ease;
+}
+.nk-rec-bar:hover,
+.nk-rec-bar.dragging,
+.nk-rec-bar.is-paused {
+  opacity: 1;
 }
 .nk-rec-bar.dragging {
   cursor: grabbing;
 }
 .nk-rec-bar.is-paused {
-  border-color: rgba(251, 191, 36, 0.78);
+  border-color: rgba(251, 191, 36, 0.8);
 }
 .nk-rec-bar.hidden {
   display: none !important;
 }
 .nk-rec-grip {
   color: #64748B;
-  font-size: 13px;
+  font-size: 11px;
   letter-spacing: -1px;
   cursor: grab;
 }
 .nk-rec-bar-time {
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  min-width: 44px;
+  min-width: 38px;
   color: #FFFFFF;
 }
-.nk-rec-bar-size {
-  font-size: 11px;
-  font-weight: 700;
-  color: #94A3B8;
-  font-variant-numeric: tabular-nums;
-}
-.nk-rec-bar-vu {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 15px;
-  padding: 0 2px;
-}
-.nk-rec-bar-vu i {
-  display: block;
-  width: 3px;
-  height: 3px;
-  border-radius: 2px;
-  background: #64748B;
-  transition: height 0.06s linear;
-}
 .nk-rec-bar-btn {
-  height: 30px;
+  height: 26px;
   border: none;
   border-radius: 999px;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 8px;
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.nk-rec-bar-icon {
+  width: 26px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  font-size: 12.5px;
+}
+.nk-rec-bar-icon:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 .nk-rec-bar-pause {
   background: #F59E0B;
   color: #111827;
 }
+.nk-rec-bar-pause:hover {
+  background: #FBBF24;
+}
 .nk-rec-bar-pause.is-resume {
   background: #3B82F6;
   color: #FFFFFF;
 }
-.nk-rec-bar-icon {
-  width: 30px;
-  padding: 0;
-  background: rgba(255, 255, 255, 0.14);
-  color: #FFFFFF;
-  font-size: 13.5px;
-}
 .nk-rec-bar-icon.is-muted {
-  background: rgba(239, 68, 68, 0.32);
+  background: rgba(239, 68, 68, 0.35);
 }
 .nk-rec-bar-icon.is-on {
   background: #2563EB;
@@ -4993,17 +5074,171 @@ body.rubik-active #mobile-student-dock {
 .nk-rec-bar-stop {
   background: linear-gradient(135deg, #10B981, #059669);
   color: #FFFFFF;
-  padding: 0 12px;
 }
 .nk-rec-bar-cancel {
-  min-width: 30px;
-  padding: 0 7px;
-  background: rgba(255, 255, 255, 0.12);
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  background: rgba(255, 255, 255, 0.1);
   color: #CBD5E1;
+  font-size: 11px;
 }
 .nk-rec-bar-cancel.is-armed {
   background: #DC2626;
   color: #FFFFFF;
+  padding: 0 7px;
+}
+
+/* Bộ chọn nền ảo AI Webcam trong Popover */
+.nk-bg-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1E293B;
+}
+.nk-bg-status {
+  font-size: 11px;
+  font-weight: 700;
+  color: #1D4ED8;
+  background: #DBEAFE;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.nk-bg-status.hidden {
+  display: none !important;
+}
+.nk-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.nk-bg-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.nk-bg-tile:hover {
+  border-color: #93C5FD;
+  background: #F8FAFC;
+}
+.nk-bg-tile.active {
+  border-color: #1D58B4;
+  background: #EFF6FF;
+  box-shadow: 0 0 0 2px rgba(29, 88, 180, 0.18);
+}
+.nk-bg-thumb {
+  width: 100%;
+  height: 44px;
+  border-radius: 6px;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+.nk-bg-thumb-none {
+  background: linear-gradient(135deg, #F1F5F9, #E2E8F0);
+  color: #475569;
+}
+.nk-bg-thumb-blur {
+  background: linear-gradient(135deg, #DBEAFE, #C7D2FE, #E0E7FF);
+  color: #1E40AF;
+}
+.nk-bg-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #334155;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.nk-bg-tile.active .nk-bg-lbl {
+  color: #1E3A8A;
+}
+.nk-bg-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nk-bg-upload-btn {
+  flex: 1;
+  height: 32px;
+  border: 1.5px dashed #94A3B8;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 8px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.nk-bg-upload-btn:hover {
+  border-color: #1D58B4;
+  background: #EFF6FF;
+  color: #1D58B4;
+}
+.nk-bg-custom-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 8px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nk-bg-custom-tile.active {
+  border-color: #1D58B4;
+  background: #EFF6FF;
+  color: #1E3A8A;
+  box-shadow: 0 0 0 2px rgba(29, 88, 180, 0.18);
+}
+.nk-bg-custom-tile.hidden {
+  display: none !important;
+}
+.nk-bg-custom-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgba(15, 23, 42, 0.15);
+  flex-shrink: 0;
+}
+.nk-bg-clear-btn {
+  width: 28px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #FCA5A5;
+  background: #FEF2F2;
+  color: #B91C1C;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.nk-bg-clear-btn:hover {
+  background: #FEE2E2;
+}
+.nk-bg-clear-btn.hidden {
+  display: none !important;
 }
 
 /* Lớp kéo chọn vùng chữ nhật (#NkRegionOverlay) */

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nkpdf-ipad-v20261220.194806';
-const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261220.194806';
+const CACHE_NAME = 'nkpdf-ipad-v20261220.221121';
+const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261220.221121';
 const ASSETS = [
   './',
   './index.html',
@@ -140,6 +140,10 @@ const ASSETS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './assets/cam_bg/bg_chalkboard.jpg',
+  './assets/cam_bg/bg_greenboard.jpg',
+  './assets/cam_bg/bg_studio_blue.jpg',
+  './assets/cam_bg/bg_classroom_warm.jpg',
   './vendor/pdf.min.js',
   './vendor/pdf.worker.min.js',
   './vendor/pdf-lib.min.js',
