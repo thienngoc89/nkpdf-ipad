@@ -2558,8 +2558,8 @@ body.presenter-mode .pdf-page-wrapper {
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
+  gap: 5px;
+  padding: 5px 8px;
   background: rgba(15, 23, 42, 0.86);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -2575,6 +2575,7 @@ body.presenter-mode .pdf-page-wrapper {
   display: flex;
   align-items: center;
   gap: 5px;
+  margin: 0 2px;
 }
 .bx-top-mini-btn {
   padding: 4px 10px;
@@ -2586,6 +2587,19 @@ body.presenter-mode .pdf-page-wrapper {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bx-top-icon-btn {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+.bx-top-icon-btn svg {
+  display: block;
 }
 .bx-top-mini-btn:hover {
   background: rgba(255, 255, 255, 0.24);
