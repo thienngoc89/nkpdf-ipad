@@ -55,7 +55,7 @@
     spkDeviceId: '',
     spkVol: 80,
     // Quay video (FastStone Style)
-    recMode: 'screen',       // 'screen' | 'region' | 'tab'
+    recMode: 'tab',          // 'tab' (Bảng NKPDF sạch 0 dải trắng) | 'region' | 'screen'
     recAudio: 'mic',         // 'mic' | 'mic_sys' | 'sys' | 'none'
     recQuality: '1080p',     // '1080p' | '720p'
     recCountdown: true,
@@ -251,6 +251,8 @@
     recCancelled: false,
     recCancelArmed: false,
     recCancelTimer: 0,
+    recUsingDirectCanvas: false,
+    recPointer: { x: -1, y: -1, down: false, ts: 0 },
 
     // Bản ghi vừa xuất xong
     lastBlob: null,
@@ -424,14 +426,14 @@
           </div>
 
           <div class="nk-rec-modes" role="radiogroup" aria-label="Chế độ vùng quay">
-            <button type="button" class="nk-rec-mode-btn" data-recmode="screen" title="Quay toàn màn hình, cửa sổ ứng dụng hoặc tab">
-              <span>🖥️</span><span>Màn hình</span>
+            <button type="button" class="nk-rec-mode-btn" data-recmode="tab" title="Quay sạch trực tiếp bảng dạy NKPDF + Webcam — KHÔNG có thanh trắng thừa của Chrome">
+              <span>📄</span><span>Trang NKPDF</span>
             </button>
-            <button type="button" class="nk-rec-mode-btn" data-recmode="region" title="Kéo chọn vùng chữ nhật trên trang NKPDF">
+            <button type="button" class="nk-rec-mode-btn" data-recmode="region" title="Kéo chọn vùng chữ nhật trên bảng NKPDF (0 thanh trắng khi dùng Micro)">
               <span>✂️</span><span>Vùng chọn</span>
             </button>
-            <button type="button" class="nk-rec-mode-btn" data-recmode="tab" title="Quay gọn trang viết NKPDF (tương thích cả iPad)">
-              <span>📄</span><span>Trang NKPDF</span>
+            <button type="button" class="nk-rec-mode-btn" data-recmode="screen" title="Quay toàn màn hình, ứng dụng khác hoặc thu thêm âm thanh máy tính">
+              <span>🖥️</span><span>Màn hình</span>
             </button>
           </div>
 
@@ -479,6 +481,9 @@
             <button type="button" class="nk-rec-btn-cancel" id="nk-btn-rec-cancel" title="Hủy bản quay này">🗑</button>
           </div>
 
+          <div class="nk-mp-note" id="nk-rec-clean-note">
+            ✨ Quay trực tiếp bảng NKPDF (PDF · Bảng xanh · Thước · Mô phỏng · Webcam · Con trỏ) — <b>không hiện thanh trắng thừa của Chrome</b>.
+          </div>
           <div class="nk-mp-note hidden" id="nk-rec-ipad-note">
             💡 Trên iPad Safari: quay trực tiếp bảng viết PDF + Nét bút + Camera nổi + Micro, xuất thẳng MP4.
           </div>
@@ -1675,6 +1680,8 @@
 
     state.recMediaRecorder = null;
     state.recActiveRegion = null;
+    state.recUsingDirectCanvas = false;
+    state.recPointer.down = false;
     showRegionFrame(null);
     if (recBarEl) recBarEl.classList.add('hidden');
   }
@@ -1727,70 +1734,370 @@
     return canvas.captureStream(30);
   }
 
-  // Fallback ghép trực tiếp các lớp Canvas NKPDF + bóng Camera (hỗ trợ cả nền ảo AI trên iPad!)
-  function createBoardCompositeVideoStream(regionRect) {
+  function getActiveBoardRect() {
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 768;
-    const reg = regionRect || { x: 0, y: 0, w: vw, h: vh };
-    const maxW = state.prefs.recQuality === '720p' ? 1280 : 1600;
+    const bxWin = document.getElementById('CuaSoBangXanh');
+    if (bxWin && !bxWin.classList.contains('hidden') && bxWin.classList.contains('bx-fullscreen')) {
+      const bxWrap = document.getElementById('BangXanhCanvasWrap');
+      if (bxWrap && bxWrap.getBoundingClientRect) {
+        const r = bxWrap.getBoundingClientRect();
+        if (r.width > 120 && r.height > 120) return { x: r.left, y: r.top, w: r.width, h: r.height };
+      }
+      return { x: 0, y: 0, w: vw, h: vh };
+    }
+    const khung = document.getElementById('KhungDocPdf');
+    if (khung && khung.getBoundingClientRect) {
+      const r = khung.getBoundingClientRect();
+      if (r.width > 120 && r.height > 120) return { x: r.left, y: r.top, w: r.width, h: r.height };
+    }
+    return { x: 0, y: 0, w: vw, h: vh };
+  }
+
+  function parseRotationDeg(el) {
+    if (!el) return 0;
+    const st = (el.style && el.style.transform) || '';
+    const m = st.match(/rotate\(\s*(-?[\d.]+)deg\s*\)/i);
+    if (m) return parseFloat(m[1]) || 0;
+    try {
+      const tf = getComputedStyle(el).transform;
+      if (tf && tf !== 'none' && tf.startsWith('matrix(')) {
+        const nums = tf.slice(7, -1).split(',').map(Number);
+        if (nums.length >= 2 && !Number.isNaN(nums[0]) && !Number.isNaN(nums[1])) {
+          return Math.atan2(nums[1], nums[0]) * (180 / Math.PI);
+        }
+      }
+    } catch (_) {}
+    return 0;
+  }
+
+  function isElementVisibleForRec(el) {
+    if (!el || el.classList.contains('hidden')) return false;
+    try {
+      const st = getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false;
+    } catch (_) {}
+    const r = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: 0, height: 0 };
+    return r.width > 1 && r.height > 1;
+  }
+
+  // Quay trực tiếp các lớp Canvas bảng dạy NKPDF (KHÔNG gọi getDisplayMedia -> 0 dải trắng Chrome, 0 hộp thoại chia sẻ!)
+  // Tự động ghép chuẩn 1:1: Trang PDF (kèm 5 chế độ đọc + lưới ô ly) + Nét viết + Bảng xanh + Mô phỏng + Thước xoay 360° + Webcam nền ảo AI + Con trỏ chỉ bài!
+  function createBoardCompositeVideoStream(regionRect) {
+    const initReg = regionRect || getActiveBoardRect();
+    const maxW = state.prefs.recQuality === '720p' ? 1280 : 1920;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const rawW = reg.w * dpr;
-    const rawH = reg.h * dpr;
-    const scale = rawW > maxW ? (maxW / rawW) : 1;
-    const outW = Math.max(320, Math.floor((rawW * scale) / 2) * 2);
-    const outH = Math.max(240, Math.floor((rawH * scale) / 2) * 2);
-    const sx = outW / reg.w;
-    const sy = outH / reg.h;
+    const rawW = initReg.w * dpr;
+    const rawH = initReg.h * dpr;
+    const scale0 = rawW > maxW ? (maxW / rawW) : 1;
+    const outW = Math.max(320, Math.floor((rawW * scale0) / 2) * 2);
+    const outH = Math.max(240, Math.floor((rawH * scale0) / 2) * 2);
 
     const canvas = document.createElement('canvas');
     canvas.width = outW;
     canvas.height = outH;
     const ctx2d = canvas.getContext('2d', { alpha: false });
 
+    const drawGridOverlay = (ctx, x, y, w, h, stepPx, darkTheme) => {
+      if (!stepPx || stepPx < 4) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      const minorCol = darkTheme ? 'rgba(255, 255, 255, 0.06)' : 'rgba(148, 185, 228, 0.24)';
+      const majorCol = darkTheme ? 'rgba(255, 255, 255, 0.13)' : 'rgba(118, 162, 215, 0.42)';
+      ctx.lineWidth = 1;
+
+      ctx.beginPath();
+      let idx = 0;
+      for (let gx = 0; gx <= w; gx += stepPx, idx++) {
+        if (idx % 4 === 0) continue;
+        const px = Math.round(x + gx) + 0.5;
+        ctx.moveTo(px, y);
+        ctx.lineTo(px, y + h);
+      }
+      idx = 0;
+      for (let gy = 0; gy <= h; gy += stepPx, idx++) {
+        if (idx % 4 === 0) continue;
+        const py = Math.round(y + gy) + 0.5;
+        ctx.moveTo(x, py);
+        ctx.lineTo(x + w, py);
+      }
+      ctx.strokeStyle = minorCol;
+      ctx.stroke();
+
+      const majorStep = stepPx * 4;
+      ctx.beginPath();
+      for (let gx = 0; gx <= w; gx += majorStep) {
+        const px = Math.round(x + gx) + 0.5;
+        ctx.moveTo(px, y);
+        ctx.lineTo(px, y + h);
+      }
+      for (let gy = 0; gy <= h; gy += majorStep) {
+        const py = Math.round(y + gy) + 0.5;
+        ctx.moveTo(x, py);
+        ctx.lineTo(x + w, py);
+      }
+      ctx.strokeStyle = majorCol;
+      ctx.stroke();
+      ctx.restore();
+    };
+
     const drawBoard = () => {
       if (state.recState === 'paused') return;
-      const bg = getComputedStyle(document.body).backgroundColor || '#F1F5F9';
-      ctx2d.fillStyle = bg;
+      const reg = regionRect || getActiveBoardRect();
+      const fit = Math.min(outW / Math.max(1, reg.w), outH / Math.max(1, reg.h));
+      const drawW = reg.w * fit;
+      const drawH = reg.h * fit;
+      const offX = (outW - drawW) * 0.5;
+      const offY = (outH - drawH) * 0.5;
+      const mapX = (cx) => offX + (cx - reg.x) * fit;
+      const mapY = (cy) => offY + (cy - reg.y) * fit;
+
+      // 1. Nền vùng bảng dạy (tự động bám theo Chế độ đọc: Trắng / Kem / Xanh / Bảng xanh / Đêm)
+      const khung = document.getElementById('KhungDocPdf');
+      let bgCol = '#E2E8F0';
+      try {
+        const kBg = khung ? getComputedStyle(khung).backgroundColor : '';
+        const bBg = getComputedStyle(document.body).backgroundColor;
+        bgCol = (kBg && kBg !== 'rgba(0, 0, 0, 0)' && kBg !== 'transparent') ? kBg : (bBg || '#F1F5F9');
+      } catch (_) {}
+      ctx2d.fillStyle = bgCol;
       ctx2d.fillRect(0, 0, outW, outH);
 
-      const canvases = document.querySelectorAll('canvas');
-      canvases.forEach((c) => {
-        if (!c || c === canvas || c === bgCanvasEl || c.width === 0 || c.height === 0) return;
+      const drawnCanvases = new Set([canvas, bgCanvasEl]);
+
+      // 2. Vẽ các trang PDF trong #KhungDocPdf (đúng bộ lọc chế độ đọc + lưới ô ly + nét bút!)
+      const pdfWraps = document.querySelectorAll('.pdf-page-wrapper');
+      if (pdfWraps.length > 0) {
+        ctx2d.save();
+        if (khung && khung.getBoundingClientRect) {
+          const kr = khung.getBoundingClientRect();
+          ctx2d.beginPath();
+          ctx2d.rect(mapX(kr.left), mapY(kr.top), kr.width * fit, kr.height * fit);
+          ctx2d.clip();
+        }
+        pdfWraps.forEach((wrap) => {
+          if (!isElementVisibleForRec(wrap)) return;
+          const wr = wrap.getBoundingClientRect();
+          if (wr.right < reg.x || wr.left > reg.x + reg.w || wr.bottom < reg.y || wr.top > reg.y + reg.h) return;
+
+          const wx = mapX(wr.left);
+          const wy = mapY(wr.top);
+          const ww = wr.width * fit;
+          const wh = wr.height * fit;
+
+          ctx2d.fillStyle = '#FFFFFF';
+          ctx2d.fillRect(wx, wy, ww, wh);
+
+          const baseC = wrap.querySelector('.pdf-base-canvas');
+          if (baseC && baseC.width > 0 && baseC.height > 0) {
+            drawnCanvases.add(baseC);
+            ctx2d.save();
+            try {
+              const flt = getComputedStyle(baseC).filter;
+              if (flt && flt !== 'none' && typeof ctx2d.filter === 'string') ctx2d.filter = flt;
+            } catch (_) {}
+            try { ctx2d.drawImage(baseC, wx, wy, ww, wh); } catch (_) {}
+            ctx2d.restore();
+          }
+
+          wrap.querySelectorAll('canvas').forEach((c) => {
+            if (drawnCanvases.has(c) || c.width === 0 || c.height === 0) return;
+            drawnCanvases.add(c);
+            if (!isElementVisibleForRec(c)) return;
+            const cr = c.getBoundingClientRect();
+            try { ctx2d.drawImage(c, mapX(cr.left), mapY(cr.top), cr.width * fit, cr.height * fit); } catch (_) {}
+          });
+
+          if (wrap.classList.contains('show-css-grid')) {
+            let rawStep = 20;
+            try {
+              const sv = getComputedStyle(wrap).getPropertyValue('--pdf-grid-step')
+                || getComputedStyle(document.documentElement).getPropertyValue('--pdf-grid-step');
+              const parsed = parseFloat(sv);
+              if (parsed > 2) rawStep = parsed;
+            } catch (_) {}
+            const isDark = wrap.classList.contains('theme-board') || wrap.classList.contains('theme-night');
+            drawGridOverlay(ctx2d, wx, wy, ww, wh, rawStep * fit, isDark);
+          }
+
+          ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx2d.lineWidth = 1;
+          ctx2d.strokeRect(wx, wy, ww, wh);
+        });
+        ctx2d.restore();
+      }
+
+      // 3. Vẽ Cửa sổ Bảng xanh (#CuaSoBangXanh) nếu đang mở (toàn màn hình hoặc chia đôi)
+      const bxWin = document.getElementById('CuaSoBangXanh');
+      const bxWrap = document.getElementById('BangXanhCanvasWrap');
+      if (bxWin && bxWrap && isElementVisibleForRec(bxWin) && isElementVisibleForRec(bxWrap)) {
+        const br = bxWrap.getBoundingClientRect();
+        if (!(br.right < reg.x || br.left > reg.x + reg.w || br.bottom < reg.y || br.top > reg.y + reg.h)) {
+          const bx = mapX(br.left);
+          const by = mapY(br.top);
+          const bw = br.width * fit;
+          const bh = br.height * fit;
+          let bxBg = '#12372A';
+          try {
+            const cBg = getComputedStyle(bxWin).backgroundColor;
+            if (cBg && cBg !== 'rgba(0, 0, 0, 0)' && cBg !== 'transparent') bxBg = cBg;
+          } catch (_) {}
+          ctx2d.save();
+          ctx2d.beginPath();
+          ctx2d.rect(bx, by, bw, bh);
+          ctx2d.clip();
+          ctx2d.fillStyle = bxBg;
+          ctx2d.fillRect(bx, by, bw, bh);
+
+          ['bx-grid-canvas', 'bx-ink-canvas', 'bx-active-canvas'].forEach((cid) => {
+            const c = document.getElementById(cid);
+            if (!c || c.width === 0 || c.height === 0) return;
+            drawnCanvases.add(c);
+            if (!isElementVisibleForRec(c)) return;
+            const cr = c.getBoundingClientRect();
+            try { ctx2d.drawImage(c, mapX(cr.left), mapY(cr.top), cr.width * fit, cr.height * fit); } catch (_) {}
+          });
+          ctx2d.restore();
+
+          ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx2d.lineWidth = 1.5;
+          ctx2d.strokeRect(bx, by, bw, bh);
+        }
+      }
+
+      // Đánh dấu thước kẻ & đo độ để vẽ riêng có xoay góc ở bước 5
+      const rulerC = document.getElementById('ruler-ticks-canvas');
+      const protC = document.getElementById('protractor-canvas');
+      if (rulerC) drawnCanvases.add(rulerC);
+      if (protC) drawnCanvases.add(protC);
+
+      // 4. Vẽ các Canvas phụ nổi khác (Mô phỏng Vật lí Động, Đếm giờ, ...)
+      document.querySelectorAll('canvas').forEach((c) => {
+        if (!c || drawnCanvases.has(c) || c.width === 0 || c.height === 0) return;
+        drawnCanvases.add(c);
+        if (!isElementVisibleForRec(c)) return;
         const r = c.getBoundingClientRect();
-        if (r.width <= 1 || r.height <= 1) return;
         if (r.right < reg.x || r.left > reg.x + reg.w || r.bottom < reg.y || r.top > reg.y + reg.h) return;
-        const st = getComputedStyle(c);
-        if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return;
+        const dx = mapX(r.left);
+        const dy = mapY(r.top);
+        const dw = r.width * fit;
+        const dh = r.height * fit;
         try {
-          ctx2d.drawImage(c, (r.left - reg.x) * sx, (r.top - reg.y) * sy, r.width * sx, r.height * sy);
+          const pBg = c.parentElement ? getComputedStyle(c.parentElement).backgroundColor : '';
+          if (pBg && pBg !== 'rgba(0, 0, 0, 0)' && pBg !== 'transparent') {
+            ctx2d.fillStyle = pBg;
+            ctx2d.fillRect(dx, dy, dw, dh);
+          }
+          ctx2d.drawImage(c, dx, dy, dw, dh);
         } catch (_) {}
       });
 
+      // 5. Vẽ Thước kẻ 360° & Thước đo độ 180° (giữ đúng góc xoay thực tế!)
+      const rulerEl = document.getElementById('ThuocKeTuongTac');
+      if (rulerEl && rulerC && isElementVisibleForRec(rulerEl) && rulerC.width > 0) {
+        const rr = rulerEl.getBoundingClientRect();
+        const cx = mapX(rr.left + rr.width * 0.5);
+        const cy = mapY(rr.top + rr.height * 0.5);
+        const ang = parseRotationDeg(rulerEl) * (Math.PI / 180);
+        const rw = (rulerC.width || 660) * fit;
+        const rh = (rulerC.height || 68) * fit;
+        ctx2d.save();
+        ctx2d.translate(cx, cy);
+        ctx2d.rotate(ang);
+        ctx2d.fillStyle = 'rgba(224, 242, 254, 0.84)';
+        ctx2d.strokeStyle = 'rgba(3, 105, 161, 0.8)';
+        ctx2d.lineWidth = 1.5;
+        ctx2d.fillRect(-rw * 0.5, -rh * 0.5, rw, rh);
+        ctx2d.strokeRect(-rw * 0.5, -rh * 0.5, rw, rh);
+        try { ctx2d.drawImage(rulerC, -rw * 0.5, -rh * 0.5, rw, rh); } catch (_) {}
+        ctx2d.restore();
+      }
+
+      const protEl = document.getElementById('ThuocDoDoTuongTac');
+      if (protEl && protC && isElementVisibleForRec(protEl) && protC.width > 0) {
+        const pr = protEl.getBoundingClientRect();
+        const cx = mapX(pr.left + pr.width * 0.5);
+        const cy = mapY(pr.top + pr.height * 0.5);
+        const ang = parseRotationDeg(protEl) * (Math.PI / 180);
+        const pw = (protC.width || 320) * fit;
+        const ph = (protC.height || 175) * fit;
+        ctx2d.save();
+        ctx2d.translate(cx, cy);
+        ctx2d.rotate(ang);
+        try { ctx2d.drawImage(protC, -pw * 0.5, -ph * 0.5, pw, ph); } catch (_) {}
+        ctx2d.restore();
+      }
+
+      // 6. Vẽ Bong bóng Webcam nổi (kèm nền ảo AI + viền trắng sắc nét)
       if (state.camOn && bubbleEl && !bubbleEl.classList.contains('hidden')) {
         const useBgCanvas = bgCanvasEl && !bgCanvasEl.classList.contains('hidden') && bgCanvasEl.width > 0;
         const camSrc = useBgCanvas ? bgCanvasEl : (videoEl && videoEl.readyState >= 2 ? videoEl : null);
         if (camSrc) {
           const br = bubbleEl.getBoundingClientRect();
-          const bx = (br.left - reg.x) * sx;
-          const by = (br.top - reg.y) * sy;
-          const bw = br.width * sx;
-          const bh = br.height * sy;
+          const bx = mapX(br.left);
+          const by = mapY(br.top);
+          const bw = br.width * fit;
+          const bh = br.height * fit;
+          const buildPath = () => {
+            ctx2d.beginPath();
+            if (state.prefs.shape === 'circle') {
+              ctx2d.arc(bx + bw / 2, by + bh / 2, Math.min(bw, bh) / 2, 0, Math.PI * 2);
+            } else {
+              const rad = (state.prefs.shape === 'wide' ? 16 : 22) * fit;
+              ctx2d.roundRect ? ctx2d.roundRect(bx, by, bw, bh, rad) : ctx2d.rect(bx, by, bw, bh);
+            }
+          };
+
           ctx2d.save();
-          ctx2d.beginPath();
-          if (state.prefs.shape === 'circle') {
-            ctx2d.arc(bx + bw / 2, by + bh / 2, Math.min(bw, bh) / 2, 0, Math.PI * 2);
-          } else {
-            const rad = (state.prefs.shape === 'wide' ? 16 : 22) * sx;
-            ctx2d.roundRect ? ctx2d.roundRect(bx, by, bw, bh, rad) : ctx2d.rect(bx, by, bw, bh);
-          }
+          buildPath();
           ctx2d.clip();
+          const sw = camSrc.videoWidth || camSrc.width || bw;
+          const sh = camSrc.videoHeight || camSrc.height || bh;
+          const cov = Math.max(bw / Math.max(1, sw), bh / Math.max(1, sh));
+          const dw = sw * cov;
+          const dh = sh * cov;
+          const dx = bx + (bw - dw) * 0.5;
+          const dy = by + (bh - dh) * 0.5;
           if (!useBgCanvas && state.prefs.mirror) {
             ctx2d.translate(bx + bw, by);
             ctx2d.scale(-1, 1);
-            ctx2d.drawImage(camSrc, 0, 0, bw, bh);
+            ctx2d.drawImage(camSrc, (bw - dw) * 0.5, (bh - dh) * 0.5, dw, dh);
           } else {
-            ctx2d.drawImage(camSrc, bx, by, bw, bh);
+            ctx2d.drawImage(camSrc, dx, dy, dw, dh);
           }
+          ctx2d.restore();
+
+          ctx2d.save();
+          buildPath();
+          ctx2d.lineWidth = Math.max(2, 3.2 * fit);
+          ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+          ctx2d.stroke();
+          ctx2d.restore();
+        }
+      }
+
+      // 7. Vẽ con trỏ chỉ bài / đầu bút laser mềm (tự ẩn sau 3,5 giây không di chuyển)
+      const pt = state.recPointer;
+      if (pt && pt.ts > 0 && (Date.now() - pt.ts) < 3500) {
+        if (pt.x >= reg.x && pt.x <= reg.x + reg.w && pt.y >= reg.y && pt.y <= reg.y + reg.h) {
+          const px = mapX(pt.x);
+          const py = mapY(pt.y);
+          const rDot = (pt.down ? 6 : 5) * Math.max(0.9, Math.min(1.4, fit));
+          ctx2d.save();
+          ctx2d.beginPath();
+          ctx2d.arc(px, py, rDot + 2.5, 0, Math.PI * 2);
+          ctx2d.fillStyle = pt.down ? 'rgba(239, 68, 68, 0.28)' : 'rgba(239, 68, 68, 0.16)';
+          ctx2d.fill();
+
+          ctx2d.beginPath();
+          ctx2d.arc(px, py, rDot, 0, Math.PI * 2);
+          ctx2d.fillStyle = pt.down ? '#EF4444' : 'rgba(239, 68, 68, 0.78)';
+          ctx2d.fill();
+          ctx2d.lineWidth = 1.6;
+          ctx2d.strokeStyle = '#FFFFFF';
+          ctx2d.stroke();
           ctx2d.restore();
         }
       }
@@ -1798,8 +2105,8 @@
 
     drawBoard();
     state.recCropCanvas = canvas;
-    state.recCropTimerId = setInterval(drawBoard, 40);
-    return canvas.captureStream(25);
+    state.recCropTimerId = setInterval(drawBoard, 33);
+    return canvas.captureStream(30);
   }
 
   function buildMixedRecordingAudioTrack(displayStream, audioMode) {
@@ -1912,20 +2219,32 @@
     let videoTrack = null;
     const is720 = state.prefs.recQuality === '720p';
 
-    if (supportsDisplayMedia()) {
+    // Chế độ "Trang NKPDF" (tab) và "Vùng chọn" (khi không cần thu âm máy tính) dùng QUAY TRỰC TIẾP CANVAS NỘI BỘ:
+    // -> XÓA SỔ 100% dải trắng "Đang chia sẻ thẻ này với..." của Chrome/Edge trên app PWA và không hiện hộp thoại hỏi chia sẻ!
+    const useDirectBoardCapture = !supportsDisplayMedia()
+      || mode === 'tab'
+      || (mode === 'region' && !needSysAudio);
+    state.recUsingDirectCanvas = useDirectBoardCapture;
+
+    if (useDirectBoardCapture) {
+      if (mode === 'tab' && needSysAudio && supportsDisplayMedia()) {
+        showToastSafe('💡 Chế độ Trang NKPDF quay sạch (không thanh trắng Chrome) với Micro. Cần thu âm máy tính hãy chọn chế độ Màn hình.');
+      }
+      const boardStream = createBoardCompositeVideoStream(mode === 'region' ? regionRect : null);
+      videoTrack = boardStream.getVideoTracks()[0];
+      if (mode === 'region' && regionRect) state.recActiveRegion = regionRect;
+    } else {
       const displayConstraints = {
         video: {
           frameRate: { ideal: 30, max: 30 },
           width: { ideal: is720 ? 1280 : 1920 },
           height: { ideal: is720 ? 720 : 1080 }
         },
-        audio: needSysAudio ? { echoCancellation: false, noiseSuppression: false } : false
+        audio: needSysAudio ? { echoCancellation: false, noiseSuppression: false } : false,
+        selfBrowserSurface: 'include'
       };
-      if (mode === 'region' || mode === 'tab') {
+      if (mode === 'region') {
         displayConstraints.preferCurrentTab = true;
-        displayConstraints.selfBrowserSurface = 'include';
-      } else {
-        displayConstraints.selfBrowserSurface = 'include';
       }
 
       try {
@@ -1963,10 +2282,6 @@
       } else {
         videoTrack = rawVTrack;
       }
-    } else {
-      const boardStream = createBoardCompositeVideoStream(mode === 'region' ? regionRect : null);
-      videoTrack = boardStream.getVideoTracks()[0];
-      if (mode === 'region' && regionRect) state.recActiveRegion = regionRect;
     }
 
     if (!videoTrack) {
@@ -2639,6 +2954,13 @@
     document.getElementById('nk-rec-actions-idle')?.classList.toggle('hidden', isLiveRec);
     document.getElementById('nk-rec-actions-live')?.classList.toggle('hidden', !isLiveRec);
 
+    const cleanNote = document.getElementById('nk-rec-clean-note');
+    if (cleanNote) {
+      const isDirect = state.prefs.recMode === 'tab'
+        || (state.prefs.recMode === 'region' && state.prefs.recAudio !== 'sys' && state.prefs.recAudio !== 'mic_sys');
+      cleanNote.classList.toggle('hidden', !isDirect || !supportsDisplayMedia());
+    }
+
     const pDot = document.getElementById('nk-rec-panel-dot');
     const pStatus = document.getElementById('nk-rec-panel-status');
     const pPauseBtn = document.getElementById('nk-btn-rec-pause');
@@ -3202,6 +3524,28 @@
       if (state.popoverOpen) positionPopover(btnTopStudio);
     });
 
+    // Theo dõi tọa độ con trỏ/bút cực nhẹ để vẽ chấm chỉ bài laser mềm khi quay trực tiếp Trang NKPDF
+    window.addEventListener('pointermove', (e) => {
+      if (state.recState !== 'recording' || !state.recUsingDirectCanvas) return;
+      state.recPointer.x = e.clientX;
+      state.recPointer.y = e.clientY;
+      state.recPointer.ts = Date.now();
+    }, { passive: true });
+    window.addEventListener('pointerdown', (e) => {
+      if (state.recState !== 'recording' || !state.recUsingDirectCanvas) return;
+      state.recPointer.x = e.clientX;
+      state.recPointer.y = e.clientY;
+      state.recPointer.down = true;
+      state.recPointer.ts = Date.now();
+    }, { passive: true });
+    window.addEventListener('pointerup', () => {
+      state.recPointer.down = false;
+    }, { passive: true });
+    window.addEventListener('pointerleave', () => {
+      state.recPointer.down = false;
+      state.recPointer.ts = 0;
+    }, { passive: true });
+
     window.addEventListener('pagehide', () => {
       cleanupRecorderPipeline();
       stopCameraTracks();
@@ -3240,6 +3584,8 @@
         micOn: state.micOn,
         spkOn: state.spkOn,
         bgMode: state.prefs.bgMode,
+        recMode: state.prefs.recMode,
+        recUsingDirectCanvas: state.recUsingDirectCanvas,
         recState: state.recState,
         recElapsedMs: getRecElapsedMs(),
         recFormat: state.recFormat
