@@ -1,11 +1,12 @@
-const CACHE_NAME = 'nkpdf-ipad-v20261228.154829';
-const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261228.154829';
+const CACHE_NAME = 'nkpdf-ipad-v20261228.160431';
+const RUBIK_CACHE_NAME = 'nkpdf-rubik-v20261228.160431';
 const ASSETS = [
   './',
   './index.html',
   './tv.html',
   './styles.css',
   './icons_nkpdf.js',
+  './pwa_telemetry.js',
   './dynamics/core.js',
   './dynamics/renderer.js',
   './dynamics/panel.js',
