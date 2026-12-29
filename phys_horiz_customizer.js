@@ -285,16 +285,22 @@
 
     var backdrop = document.createElement('div');
     backdrop.className = 'nk-horiz-customizer-backdrop';
-    ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown'].forEach(function (evN) {
-      backdrop.addEventListener(evN, function (ev) { ev.stopPropagation(); });
-    });
-    backdrop.addEventListener('click', function (ev) {
-      if (ev.target === backdrop) backdrop.remove();
-    });
 
     var dlg = document.createElement('div');
     dlg.className = 'nk-horiz-customizer-modal';
+    ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown'].forEach(function (evN) {
+      dlg.addEventListener(evN, function (ev) { ev.stopPropagation(); });
+    });
     backdrop.appendChild(dlg);
+
+    var modalPos = null;
+    function applyModalPos() {
+      if (!modalPos) return;
+      dlg.style.position = 'fixed';
+      dlg.style.left = modalPos.left + 'px';
+      dlg.style.top = modalPos.top + 'px';
+      dlg.style.margin = '0';
+    }
 
     var dragState = null;
 
@@ -367,13 +373,14 @@
       var activeProf = getActiveProfile(st);
       var z = getCurrentZones();
 
-      // Header
+      // Header (draggable so teacher can move customizer anywhere to watch live horizontal bar)
       var hdr = document.createElement('div');
       hdr.className = 'nk-hc-hdr';
+      hdr.title = 'Kéo thanh tiêu đề để di chuyển hộp thoại';
       var titleBox = document.createElement('div');
       titleBox.innerHTML =
-        '<div class="nk-hc-title">🎛 Tùy chỉnh Bảng Điều Khiển Ngang</div>' +
-        '<div class="nk-hc-sub">Tự chọn công cụ hiển thị, kéo thả hoặc bấm nút để xếp Dòng 1 / Dòng 2 (xem trực tiếp &amp; tự lưu)</div>';
+        '<div class="nk-hc-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2" fill="currentColor"/></svg><span>Tùy chỉnh Bảng Điều Khiển Ngang</span></div>' +
+        '<div class="nk-hc-sub">Bấm nút hoặc kéo thả để xếp Dòng 1 / Dòng 2 — bảng bên dưới cập nhật trực tiếp &amp; tự lưu</div>';
       var bX = document.createElement('button');
       bX.type = 'button';
       bX.className = 'nk-hc-icon-btn';
@@ -382,7 +389,34 @@
       bX.addEventListener('click', function () { backdrop.remove(); });
       hdr.appendChild(titleBox);
       hdr.appendChild(bX);
+      hdr.addEventListener('pointerdown', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+        ev.preventDefault();
+        var rect = dlg.getBoundingClientRect();
+        var ox = ev.clientX - rect.left;
+        var oy = ev.clientY - rect.top;
+        modalPos = { left: Math.round(rect.left), top: Math.round(rect.top) };
+        applyModalPos();
+        var onMove = function (mv) {
+          var maxL = Math.max(8, window.innerWidth - dlg.offsetWidth - 8);
+          var maxT = Math.max(8, window.innerHeight - dlg.offsetHeight - 8);
+          modalPos = {
+            left: Math.round(Math.max(8, Math.min(maxL, mv.clientX - ox))),
+            top: Math.round(Math.max(8, Math.min(maxT, mv.clientY - oy))),
+          };
+          applyModalPos();
+        };
+        var onUp = function () {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
       dlg.appendChild(hdr);
+      applyModalPos();
 
       // Profile row (Per-teacher profile selector + Add + Rename + Delete + Export/Import)
       var profBar = document.createElement('div');
