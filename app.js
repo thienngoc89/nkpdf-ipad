@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261228.160431').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261229.143507').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -805,6 +805,7 @@
 
   function closePhysCtrlPanel() {
     document.querySelectorAll('.nk-horiz-popover').forEach((p) => p.remove());
+    document.querySelectorAll('.nk-horiz-customizer-backdrop').forEach((p) => p.remove());
     if (physCtrlPanelEl) physCtrlPanelEl.style.display = 'none';
     physCtrlTarget = null;
   }
@@ -960,12 +961,17 @@
     origWrap.style.display = 'none';
     origNodes.forEach((n) => origWrap.appendChild(n));
 
+    const C = (typeof window !== 'undefined' && window.NKPhysHorizCustomizer) ? window.NKPhysHorizCustomizer : null;
+    const curObj = (typeof physCtrlTarget !== 'undefined' && physCtrlTarget) ? physCtrlTarget.obj : null;
+    const modelKey = getPhysTemplateModelKey(curObj);
+    const modelTitle = (el._titleSpan && el._titleSpan.textContent) ? el._titleSpan.textContent : 'Mô hình hiện tại';
+
     const row1 = document.createElement('div');
     row1.className = 'nk-horiz-row';
     const row2 = document.createElement('div');
     row2.className = 'nk-horiz-row';
 
-    // 1. Kéo thả di chuyển thanh ngang
+    // 1. Kéo thả di chuyển thanh ngang (luôn cố định ở đầu Dòng 1)
     const grip = document.createElement('div');
     grip.className = 'nk-horiz-grip';
     grip.title = 'Kéo để di chuyển thanh điều khiển';
@@ -992,7 +998,6 @@
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     });
-    row1.appendChild(grip);
 
     // Thu thập các phần tử điều khiển từ DOM gốc (giữ nguyên closure & sự kiện)
     const allButtons = Array.from(origWrap.querySelectorAll('button'));
@@ -1007,8 +1012,8 @@
 
     const isSpeedChip = (txt) => /^\d+(\.\d+)?×$/.test(txt);
     const isModePresetBtn = (txt) => /^(D\d+\b|(?:🎯|🚀|⬆|⬇|🏐|🪟|✈️|🔓)?\s*\d+\.)/i.test(txt);
-    const isPlaybackBtn = (txt) => !isModePresetBtn(txt) && (/chạy|tạm dừng|dừng|bước|đặt lại|mặc định|ném|reset|phát|⏮|⏭|\bt\s*=\s*0\b|\bSK\b|lùi|tiến|điểm đặc biệt/i.test(txt) || txt.startsWith('↺')) && !isSpeedChip(txt) && !/mô phỏng/i.test(txt);
-    const isQuickToggleBtn = (txt) => !isModePresetBtn(txt) && (txt.includes(':') || /hiện kq|ẩn kq|đồ thị|ngừng lực|hiện φ|ẩn φ|lưới|trục|vectơ|vẽ/i.test(txt));
+    const isPlaybackBtn = (txt) => !isModePresetBtn(txt) && (/chạy|tạm dừng|dừng|bước|đặt lại|mặc định|ném|reset|phát|dao động|về vtcb|nấc đặc biệt|⏮|⏭|\bt\s*=\s*0\b|\bSK\b|lùi|tiến|điểm đặc biệt/i.test(txt) || txt.startsWith('↺')) && !isSpeedChip(txt) && !/mô phỏng/i.test(txt);
+    const isQuickToggleBtn = (txt) => !isModePresetBtn(txt) && (/^[☑☐]/.test(txt) || txt.includes(':') || /hiện kq|ẩn kq|đồ thị|ngừng lực|hiện φ|ẩn φ|hiện lực|ẩn lực|hiện độ|ẩn độ|lưới|trục|vectơ|vẽ/i.test(txt));
 
     const playbackBtns = [];
     const quickToggleBtns = [];
@@ -1059,10 +1064,44 @@
       return nb;
     };
 
-    // 2. Nút Chạy / Bước / Đặt lại (Dòng 1)
-    playbackBtns.forEach((b) => row1.appendChild(makeProxyBtn(b)));
+    const usedIds = new Set();
+    const allocId = (base) => {
+      const clean = String(base || 'item');
+      if (!usedIds.has(clean)) { usedIds.add(clean); return clean; }
+      let n = 2;
+      while (usedIds.has(`${clean}_${n}`)) n++;
+      const res = `${clean}_${n}`;
+      usedIds.add(res);
+      return res;
+    };
 
-    // 3. Các tham số dạng nút lên/xuống nhỏ gọn (Dòng 2: đưa tham số vật lí lên trước, Tốc độ ra sau cùng)
+    const friendlyPlaybackLabel = (baseId, rawTxt) => {
+      if (baseId === 'pb_play') return '▶ Chạy / Tạm dừng';
+      if (baseId === 'pb_prev') return '⏮ Lùi bước';
+      if (baseId === 'pb_next') return '⏭ Tiến bước';
+      if (baseId === 'pb_t0') return '↺ Về t = 0';
+      if (baseId === 'pb_event') return '⏸ SK (Dừng sự kiện)';
+      if (baseId === 'pb_reset') return '↺ Mặc định / Đặt lại';
+      return rawTxt || 'Điều khiển';
+    };
+
+    const customItems = [];
+
+    // 2. Các nút Chạy / Bước / Đặt lại (mặc định Dòng 1)
+    playbackBtns.forEach((b, idx) => {
+      const rawTxt = (b.textContent || '').trim();
+      const baseId = C ? C.classifyPlaybackId(rawTxt) : `pb_${idx}`;
+      customItems.push({
+        id: allocId(baseId),
+        label: friendlyPlaybackLabel(baseId, rawTxt),
+        category: 'playback',
+        defaultZone: 'row1',
+        node: makeProxyBtn(b),
+        origBtn: b,
+      });
+    });
+
+    // 3. Các tham số dạng nút lên/xuống nhỏ gọn (mặc định Dòng 2: tham số vật lí trước, Tốc độ sau)
     const speedPills = [];
     const paramPills = [];
     allRanges.forEach((inp) => {
@@ -1080,13 +1119,14 @@
       const minusBtn = stepBtns.find((b) => /[−\-]/.test(b.textContent || '')) || stepBtns[0] || null;
       const plusBtn = stepBtns.find((b) => /\+/.test(b.textContent || '')) || (stepBtns.length > 1 ? stepBtns[stepBtns.length - 1] : null);
 
+      const shortLbl = shortPhysParamLabel(lblText);
       const pill = document.createElement('div');
       pill.className = 'nk-horiz-param';
       pill.title = lblText || 'Tham số';
 
       const lblEl = document.createElement('span');
       lblEl.className = 'nk-horiz-param-lbl';
-      lblEl.textContent = shortPhysParamLabel(lblText);
+      lblEl.textContent = shortLbl;
 
       const valEl = document.createElement('span');
       valEl.className = 'nk-horiz-param-val';
@@ -1128,13 +1168,12 @@
       pill.appendChild(valEl);
       pill.appendChild(btnDown);
       pill.appendChild(btnUp);
-      if (/tốc độ/i.test(lblText)) speedPills.push(pill);
-      else paramPills.push(pill);
+      const entry = { pill, lblText, shortLbl };
+      if (/tốc độ/i.test(lblText)) speedPills.push(entry);
+      else paramPills.push(entry);
     });
-    paramPills.forEach((p) => row2.appendChild(p));
-    speedPills.forEach((p) => row2.appendChild(p));
 
-    // 4. Nút Dọc (quay lại bảng dọc đầy đủ - Dòng 1)
+    // 4. Nút Dọc (quay lại bảng dọc đầy đủ - mặc định Dòng 1)
     if (el._btnOrient) {
       const bVert = document.createElement('button');
       bVert.type = 'button';
@@ -1144,19 +1183,20 @@
       bVert.style.background = 'rgba(2,132,199,0.42)';
       bVert.style.borderColor = 'rgba(56,189,248,0.65)';
       bVert.addEventListener('click', (e) => { e.stopPropagation(); el._btnOrient.click(); });
-      row1.appendChild(bVert);
+      customItems.push({
+        id: allocId('sys_orient'),
+        label: '⬍ Dọc (Đổi bảng dọc)',
+        category: 'system',
+        defaultZone: 'row1',
+        node: bVert,
+        onPopClick: () => el._btnOrient.click(),
+      });
     }
 
-    // 5. Nút Chuyển mô hình / Chế độ (gom các kịch bản con & dropdown vào 1 popover gọn - Dòng 1)
+    // 5. Nút Chuyển mô hình / Chế độ (gom các kịch bản con & dropdown vào 1 popover gọn - mặc định Dòng 1)
+    let openModelPopover = null;
     if (modeBtns.length > 0 || allSelects.length > 0) {
-      const bModel = document.createElement('button');
-      bModel.type = 'button';
-      bModel.className = 'nk-horiz-btn';
-      bModel.textContent = '🔄 Chuyển mô hình ▾';
-      bModel.style.background = '#334155';
-      bModel.style.borderColor = 'rgba(250,204,21,0.55)';
-      bModel.addEventListener('click', (e) => {
-        e.stopPropagation();
+      openModelPopover = (anchorEl) => {
         const existing = document.querySelector('.nk-horiz-popover');
         if (existing) { existing.remove(); return; }
         const pop = document.createElement('div');
@@ -1187,76 +1227,229 @@
           pop.appendChild(grid);
         }
         document.body.appendChild(pop);
-        const br = bModel.getBoundingClientRect();
+        const br = anchorEl.getBoundingClientRect();
         const pr = pop.getBoundingClientRect();
         const left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, br.left));
         const top = (br.top - pr.height - 8 >= 8) ? (br.top - pr.height - 8) : (br.bottom + 8);
         pop.style.left = Math.round(left) + 'px';
         pop.style.top = Math.round(top) + 'px';
+      };
+
+      const bModel = document.createElement('button');
+      bModel.type = 'button';
+      bModel.className = 'nk-horiz-btn';
+      bModel.textContent = '🔄 Chuyển mô hình ▾';
+      bModel.style.background = '#334155';
+      bModel.style.borderColor = 'rgba(250,204,21,0.55)';
+      bModel.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openModelPopover(bModel);
       });
-      row1.appendChild(bModel);
+      customItems.push({
+        id: allocId('sys_model'),
+        label: '🔄 Chuyển mô hình',
+        category: 'system',
+        defaultZone: 'row1',
+        node: bModel,
+        onPopClick: () => openModelPopover(bOpts),
+      });
     }
 
-    // 6. Giữ các nút hay dùng nhất trên dòng 1 (Ngừng lực ngay, Lực, Chiếu, Đồ thị, Trục Oxy) & gom Hiện số liệu + các nút phụ vào popover '⚙'
+    // 6. Các nút bật/tắt nhanh: nút chính mặc định Dòng 1, nút phụ mặc định Ẩn (nằm trong ⚙, thầy có thể kéo ra Dòng 1/2 tùy ý)
     const isPrimaryQuickBtn = (b) => {
       const t = (b.textContent || '').trim();
       return /oxy|ngừng lực|bật lại|lực:\s*(bật|tắt)|chiếu|đồ thị|đáp số|bài tập|vân tối|vùng mn|2 vân trùng/i.test(t);
     };
     const primaryQuickBtns = quickToggleBtns.filter(isPrimaryQuickBtn);
     const extraQuickBtns = quickToggleBtns.filter((b) => !isPrimaryQuickBtn(b));
-    primaryQuickBtns.forEach((pb) => row1.appendChild(makeProxyBtn(pb)));
-    if (extraQuickBtns.length > 0 || el._btnHideData) {
-      const bOpts = document.createElement('button');
-      bOpts.type = 'button';
-      bOpts.className = 'nk-horiz-btn';
-      bOpts.textContent = '⚙';
-      bOpts.title = 'Hiển thị';
-      bOpts.style.background = '#334155';
-      bOpts.style.borderColor = 'rgba(148,163,184,0.45)';
-      bOpts.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const existing = document.querySelector('.nk-horiz-popover');
-        if (existing) { existing.remove(); return; }
-        const pop = document.createElement('div');
-        pop.className = 'nk-horiz-popover';
-        ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((evN) => {
-          pop.addEventListener(evN, (ev) => ev.stopPropagation());
+
+    const pushQuickToggle = (btn, zone, idx) => {
+      const rawTxt = (btn.textContent || '').trim();
+      const baseId = C ? C.classifyQuickBtnId(rawTxt) : `q_${zone}_${idx}`;
+      const cleanLbl = rawTxt
+        .replace(/:\s*(Bật|Tắt|Hiện|Ẩn)$/i, '')
+        .replace(/^[☑☐]\s*/, '')
+        .trim() || rawTxt;
+      customItems.push({
+        id: allocId(baseId),
+        label: cleanLbl,
+        category: 'toggle',
+        defaultZone: zone,
+        node: makeProxyBtn(btn),
+        origBtn: btn,
+      });
+    };
+    primaryQuickBtns.forEach((pb, i) => pushQuickToggle(pb, 'row1', i));
+    extraQuickBtns.forEach((eb, i) => pushQuickToggle(eb, 'hidden', i));
+
+    // Nút Ẩn/Hiện số liệu (mặc định nằm trong ⚙, thầy có thể đưa thẳng ra Dòng 1 hoặc Dòng 2)
+    let syncDataDirect = null;
+    if (el._btnHideData) {
+      const bDataDirect = document.createElement('button');
+      bDataDirect.type = 'button';
+      bDataDirect.className = 'nk-horiz-btn';
+      syncDataDirect = () => {
+        bDataDirect.textContent = el._btnHideData.textContent;
+        bDataDirect.title = el._btnHideData.title || 'Ẩn / Hiện bảng số liệu';
+        bDataDirect.style.background = el._btnHideData.style.background || 'rgba(148,163,184,0.22)';
+        bDataDirect.style.borderColor = el._btnHideData.style.borderColor || 'rgba(148,163,184,0.45)';
+      };
+      syncDataDirect();
+      bDataDirect.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        el._btnHideData.click();
+        syncDataDirect();
+      });
+      customItems.push({
+        id: allocId('sys_hide_data'),
+        label: '📊 Ẩn / Hiện số liệu',
+        category: 'toggle',
+        defaultZone: 'hidden',
+        node: bDataDirect,
+        isHideData: true,
+      });
+    }
+
+    let currentHiddenItems = [];
+    let applyCurrentLayout = () => {};
+    const openCustomizer = () => {
+      if (!C) return;
+      C.openCustomizerModal({
+        items: customItems,
+        modelKey,
+        modelTitle,
+        onApply: () => applyCurrentLayout(),
+      });
+    };
+
+    // Nút ⚙ (luôn hiển thị — chống khóa cứng, chứa nút Tùy chỉnh bố cục + toàn bộ công cụ đang ẩn)
+    const bOpts = document.createElement('button');
+    bOpts.type = 'button';
+    bOpts.className = 'nk-horiz-btn';
+    bOpts.textContent = '⚙';
+    bOpts.title = 'Tùy chọn hiển thị, công cụ đang ẩn & sắp xếp Dòng 1 / Dòng 2';
+    bOpts.style.background = '#334155';
+    bOpts.style.borderColor = 'rgba(148,163,184,0.45)';
+    bOpts.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const existing = document.querySelector('.nk-horiz-popover');
+      if (existing) { existing.remove(); return; }
+      const pop = document.createElement('div');
+      pop.className = 'nk-horiz-popover';
+      ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((evN) => {
+        pop.addEventListener(evN, (ev) => ev.stopPropagation());
+      });
+
+      if (C) {
+        const bCustPop = document.createElement('button');
+        bCustPop.type = 'button';
+        bCustPop.className = 'nk-horiz-btn';
+        bCustPop.textContent = '🎛 Tùy chỉnh Dòng 1 / Dòng 2 (Hồ sơ GV)';
+        bCustPop.style.cssText = 'width:100%;justify-content:center;background:rgba(99,102,241,0.45);border-color:rgba(129,140,248,0.75);';
+        bCustPop.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          pop.remove();
+          openCustomizer();
         });
+        pop.appendChild(bCustPop);
+      }
+
+      const hiddenBtns = currentHiddenItems.filter((it) => it.category !== 'param');
+      const hiddenParams = currentHiddenItems.filter((it) => it.category === 'param');
+
+      if (hiddenBtns.length > 0) {
         const grid = document.createElement('div');
         grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
-        if (el._btnHideData) {
-          const bData = document.createElement('button');
-          bData.type = 'button';
-          bData.className = 'nk-horiz-btn';
-          const syncDataBtn = () => {
-            bData.textContent = el._btnHideData.textContent;
-            bData.style.background = el._btnHideData.style.background || 'rgba(148,163,184,0.22)';
-            bData.style.borderColor = el._btnHideData.style.borderColor || 'rgba(148,163,184,0.45)';
-          };
-          syncDataBtn();
-          bData.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            el._btnHideData.click();
-            syncDataBtn();
-            pop.remove();
-          });
-          grid.appendChild(bData);
-        }
-        extraQuickBtns.forEach((eb) => {
-          const cb = makeProxyBtn(eb);
-          cb.addEventListener('click', () => pop.remove());
-          grid.appendChild(cb);
+        hiddenBtns.forEach((it) => {
+          if (it.isHideData && el._btnHideData) {
+            const bData = document.createElement('button');
+            bData.type = 'button';
+            bData.className = 'nk-horiz-btn';
+            const syncBtn = () => {
+              bData.textContent = el._btnHideData.textContent;
+              bData.style.background = el._btnHideData.style.background || 'rgba(148,163,184,0.22)';
+              bData.style.borderColor = el._btnHideData.style.borderColor || 'rgba(148,163,184,0.45)';
+            };
+            syncBtn();
+            bData.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              el._btnHideData.click();
+              syncBtn();
+              if (syncDataDirect) syncDataDirect();
+              pop.remove();
+            });
+            grid.appendChild(bData);
+          } else if (it.origBtn) {
+            const cb = makeProxyBtn(it.origBtn);
+            cb.addEventListener('click', () => pop.remove());
+            grid.appendChild(cb);
+          } else if (typeof it.onPopClick === 'function') {
+            const cb = document.createElement('button');
+            cb.type = 'button';
+            cb.className = 'nk-horiz-btn';
+            cb.textContent = it.node ? it.node.textContent : it.label;
+            cb.style.background = (it.node && it.node.style.background) || '#334155';
+            if (it.node && it.node.style.borderColor) cb.style.borderColor = it.node.style.borderColor;
+            cb.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              pop.remove();
+              it.onPopClick();
+            });
+            grid.appendChild(cb);
+          }
         });
         pop.appendChild(grid);
-        document.body.appendChild(pop);
-        const br = bOpts.getBoundingClientRect();
-        const pr = pop.getBoundingClientRect();
-        const left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, br.left));
-        const top = (br.top - pr.height - 8 >= 8) ? (br.top - pr.height - 8) : (br.bottom + 8);
-        pop.style.left = Math.round(left) + 'px';
-        pop.style.top = Math.round(top) + 'px';
+      }
+
+      if (hiddenParams.length > 0) {
+        const pLbl = document.createElement('div');
+        pLbl.style.cssText = 'font-size:10.5px;color:#94A3B8;font-weight:700;margin-top:2px;';
+        pLbl.textContent = 'Tham số đang ẩn:';
+        pop.appendChild(pLbl);
+        const pGrid = document.createElement('div');
+        pGrid.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+        hiddenParams.forEach((it) => pGrid.appendChild(it.node));
+        pop.appendChild(pGrid);
+      }
+
+      document.body.appendChild(pop);
+      const br = bOpts.getBoundingClientRect();
+      const pr = pop.getBoundingClientRect();
+      const left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, br.left));
+      const top = (br.top - pr.height - 8 >= 8) ? (br.top - pr.height - 8) : (br.bottom + 8);
+      pop.style.left = Math.round(left) + 'px';
+      pop.style.top = Math.round(top) + 'px';
+    });
+    customItems.push({
+      id: allocId('sys_opts'),
+      label: '⚙ Menu tùy chọn & Công cụ ẩn',
+      category: 'system',
+      defaultZone: 'row1',
+      lockedVisible: true,
+      node: bOpts,
+    });
+
+    // Nút 🎛 Tùy chỉnh bố cục nhanh (mặc định trên Dòng 1 — thầy có thể ẩn nếu muốn vì luôn có trong ⚙)
+    if (C) {
+      const bCustomize = document.createElement('button');
+      bCustomize.type = 'button';
+      bCustomize.className = 'nk-horiz-btn';
+      bCustomize.textContent = '🎛';
+      bCustomize.title = 'Tùy chỉnh sắp xếp công cụ Dòng 1 / Dòng 2 theo từng giáo viên';
+      bCustomize.style.background = 'rgba(99,102,241,0.38)';
+      bCustomize.style.borderColor = 'rgba(129,140,248,0.68)';
+      bCustomize.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCustomizer();
       });
-      row1.appendChild(bOpts);
+      customItems.push({
+        id: allocId('sys_customize'),
+        label: '🎛 Nút Tùy chỉnh bố cục',
+        category: 'system',
+        defaultZone: 'row1',
+        node: bCustomize,
+        onPopClick: () => openCustomizer(),
+      });
     }
 
     // 7. Nút Mẫu làm bài (Mẫu 1–4 tự lưu cho mọi mô hình)
@@ -1269,13 +1462,40 @@
     bTpl.style.borderColor = 'rgba(56,189,248,0.6)';
     bTpl.addEventListener('click', (e) => {
       e.stopPropagation();
-      const curObj = (typeof physCtrlTarget !== 'undefined' && physCtrlTarget) ? physCtrlTarget.obj : null;
-      const curTitle = el._titleSpan ? el._titleSpan.textContent : '';
-      openPhysTemplatePopover(bTpl, curObj, curTitle);
+      const objNow = (typeof physCtrlTarget !== 'undefined' && physCtrlTarget) ? physCtrlTarget.obj : null;
+      const titleNow = el._titleSpan ? el._titleSpan.textContent : '';
+      openPhysTemplatePopover(bTpl, objNow, titleNow);
     });
-    row1.appendChild(bTpl);
+    customItems.push({
+      id: allocId('sys_tpl'),
+      label: '📝 Mẫu làm bài',
+      category: 'system',
+      defaultZone: 'row1',
+      node: bTpl,
+      onPopClick: () => {
+        const objNow = (typeof physCtrlTarget !== 'undefined' && physCtrlTarget) ? physCtrlTarget.obj : null;
+        const titleNow = el._titleSpan ? el._titleSpan.textContent : '';
+        openPhysTemplatePopover(bOpts, objNow, titleNow);
+      },
+    });
 
-    // 8. Nút đóng bảng điều khiển
+    // Đăng ký tất cả tham số vào customItems (mặc định Dòng 2, thầy có thể đưa lên Dòng 1 hoặc Ẩn)
+    paramPills.concat(speedPills).forEach((p, idx) => {
+      const baseId = C ? C.classifyParamId(p.lblText, p.shortLbl, idx) : `param_${idx}`;
+      const cleanFull = String(p.lblText || '').replace(/\([^)]*\)/g, '').trim();
+      const friendlyLbl = (cleanFull && cleanFull !== p.shortLbl)
+        ? `${p.shortLbl} — ${cleanFull}`
+        : (p.shortLbl || cleanFull || 'Tham số');
+      customItems.push({
+        id: allocId(baseId),
+        label: friendlyLbl,
+        category: 'param',
+        defaultZone: 'row2',
+        node: p.pill,
+      });
+    });
+
+    // 8. Nút đóng bảng điều khiển (luôn cố định ở cuối Dòng 1)
     const bClose = document.createElement('button');
     bClose.type = 'button';
     bClose.className = 'nk-horiz-btn';
@@ -1283,11 +1503,33 @@
     bClose.title = 'Đóng bảng điều khiển';
     bClose.style.background = 'rgba(148,163,184,0.18)';
     bClose.addEventListener('click', (e) => { e.stopPropagation(); closePhysCtrlPanel(); });
-    row1.appendChild(bClose);
+
+    applyCurrentLayout = () => {
+      const layout = C
+        ? C.resolveItemsLayout(customItems, modelKey)
+        : {
+            row1: customItems.filter((it) => it.defaultZone === 'row1'),
+            row2: customItems.filter((it) => it.defaultZone === 'row2'),
+            hidden: customItems.filter((it) => it.defaultZone === 'hidden'),
+          };
+      currentHiddenItems = layout.hidden || [];
+      if (syncDataDirect) syncDataDirect();
+      while (row1.firstChild) row1.removeChild(row1.firstChild);
+      while (row2.firstChild) row2.removeChild(row2.firstChild);
+      row1.appendChild(grip);
+      layout.row1.forEach((it) => row1.appendChild(it.node));
+      row1.appendChild(bClose);
+      layout.row2.forEach((it) => row2.appendChild(it.node));
+      row2.style.display = row2.childElementCount > 0 ? '' : 'none';
+      if (typeof clampPhysCtrlPanelToViewport === 'function') {
+        clampPhysCtrlPanelToViewport(el);
+      }
+    };
 
     body.appendChild(row1);
-    if (row2.childElementCount > 0) body.appendChild(row2);
+    body.appendChild(row2);
     body.appendChild(origWrap);
+    applyCurrentLayout();
   }
 
   function openPhysCtrlPanel(sid, obj) {
@@ -17028,7 +17270,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261228.160431';
+        rubikFrameEl.src = './rubik/index.html?v=20261229.143507';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
