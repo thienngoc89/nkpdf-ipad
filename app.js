@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261229.143507').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261229.144742').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -1193,9 +1193,59 @@
       });
     }
 
-    // 5. Nút Chuyển mô hình / Chế độ (gom các kịch bản con & dropdown vào 1 popover gọn - mặc định Dòng 1)
+    // 5. Nút Chuyển mô hình / Chế độ (mọi kịch bản con & dropdown đều có thể đưa thẳng ra Dòng 1 / Dòng 2 trong bộ tùy chỉnh!)
     let openModelPopover = null;
     if (modeBtns.length > 0 || allSelects.length > 0) {
+      // Đăng ký từng dropdown trong Chuyển mô hình như một công cụ tùy chỉnh được
+      allSelects.forEach((sel, idx) => {
+        const wrap = sel.parentElement;
+        let selLbl = '';
+        if (wrap) {
+          const firstDiv = wrap.querySelector('div, label, span');
+          if (firstDiv && !firstDiv.contains(sel)) selLbl = (firstDiv.textContent || '').trim();
+        }
+        const optTxt = (sel.options && sel.selectedIndex >= 0 && sel.options[sel.selectedIndex])
+          ? sel.options[sel.selectedIndex].textContent.trim()
+          : '';
+        const friendlyLbl = selLbl || (optTxt ? `Danh sách: ${optTxt}` : `Danh sách chọn ${idx + 1}`);
+        const baseId = C ? ('sel_' + C.slugifyKey(selLbl || ('select_' + idx))) : `sel_${idx}`;
+        const proxySel = sel.cloneNode(true);
+        proxySel.className = 'nk-horiz-select';
+        proxySel.value = sel.value;
+        proxySel.title = friendlyLbl;
+        ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((evN) => {
+          proxySel.addEventListener(evN, (ev) => ev.stopPropagation());
+        });
+        proxySel.addEventListener('change', () => {
+          sel.value = proxySel.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        customItems.push({
+          id: allocId(baseId),
+          label: `▾ ${friendlyLbl}`,
+          category: 'mode',
+          sourceGroup: 'model',
+          defaultZone: 'hidden',
+          node: proxySel,
+          origSelect: sel,
+        });
+      });
+
+      // Đăng ký từng nút trong Chuyển mô hình (Cơ bản, Nâng cao, 1. Ném ngang, 2. Ném xiên, Đặt góc tầm xa cực đại...)
+      modeBtns.forEach((mb, idx) => {
+        const rawTxt = (mb.textContent || '').trim();
+        const baseId = (C && C.classifyModeBtnId) ? C.classifyModeBtnId(rawTxt, idx) : `mode_${idx}`;
+        customItems.push({
+          id: allocId(baseId),
+          label: rawTxt,
+          category: 'mode',
+          sourceGroup: 'model',
+          defaultZone: 'hidden',
+          node: makeProxyBtn(mb),
+          origBtn: mb,
+        });
+      });
+
       openModelPopover = (anchorEl) => {
         const existing = document.querySelector('.nk-horiz-popover');
         if (existing) { existing.remove(); return; }
@@ -1204,8 +1254,14 @@
         ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((evN) => {
           pop.addEventListener(evN, (ev) => ev.stopPropagation());
         });
-        if (allSelects.length > 0) {
-          allSelects.forEach((sel) => {
+
+        const hiddenModelItems = currentHiddenItems.filter((it) => it.sourceGroup === 'model');
+        const hiddenSelects = hiddenModelItems.filter((it) => it.origSelect);
+        const hiddenModeBtns = hiddenModelItems.filter((it) => it.origBtn);
+
+        if (hiddenSelects.length > 0) {
+          hiddenSelects.forEach((it) => {
+            const sel = it.origSelect;
             const cloneSel = sel.cloneNode(true);
             cloneSel.value = sel.value;
             cloneSel.addEventListener('change', () => {
@@ -1216,16 +1272,36 @@
             pop.appendChild(cloneSel);
           });
         }
-        if (modeBtns.length > 0) {
+        if (hiddenModeBtns.length > 0) {
           const grid = document.createElement('div');
           grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
-          modeBtns.forEach((mb) => {
-            const cb = makeProxyBtn(mb);
+          hiddenModeBtns.forEach((it) => {
+            const cb = makeProxyBtn(it.origBtn);
             cb.addEventListener('click', () => pop.remove());
             grid.appendChild(cb);
           });
           pop.appendChild(grid);
+        } else if (hiddenSelects.length === 0) {
+          const emptyNote = document.createElement('div');
+          emptyNote.style.cssText = 'font-size:11px;color:#94A3B8;text-align:center;padding:4px 2px;';
+          emptyNote.textContent = 'Tất cả công cụ Chuyển mô hình đã được đưa ra Dòng 1 / Dòng 2.';
+          pop.appendChild(emptyNote);
         }
+
+        if (C) {
+          const bPinOut = document.createElement('button');
+          bPinOut.type = 'button';
+          bPinOut.className = 'nk-horiz-btn';
+          bPinOut.textContent = '📌 Chọn nút đưa ra Dòng 1 / Dòng 2...';
+          bPinOut.style.cssText = 'width:100%;justify-content:center;margin-top:2px;background:rgba(99,102,241,0.36);border-color:rgba(129,140,248,0.68);';
+          bPinOut.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            pop.remove();
+            openCustomizer('model');
+          });
+          pop.appendChild(bPinOut);
+        }
+
         document.body.appendChild(pop);
         const br = anchorEl.getBoundingClientRect();
         const pr = pop.getBoundingClientRect();
@@ -1312,17 +1388,18 @@
 
     let currentHiddenItems = [];
     let applyCurrentLayout = () => {};
-    const openCustomizer = () => {
+    const openCustomizer = (focusSection) => {
       if (!C) return;
       C.openCustomizerModal({
         items: customItems,
         modelKey,
         modelTitle,
+        focusSection: focusSection || null,
         onApply: () => applyCurrentLayout(),
       });
     };
 
-    // Nút ⚙ (luôn hiển thị — chống khóa cứng, chứa nút Tùy chỉnh bố cục + toàn bộ công cụ đang ẩn)
+    // Nút ⚙ (luôn hiển thị — chống khóa cứng, chứa nút Tùy chỉnh bố cục + toàn bộ công cụ đang ẩn ngoài Chuyển mô hình)
     const bOpts = document.createElement('button');
     bOpts.type = 'button';
     bOpts.className = 'nk-horiz-btn';
@@ -1344,7 +1421,7 @@
         const bCustPop = document.createElement('button');
         bCustPop.type = 'button';
         bCustPop.className = 'nk-horiz-btn';
-        bCustPop.textContent = '🎛 Tùy chỉnh Dòng 1 / Dòng 2 (Hồ sơ GV)';
+        bCustPop.textContent = '⚙ Tùy chỉnh Dòng 1 / Dòng 2 (Hồ sơ GV)';
         bCustPop.style.cssText = 'width:100%;justify-content:center;background:rgba(99,102,241,0.45);border-color:rgba(129,140,248,0.75);';
         bCustPop.addEventListener('click', (ev) => {
           ev.stopPropagation();
@@ -1354,7 +1431,7 @@
         pop.appendChild(bCustPop);
       }
 
-      const hiddenBtns = currentHiddenItems.filter((it) => it.category !== 'param');
+      const hiddenBtns = currentHiddenItems.filter((it) => it.category !== 'param' && it.sourceGroup !== 'model');
       const hiddenParams = currentHiddenItems.filter((it) => it.category === 'param');
 
       if (hiddenBtns.length > 0) {
@@ -1387,7 +1464,7 @@
             const cb = document.createElement('button');
             cb.type = 'button';
             cb.className = 'nk-horiz-btn';
-            cb.textContent = it.node ? it.node.textContent : it.label;
+            cb.textContent = it.node ? (it.node.textContent || it.label) : it.label;
             cb.style.background = (it.node && it.node.style.background) || '#334155';
             if (it.node && it.node.style.borderColor) cb.style.borderColor = it.node.style.borderColor;
             cb.addEventListener('click', (ev) => {
@@ -1429,22 +1506,22 @@
       node: bOpts,
     });
 
-    // Nút 🎛 Tùy chỉnh bố cục nhanh (mặc định trên Dòng 1 — thầy có thể ẩn nếu muốn vì luôn có trong ⚙)
+    // Nút Tùy chỉnh bố cục nhanh (icon SVG thanh trượt sắc nét trên cả Windows & iPad)
     if (C) {
       const bCustomize = document.createElement('button');
       bCustomize.type = 'button';
       bCustomize.className = 'nk-horiz-btn';
-      bCustomize.textContent = '🎛';
+      bCustomize.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2" fill="currentColor"/></svg>';
       bCustomize.title = 'Tùy chỉnh sắp xếp công cụ Dòng 1 / Dòng 2 theo từng giáo viên';
-      bCustomize.style.background = 'rgba(99,102,241,0.38)';
-      bCustomize.style.borderColor = 'rgba(129,140,248,0.68)';
+      bCustomize.style.background = 'rgba(99,102,241,0.42)';
+      bCustomize.style.borderColor = 'rgba(129,140,248,0.72)';
       bCustomize.addEventListener('click', (e) => {
         e.stopPropagation();
         openCustomizer();
       });
       customItems.push({
         id: allocId('sys_customize'),
-        label: '🎛 Nút Tùy chỉnh bố cục',
+        label: '☰ Nút Tùy chỉnh bố cục',
         category: 'system',
         defaultZone: 'row1',
         node: bCustomize,
@@ -17270,7 +17347,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261229.143507';
+        rubikFrameEl.src = './rubik/index.html?v=20261229.144742';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }

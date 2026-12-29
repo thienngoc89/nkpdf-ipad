@@ -16,6 +16,9 @@
     return String(raw || '')
       .trim()
       .replace(/^(?:ẩn|hiện)\s+/i, '')
+      .replace(/α/g, 'alpha').replace(/β/g, 'beta').replace(/γ/g, 'gamma')
+      .replace(/Δ/g, 'delta').replace(/φ/g, 'phi').replace(/ω/g, 'omega')
+      .replace(/λ/g, 'lambda').replace(/μ/g, 'mu').replace(/θ/g, 'theta').replace(/π/g, 'pi')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd')
@@ -24,7 +27,7 @@
       .replace(/:\s*(bat|tat|hien|an)\b/g, '')
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '')
-      .slice(0, 36) || 'item';
+      .slice(0, 40) || 'item';
   }
 
   function classifyPlaybackId(rawTxt) {
@@ -61,6 +64,16 @@
     var s = slugifyKey(cleaned || shortLabel || ('p' + indexFallback));
     if (/toc_do/i.test(s)) return 'param_speed';
     return 'param_' + s;
+  }
+
+  function classifyModeBtnId(rawTxt, indexFallback) {
+    var t = String(rawTxt || '').trim();
+    if (/cơ bản/i.test(t)) return 'mode_co_ban';
+    if (/nâng cao/i.test(t)) return 'mode_nang_cao';
+    if (/dựng hình/i.test(t)) return 'mode_dung_hinh';
+    if (/mô phỏng/i.test(t)) return 'mode_mo_phong';
+    if (/giảng giải/i.test(t)) return 'mode_giang_giai';
+    return 'mode_' + slugifyKey(t || ('m' + (indexFallback || 0)));
   }
 
   function defaultStore() {
@@ -263,6 +276,8 @@
     var modelKey = String(opts.modelKey || 'default');
     var modelTitle = String(opts.modelTitle || 'Mô hình hiện tại');
     var onApply = typeof opts.onApply === 'function' ? opts.onApply : function () {};
+    var pendingFocusSection = opts.focusSection || null;
+    var modelFilterText = '';
 
     var store = loadStore();
     var prof = getActiveProfile(store);
@@ -521,13 +536,23 @@
         dlg.appendChild(note);
       }
 
-      // Scrollable body with 3 zones: Row 1, Row 2, Hidden
+      // Scrollable body with zones: Row 1, Row 2, Inside Chuyển mô hình (if any), Other Hidden (in ⚙)
       var scrollBody = document.createElement('div');
       scrollBody.className = 'nk-hc-body';
 
-      function buildZone(zoneKey, titleHtml, badgeColor, ids) {
+      var hiddenModelIds = z.hidden.filter(function (id) {
+        return itemById[id] && itemById[id].sourceGroup === 'model';
+      });
+      var hiddenOtherIds = z.hidden.filter(function (id) {
+        return itemById[id] && itemById[id].sourceGroup !== 'model';
+      });
+      var hasAnyModelItems = items.some(function (it) { return it.sourceGroup === 'model'; });
+
+      function buildZone(zoneKey, titleHtml, badgeColor, ids, zoneOpts) {
+        zoneOpts = zoneOpts || {};
+        var dropTargetZone = zoneOpts.dropZone || zoneKey;
         var sec = document.createElement('div');
-        sec.className = 'nk-hc-zone';
+        sec.className = 'nk-hc-zone' + (zoneOpts.extraClass ? (' ' + zoneOpts.extraClass) : '');
         sec.dataset.zone = zoneKey;
 
         sec.addEventListener('dragover', function (ev) {
@@ -541,7 +566,7 @@
           ev.preventDefault();
           sec.classList.remove('drag-over');
           if (dragState && dragState.id) {
-            dropItemAt(dragState.id, zoneKey, null);
+            dropItemAt(dragState.id, dropTargetZone, null);
             dragState = null;
           }
         });
@@ -553,25 +578,54 @@
           '<span class="nk-hc-count">' + ids.length + ' công cụ</span>';
         sec.appendChild(zh);
 
+        var filteredIds = ids;
+        if (zoneOpts.searchable && ids.length > 6) {
+          var searchInp = document.createElement('input');
+          searchInp.type = 'text';
+          searchInp.className = 'nk-hc-search';
+          searchInp.placeholder = '🔍 Tìm nhanh công cụ trong Chuyển mô hình...';
+          searchInp.value = modelFilterText;
+          searchInp.addEventListener('input', function () {
+            modelFilterText = searchInp.value;
+            var q = slugifyKey(modelFilterText);
+            var rawQ = modelFilterText.trim().toLowerCase();
+            Array.from(listEl.children).forEach(function (ch) {
+              if (!ch.dataset || !ch.dataset.searchKey) return;
+              var ok = !rawQ || ch.dataset.searchKey.indexOf(q) !== -1 || (ch.dataset.searchRaw || '').indexOf(rawQ) !== -1;
+              ch.style.display = ok ? '' : 'none';
+            });
+          });
+          sec.appendChild(searchInp);
+        }
+
         var listEl = document.createElement('div');
         listEl.className = 'nk-hc-list';
 
-        if (ids.length === 0) {
+        if (filteredIds.length === 0) {
           var empty = document.createElement('div');
           empty.className = 'nk-hc-empty';
-          empty.textContent = zoneKey === 'row2'
+          empty.textContent = zoneOpts.emptyText || (zoneKey === 'row2'
             ? '(Trống — Dòng 2 sẽ tự ẩn, bảng ngang gọn thành 1 dòng duy nhất)'
-            : '(Chưa có công cụ nào ở mục này — kéo thả hoặc bấm nút chuyển vào)';
+            : '(Chưa có công cụ nào ở mục này — kéo thả hoặc bấm nút chuyển vào)');
           listEl.appendChild(empty);
         } else {
-          ids.forEach(function (id, idx) {
+          filteredIds.forEach(function (id, idx) {
             var it = itemById[id];
             if (!it) return;
             var row = document.createElement('div');
             row.className = 'nk-hc-item';
+            row.dataset.searchKey = slugifyKey(it.label);
+            row.dataset.searchRaw = String(it.label || '').toLowerCase();
+            if (zoneOpts.searchable && modelFilterText.trim()) {
+              var fq = slugifyKey(modelFilterText);
+              var fraw = modelFilterText.trim().toLowerCase();
+              if (row.dataset.searchKey.indexOf(fq) === -1 && row.dataset.searchRaw.indexOf(fraw) === -1) {
+                row.style.display = 'none';
+              }
+            }
             row.draggable = true;
             row.addEventListener('dragstart', function (ev) {
-              dragState = { id: id, from: zoneKey };
+              dragState = { id: id, from: dropTargetZone };
               row.classList.add('dragging');
               try { ev.dataTransfer.setData('text/plain', id); } catch (_) {}
             });
@@ -591,7 +645,7 @@
               ev.stopPropagation();
               row.classList.remove('drop-target');
               if (dragState && dragState.id) {
-                dropItemAt(dragState.id, zoneKey, id);
+                dropItemAt(dragState.id, dropTargetZone, id);
                 dragState = null;
               }
             });
@@ -605,8 +659,14 @@
             name.className = 'nk-hc-item-name';
             name.textContent = it.label;
             var tag = document.createElement('span');
-            tag.className = 'nk-hc-item-tag';
-            tag.textContent = it.category === 'param' ? 'Tham số' : (it.category === 'playback' ? 'Điều khiển' : (it.category === 'system' ? 'Hệ thống' : 'Bật/Tắt'));
+            tag.className = 'nk-hc-item-tag' + (it.category === 'mode' ? ' tag-mode' : '');
+            tag.textContent = it.category === 'param'
+              ? 'Tham số'
+              : (it.category === 'playback'
+                ? 'Điều khiển'
+                : (it.category === 'system'
+                  ? 'Hệ thống'
+                  : (it.category === 'mode' ? 'Mô hình' : 'Bật/Tắt')));
             left.appendChild(grip);
             left.appendChild(name);
             left.appendChild(tag);
@@ -614,11 +674,12 @@
             var acts = document.createElement('div');
             acts.className = 'nk-hc-acts';
 
-            if (zoneKey !== 'hidden') {
+            var isVisibleZone = (zoneKey === 'row1' || zoneKey === 'row2');
+            if (isVisibleZone) {
               var bUp = makeSmallBtn('◀', 'Chuyển sang trái', 'nk-hc-mini', function () { moveItem(id, zoneKey, -1); });
               if (idx === 0) bUp.disabled = true;
               var bDn = makeSmallBtn('▶', 'Chuyển sang phải', 'nk-hc-mini', function () { moveItem(id, zoneKey, 1); });
-              if (idx === ids.length - 1) bDn.disabled = true;
+              if (idx === filteredIds.length - 1) bDn.disabled = true;
               acts.appendChild(bUp);
               acts.appendChild(bDn);
             }
@@ -626,16 +687,20 @@
             if (zoneKey === 'row1') {
               acts.appendChild(makeSmallBtn('↓ Dòng 2', 'Đưa xuống Dòng 2', 'nk-hc-mini nk-hc-btn-teal', function () { moveItem(id, 'row2'); }));
               if (!it.lockedVisible) {
-                acts.appendChild(makeSmallBtn('Ẩn', 'Ẩn khỏi thanh ngang (vẫn truy cập được trong ⚙)', 'nk-hc-mini nk-hc-btn-muted', function () { moveItem(id, 'hidden'); }));
+                var hideLbl1 = it.sourceGroup === 'model' ? '↩ Về menu' : 'Ẩn';
+                var hideTip1 = it.sourceGroup === 'model' ? 'Đưa lại vào trong nút 🔄 Chuyển mô hình' : 'Ẩn khỏi thanh ngang (vẫn truy cập được trong ⚙)';
+                acts.appendChild(makeSmallBtn(hideLbl1, hideTip1, 'nk-hc-mini nk-hc-btn-muted', function () { moveItem(id, 'hidden'); }));
               }
             } else if (zoneKey === 'row2') {
               acts.appendChild(makeSmallBtn('↑ Dòng 1', 'Đưa lên Dòng 1', 'nk-hc-mini nk-hc-btn-blue', function () { moveItem(id, 'row1'); }));
               if (!it.lockedVisible) {
-                acts.appendChild(makeSmallBtn('Ẩn', 'Ẩn khỏi thanh ngang', 'nk-hc-mini nk-hc-btn-muted', function () { moveItem(id, 'hidden'); }));
+                var hideLbl2 = it.sourceGroup === 'model' ? '↩ Về menu' : 'Ẩn';
+                var hideTip2 = it.sourceGroup === 'model' ? 'Đưa lại vào trong nút 🔄 Chuyển mô hình' : 'Ẩn khỏi thanh ngang';
+                acts.appendChild(makeSmallBtn(hideLbl2, hideTip2, 'nk-hc-mini nk-hc-btn-muted', function () { moveItem(id, 'hidden'); }));
               }
             } else {
-              acts.appendChild(makeSmallBtn('+ Dòng 1', 'Hiện ra Dòng 1', 'nk-hc-mini nk-hc-btn-blue', function () { moveItem(id, 'row1'); }));
-              acts.appendChild(makeSmallBtn('+ Dòng 2', 'Hiện ra Dòng 2', 'nk-hc-mini nk-hc-btn-teal', function () { moveItem(id, 'row2'); }));
+              acts.appendChild(makeSmallBtn('+ Dòng 1', 'Đưa thẳng ra Dòng 1', 'nk-hc-mini nk-hc-btn-blue', function () { moveItem(id, 'row1'); }));
+              acts.appendChild(makeSmallBtn('+ Dòng 2', 'Đưa thẳng ra Dòng 2', 'nk-hc-mini nk-hc-btn-teal', function () { moveItem(id, 'row2'); }));
             }
 
             row.appendChild(left);
@@ -650,8 +715,37 @@
 
       scrollBody.appendChild(buildZone('row1', '🟦 DÒNG 1 (Hàng trên — Trái → Phải)', '#38BDF8', z.row1));
       scrollBody.appendChild(buildZone('row2', '🟩 DÒNG 2 (Hàng dưới — Trái → Phải)', '#4ADE80', z.row2));
-      scrollBody.appendChild(buildZone('hidden', '⬜ ĐANG ẨN (Nằm gọn trong menu ⚙)', '#94A3B8', z.hidden));
+      var modelZoneEl = null;
+      if (hasAnyModelItems) {
+        modelZoneEl = buildZone(
+          'hidden_model',
+          '🔄 TRONG "CHUYỂN MÔ HÌNH" (Bấm + Dòng 1 / + Dòng 2 để đưa ra ngoài)',
+          '#FACC15',
+          hiddenModelIds,
+          {
+            dropZone: 'hidden',
+            extraClass: 'nk-hc-zone-model',
+            searchable: true,
+            emptyText: '(Tất cả công cụ trong Chuyển mô hình đã được đưa ra ngoài Dòng 1 / Dòng 2)',
+          }
+        );
+        scrollBody.appendChild(modelZoneEl);
+      }
+      scrollBody.appendChild(buildZone(
+        'hidden_other',
+        '⬜ ĐANG ẨN KHÁC (Nằm gọn trong menu ⚙)',
+        '#94A3B8',
+        hiddenOtherIds,
+        { dropZone: 'hidden' }
+      ));
       dlg.appendChild(scrollBody);
+
+      if (pendingFocusSection === 'model' && modelZoneEl) {
+        pendingFocusSection = null;
+        setTimeout(function () {
+          try { modelZoneEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+        }, 30);
+      }
 
       // Footer
       var foot = document.createElement('div');
@@ -681,6 +775,7 @@
     classifyPlaybackId: classifyPlaybackId,
     classifyQuickBtnId: classifyQuickBtnId,
     classifyParamId: classifyParamId,
+    classifyModeBtnId: classifyModeBtnId,
     loadStore: loadStore,
     saveStore: saveStore,
     resolveItemsLayout: resolveItemsLayout,
