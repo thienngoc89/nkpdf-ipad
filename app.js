@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261230.202521').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261230.205204').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -133,6 +133,12 @@
     redoStack: { board: [] },
     selectedIndices: [],
     activeSurfaceId: 1,
+    isLivePdf: false,
+    liveSlideMode: false,
+    livePageGroups: {},
+    liveRemoteSwipeMode: (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0),
+    liveRemoteInvert: (function () { try { return localStorage.getItem('nkpdf_live_remote_invert') === '1'; } catch (_) { return false; } })(),
+    liveRemoteDebug: false,
     // Trạng thái khung cửa sổ Bảng toàn màn hình (phủ kín 100% từ mép trên tới đáy, không hở thanh xanh hay dải trống đáy)
     bxRect: {
       left: 0,
@@ -2839,6 +2845,13 @@
       const isPen = e.pointerType === 'pen';
       const isTouch = e.pointerType === 'touch';
 
+      // Chế độ Remote GoChek SS100 khi đang Quay Live 1 Slide:
+      // Khóa nét vẽ từ chuột Bluetooth/AssistiveTouch & ngón tay để vuốt/bấm GoChek chuyển dòng mượt mà,
+      // trong khi bút Apple Pencil (isPen) vẫn viết/vẽ trực tiếp bình thường 100%!
+      if (state.liveSlideMode && state.liveRemoteSwipeMode && typeof sid === 'number' && !isPen) {
+        return;
+      }
+
       // Chống chạm tay:
       // - Trên trang PDF: Nhường 100% cho cuộn gốc mượt chuẩn iPadOS (Native UIScrollView, bám đúng tốc độ ngón tay, không bao giờ nhảy trang!)
       // - Trên Bảng xanh vô hạn: Dùng kéo camera JS có quán tính êm nhẹ
@@ -4944,11 +4957,13 @@
       state.mode = 'board';
       bxWindow.classList.remove('hidden');
       applyBangXanhRect();
+      if (typeof updateLiveSlideHud === 'function') updateLiveSlideHud();
       notify('🟢 Đã mở Bảng (Kéo thanh mép trên xuống hoặc bấm "⬓ Nửa dưới" để vừa xem đề PDF vừa viết Bảng!)');
     } else {
       state.mode = 'pdf';
       bxWindow.classList.add('hidden');
       syncBoardThemeChrome();
+      if (typeof updateLiveSlideHud === 'function') updateLiveSlideHud();
       notify('Đã trở về tài liệu PDF.');
     }
   }
@@ -13723,8 +13738,9 @@
         await fitLiveSlide();
         applyLiveSlideVisibility();
         updateLiveSlideHud();
-        notify(`🎬 Chế độ Quay Live 16:9 (${state.totalPages} bước) — Dùng Remote PgDn/PgUp hoặc →/← để hiện từng dòng!`, false);
+        notify(`🎬 Chế độ Quay Live 16:9 (${state.totalPages} bước) — Bấm Remote GoChek (↑↓←→ / ▶⏸) hoặc PgDn/PgUp để hiện từng dòng!`, false);
       } else {
+        if (typeof stopLiveRemoteMediaAnchor === 'function') stopLiveRemoteMediaAnchor();
         updateLiveSlideHud();
         notify(`Đã mở nhẹ nhàng ${state.pdfFileName} — ${state.totalPages} trang.`, false);
       }
@@ -14300,7 +14316,8 @@
             }
             notify('🔍 Đã đưa thu phóng Bảng xanh về 100% tại vị trí hiện tại');
           } else {
-            fitWidth();
+            if (state.liveSlideMode) fitLiveSlide().catch(() => {});
+            else fitWidth();
           }
         } else if (pt) {
           lastSingleTapTs = now;
@@ -14329,10 +14346,383 @@
     pullReady = null;
   }, { passive: true });
 
+  // ============================================================================
+  // ĐIỀU KHIỂN QUAY LIVE 16:9 & REMOTE BLUETOOTH GOCHEK SS100 (iPadOS & PC)
+  // Hỗ trợ đồng thời:
+  //   1. GoChek SS100 (AssistiveTouch / HID Mouse swipe & center tap, không vẽ rác)
+  //   2. Phím HID / Presenter (PgDn/PgUp, ↑↓←→, Enter, Space, MediaNext/Prev/PlayPause)
+  //   3. Con lăn / HID Scroll (wheel)
+  //   4. Web MediaSession + âm thanh im lặng neo tiến trình trên iPadOS Safari
+  //   5. Apple Pencil (pointerType === 'pen') luôn viết/vẽ tự do không bị chặn
+  // ============================================================================
+  const liveRemoteDebugLogs = [];
+  let liveRemoteLastStepTs = 0;
+  let liveSilentAudio = null;
+  let liveSilentAudioUrl = null;
+  let liveMediaAnchorStartTs = 0;
+
+  function isInteractiveLiveUiTarget(el) {
+    if (!el || !el.closest) return false;
+    return Boolean(el.closest(
+      'button, a, input, select, textarea, label, [role="button"], ' +
+      '#nk-live-slide-hud, #nk-remote-debug-pill, #ThanhTren, #Ribbon, ' +
+      '#ThanhTrai, #ThanhPhai, #ThanhDuoi, #ThanhDungHinh, #ThanhDayBangXanh, ' +
+      '.modal-backdrop, .nk-ctx-menu, #BangDieuKhienVatLy, #ThuocKeTuongTac'
+    ));
+  }
+
+  function logLiveRemoteEvent(kind, detail, actionText) {
+    const nowD = new Date();
+    const ts = `${String(nowD.getHours()).padStart(2, '0')}:${String(nowD.getMinutes()).padStart(2, '0')}:${String(nowD.getSeconds()).padStart(2, '0')}`;
+    liveRemoteDebugLogs.unshift({ ts, kind, detail: String(detail || ''), action: String(actionText || '') });
+    if (liveRemoteDebugLogs.length > 5) liveRemoteDebugLogs.length = 5;
+    if (state.liveRemoteDebug) renderLiveRemoteDebugPanel();
+  }
+
+  function createSilentWavBlobUrl() {
+    if (liveSilentAudioUrl) return liveSilentAudioUrl;
+    const sampleRate = 8000;
+    const numSamples = sampleRate * 2; // 2 giây im lặng 16-bit PCM (0 tuyệt đối, không gây tiếng lách tách)
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+    liveSilentAudioUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+    return liveSilentAudioUrl;
+  }
+
+  function startLiveRemoteMediaAnchor() {
+    if (!state.liveSlideMode || !state.liveRemoteSwipeMode) return;
+    try {
+      if (!liveSilentAudio) {
+        liveSilentAudio = document.createElement('audio');
+        liveSilentAudio.src = createSilentWavBlobUrl();
+        liveSilentAudio.loop = true;
+        liveSilentAudio.volume = 0.01;
+        liveSilentAudio.setAttribute('playsinline', '');
+        liveSilentAudio.setAttribute('webkit-playsinline', '');
+      }
+      if (liveSilentAudio.paused) {
+        liveMediaAnchorStartTs = performance.now();
+        const p = liveSilentAudio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: 'NKPDF Quay Live',
+            artist: 'Remote GoChek SS100'
+          });
+        } catch (_) {}
+        const safeSet = (actName, fn) => {
+          try { navigator.mediaSession.setActionHandler(actName, fn); } catch (_) {}
+        };
+        safeSet('nexttrack', () => {
+          if (document.hidden || !state.liveSlideMode || state.mode !== 'pdf') return;
+          triggerLiveRemoteStep(1, 'MEDIA nexttrack', { allowInvert: false });
+        });
+        safeSet('previoustrack', () => {
+          if (document.hidden || !state.liveSlideMode || state.mode !== 'pdf') return;
+          triggerLiveRemoteStep(-1, 'MEDIA previoustrack', { allowInvert: false });
+        });
+        safeSet('seekforward', () => {
+          if (document.hidden || !state.liveSlideMode || state.mode !== 'pdf') return;
+          triggerLiveRemoteStep(1, 'MEDIA seekfwd', { allowInvert: false });
+        });
+        safeSet('seekbackward', () => {
+          if (document.hidden || !state.liveSlideMode || state.mode !== 'pdf') return;
+          triggerLiveRemoteStep(-1, 'MEDIA seekback', { allowInvert: false });
+        });
+        safeSet('pause', () => {
+          if (document.hidden || !state.liveSlideMode || !state.liveRemoteSwipeMode || state.mode !== 'pdf') return;
+          if (performance.now() - liveMediaAnchorStartTs < 600) return;
+          triggerLiveRemoteStep(1, 'MEDIA ▶⏸', { allowInvert: false });
+          // Chạy lại audio im lặng sau 90ms để lần bấm nút ▶⏸ tiếp theo trên GoChek vẫn tiếp tục nhận!
+          setTimeout(() => {
+            if (!document.hidden && state.liveSlideMode && state.liveRemoteSwipeMode && liveSilentAudio) {
+              liveMediaAnchorStartTs = performance.now();
+              liveSilentAudio.play().catch(() => {});
+            }
+          }, 90);
+        });
+        safeSet('play', () => {
+          if (document.hidden || !state.liveSlideMode || !state.liveRemoteSwipeMode || state.mode !== 'pdf') return;
+          if (performance.now() - liveMediaAnchorStartTs < 600) return;
+          triggerLiveRemoteStep(1, 'MEDIA ▶', { allowInvert: false });
+        });
+      }
+    } catch (_) {}
+  }
+
+  function stopLiveRemoteMediaAnchor() {
+    try {
+      if (liveSilentAudio && !liveSilentAudio.paused) liveSilentAudio.pause();
+    } catch (_) {}
+  }
+
+  function triggerLiveRemoteStep(rawDelta, sourceLabel, opts = {}) {
+    if (!state.pdfDoc || state.mode !== 'pdf') return false;
+    const now = performance.now();
+    const cooldown = typeof opts.cooldown === 'number' ? opts.cooldown : 240;
+    if (now - liveRemoteLastStepTs < cooldown) {
+      if (state.liveRemoteDebug) logLiveRemoteEvent(sourceLabel || 'REMOTE', 'debounce', 'bỏ qua trùng');
+      return false;
+    }
+    const delta = (opts.allowInvert && state.liveRemoteInvert) ? -rawDelta : rawDelta;
+    if (!delta) return false;
+    liveRemoteLastStepTs = now;
+    const before = state.currentPage || 1;
+    jumpToPage(before + delta);
+    const after = state.currentPage || 1;
+    const dirTxt = delta > 0 ? `▶ Tiến (${after}/${state.totalPages})` : `◀ Lùi (${after}/${state.totalPages})`;
+    logLiveRemoteEvent(sourceLabel || 'REMOTE', opts.detail || '', dirTxt);
+    // Nháy nhẹ bộ đếm slide trên HUD để báo hiệu đã nhận tín hiệu Remote
+    const cnt = document.getElementById('nk-live-counter');
+    if (cnt) {
+      cnt.classList.remove('nk-live-pulse');
+      void cnt.offsetWidth;
+      cnt.classList.add('nk-live-pulse');
+    }
+    return true;
+  }
+
+  function renderLiveRemoteDebugPanel() {
+    let panel = document.getElementById('nk-remote-debug-pill');
+    if (!state.liveRemoteDebug || !state.isLivePdf || state.mode !== 'pdf') {
+      if (panel) panel.style.display = 'none';
+      return;
+    }
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'nk-remote-debug-pill';
+      panel.className = 'nk-remote-debug-pill';
+      document.body.appendChild(panel);
+    }
+    panel.style.display = 'block';
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const rowsHtml = liveRemoteDebugLogs.length
+      ? liveRemoteDebugLogs.map((it) =>
+          `<div class="nk-rd-row"><span class="nk-rd-ts">${esc(it.ts)}</span> <b>${esc(it.kind)}</b> ${esc(it.detail)}${it.action ? ` <span class="nk-rd-act">→ ${esc(it.action)}</span>` : ''}</div>`
+        ).join('')
+      : '<div class="nk-rd-empty">Bấm nút trên GoChek SS100 để xem tín hiệu gửi về...</div>';
+    panel.innerHTML =
+      `<div class="nk-rd-head">` +
+        `<span>📡 Test GoChek SS100</span>` +
+        `<div class="nk-rd-btns">` +
+          `<button type="button" id="nk-rd-invert" title="Đảo chiều vuốt lên/xuống của GoChek">${state.liveRemoteInvert ? '⇄ Đã đảo' : '⇄ Đảo chiều'}</button>` +
+          `<button type="button" id="nk-rd-close" title="Đóng">✕</button>` +
+        `</div>` +
+      `</div>` +
+      `<div class="nk-rd-meta">Chế độ GoChek: <b>${state.liveRemoteSwipeMode ? 'ĐANG BẬT' : 'TẮT'}</b> · Chiều: <b>${state.liveRemoteInvert ? 'Đảo' : 'Chuẩn'}</b></div>` +
+      `<div class="nk-rd-log">${rowsHtml}</div>` +
+      `<div class="nk-rd-tip">💡 iPad: <b>Cài đặt → Trợ năng → Cảm ứng → AssistiveTouch: BẬT</b> để nhận 4 nút mũi tên GoChek. Bút Apple Pencil vẫn viết bình thường.</div>`;
+    const btnInv = panel.querySelector('#nk-rd-invert');
+    if (btnInv) {
+      btnInv.addEventListener('click', () => {
+        state.liveRemoteInvert = !state.liveRemoteInvert;
+        try { localStorage.setItem('nkpdf_live_remote_invert', state.liveRemoteInvert ? '1' : '0'); } catch (_) {}
+        renderLiveRemoteDebugPanel();
+        notify(state.liveRemoteInvert ? '⇄ Đã đảo chiều nút GoChek SS100' : '⇄ Đã về chiều chuẩn GoChek SS100');
+      });
+    }
+    const btnClose = panel.querySelector('#nk-rd-close');
+    if (btnClose) {
+      btnClose.addEventListener('click', () => {
+        state.liveRemoteDebug = false;
+        renderLiveRemoteDebugPanel();
+        updateLiveSlideHud();
+      });
+    }
+  }
+
+  // Bắt tín hiệu GoChek SS100: Pointer/AssistiveTouch swipe & tap + Touch fallback + Wheel
+  (function bindLiveRemoteListeners() {
+    const activeNonPenPointers = new Set();
+    let ptrGesture = null;
+    let touchSwipe = null;
+
+    function handleSwipeVector(dx, dy, pType, viaTag) {
+      const dist = Math.hypot(dx, dy);
+      const minDist = (pType === 'mouse') ? 26 : 42;
+      if (dist < minDist) return false;
+      let delta = 0;
+      let dirIcon = '';
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        // Trên TikTok/GoChek SS100: bấm ▼ (xuống) gửi vuốt LÊN (dy < 0) = Bước tiếp (+1)
+        delta = dy < 0 ? 1 : -1;
+        dirIcon = dy < 0 ? '↑' : '↓';
+      } else {
+        // Vuốt TRÁI (dx < 0) = Bước tiếp (+1), vuốt PHẢI (dx > 0) = Bước trước (-1)
+        delta = dx < 0 ? 1 : -1;
+        dirIcon = dx < 0 ? '←' : '→';
+      }
+      return triggerLiveRemoteStep(delta, `${viaTag} ${pType} ${dirIcon}`, {
+        allowInvert: true,
+        detail: `dx=${Math.round(dx)},dy=${Math.round(dy)}`
+      });
+    }
+
+    window.addEventListener('pointerdown', (e) => {
+      if (!state.liveSlideMode || !state.liveRemoteSwipeMode || state.mode !== 'pdf') return;
+      if (e.pointerType === 'pen') return;
+      if (isInteractiveLiveUiTarget(e.target)) return;
+      if (e.button !== undefined && e.button !== 0) return;
+
+      // Tự kích hoạt neo MediaSession trong lần chạm đầu tiên của người dùng trên iPad
+      if (!liveSilentAudio || liveSilentAudio.paused) startLiveRemoteMediaAnchor();
+
+      activeNonPenPointers.add(e.pointerId);
+      if (activeNonPenPointers.size > 1 || isMultiTouch) {
+        // Đang dùng 2 ngón (Undo/Zoom) → hủy theo dõi vuốt đơn
+        ptrGesture = null;
+        return;
+      }
+      ptrGesture = {
+        id: e.pointerId,
+        type: e.pointerType || 'mouse',
+        x0: e.clientX,
+        y0: e.clientY,
+        x: e.clientX,
+        y: e.clientY,
+        t0: performance.now(),
+        fired: false
+      };
+    }, true);
+
+    window.addEventListener('pointermove', (e) => {
+      if (!ptrGesture || e.pointerId !== ptrGesture.id) {
+        if (state.liveRemoteDebug && state.mode === 'pdf' && e.pointerType === 'mouse' && e.buttons === 0) {
+          const nowM = performance.now();
+          if (!window._nkLastDbgMoveTs || nowM - window._nkLastDbgMoveTs > 650) {
+            window._nkLastDbgMoveTs = nowM;
+            logLiveRemoteEvent('HOVER mouse', `x=${Math.round(e.clientX)},y=${Math.round(e.clientY)}`, 'chỉ di chuột');
+          }
+        }
+        return;
+      }
+      if (!state.liveSlideMode || !state.liveRemoteSwipeMode || state.mode !== 'pdf') {
+        ptrGesture = null;
+        return;
+      }
+      if (activeNonPenPointers.size > 1 || isMultiTouch) {
+        ptrGesture = null;
+        return;
+      }
+      ptrGesture.x = e.clientX;
+      ptrGesture.y = e.clientY;
+      const dx = ptrGesture.x - ptrGesture.x0;
+      const dy = ptrGesture.y - ptrGesture.y0;
+      const earlyDist = ptrGesture.type === 'mouse' ? 48 : 72;
+      if (!ptrGesture.fired && Math.hypot(dx, dy) >= earlyDist) {
+        ptrGesture.fired = true;
+        handleSwipeVector(dx, dy, ptrGesture.type, 'SWIPE');
+      }
+    }, true);
+
+    function finishPtrGesture(e, isCancel) {
+      activeNonPenPointers.delete(e.pointerId);
+      if (!ptrGesture || e.pointerId !== ptrGesture.id) return;
+      const g = ptrGesture;
+      ptrGesture = null;
+      if (g.fired || isMultiTouch || isPenActiveDown) return;
+      if (!state.liveSlideMode || !state.liveRemoteSwipeMode || state.mode !== 'pdf') return;
+      const dx = (typeof e.clientX === 'number' ? e.clientX : g.x) - g.x0;
+      const dy = (typeof e.clientY === 'number' ? e.clientY : g.y) - g.y0;
+      const dt = performance.now() - g.t0;
+      const dist = Math.hypot(dx, dy);
+      if (dt < 1100 && handleSwipeVector(dx, dy, g.type, isCancel ? 'SWIPE*' : 'SWIPE')) {
+        return;
+      }
+      // Nếu là chuột Bluetooth / AssistiveTouch bấm gọn (nút giữa ▶⏸ của GoChek SS100) trên vùng slide -> Bước tiếp!
+      if (!isCancel && g.type === 'mouse' && dist < 16 && dt < 420) {
+        triggerLiveRemoteStep(1, 'TAP mouse', { allowInvert: false, detail: `${Math.round(dt)}ms` });
+      } else if (state.liveRemoteDebug && !isCancel) {
+        logLiveRemoteEvent(`PTR ${g.type}`, `dx=${Math.round(dx)},dy=${Math.round(dy)} (${Math.round(dt)}ms)`, 'chưa đủ ngưỡng');
+      }
+    }
+
+    window.addEventListener('pointerup', (e) => finishPtrGesture(e, false), true);
+    window.addEventListener('pointercancel', (e) => finishPtrGesture(e, true), true);
+
+    // Fallback TouchEvent (phòng trường hợp HID Digitizer trên iPadOS chỉ phát touch mà không phát pointer)
+    if (pdfScroll) {
+      pdfScroll.addEventListener('touchstart', (e) => {
+        if (!state.liveSlideMode || !state.liveRemoteSwipeMode || state.mode !== 'pdf') return;
+        if (isInteractiveLiveUiTarget(e.target)) return;
+        const ts = Array.from(e.touches || []);
+        if (ts.length !== 1 || ts.some((t) => t.touchType === 'stylus')) {
+          touchSwipe = null;
+          return;
+        }
+        touchSwipe = {
+          id: ts[0].identifier,
+          x0: ts[0].clientX,
+          y0: ts[0].clientY,
+          x: ts[0].clientX,
+          y: ts[0].clientY,
+          t0: performance.now()
+        };
+      }, { passive: true, capture: true });
+
+      pdfScroll.addEventListener('touchmove', (e) => {
+        if (!touchSwipe) return;
+        const ts = Array.from(e.touches || []);
+        if (ts.length !== 1 || ts.some((t) => t.touchType === 'stylus')) {
+          touchSwipe = null;
+          return;
+        }
+        const t = ts.find((it) => it.identifier === touchSwipe.id) || ts[0];
+        touchSwipe.x = t.clientX;
+        touchSwipe.y = t.clientY;
+      }, { passive: true, capture: true });
+
+      pdfScroll.addEventListener('touchend', (e) => {
+        if (!touchSwipe) return;
+        const g = touchSwipe;
+        touchSwipe = null;
+        if (!state.liveSlideMode || !state.liveRemoteSwipeMode || state.mode !== 'pdf') return;
+        if (isMultiTouch || isPenActiveDown) return;
+        const dt = performance.now() - g.t0;
+        if (dt < 950) {
+          handleSwipeVector(g.x - g.x0, g.y - g.y0, 'touch', 'TOUCH');
+        }
+      }, { passive: true, capture: true });
+
+      pdfScroll.addEventListener('touchcancel', () => { touchSwipe = null; }, { passive: true, capture: true });
+    }
+
+    // Bắt tín hiệu Wheel / HID Scroll (một số mẫu Remote GoChek/TikTok giả lập cuộn chuột)
+    window.addEventListener('wheel', (e) => {
+      if (!state.liveSlideMode || state.mode !== 'pdf') return;
+      if (e.ctrlKey || e.metaKey) return;
+      if (isInteractiveLiveUiTarget(e.target)) return;
+      const dx = e.deltaX || 0;
+      const dy = e.deltaY || 0;
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      e.preventDefault();
+      const delta = (Math.abs(dy) >= Math.abs(dx)) ? (dy > 0 ? 1 : -1) : (dx > 0 ? 1 : -1);
+      triggerLiveRemoteStep(delta, 'WHEEL', { allowInvert: true, detail: `dx=${Math.round(dx)},dy=${Math.round(dy)}` });
+    }, { passive: false, capture: true });
+  })();
+
   function updateLiveSlideHud() {
     let hud = document.getElementById('nk-live-slide-hud');
     if (!state.isLivePdf || state.mode !== 'pdf') {
       if (hud) hud.style.display = 'none';
+      const dbg = document.getElementById('nk-remote-debug-pill');
+      if (dbg) dbg.style.display = 'none';
       return;
     }
     if (!hud) {
@@ -14340,17 +14730,56 @@
       hud.id = 'nk-live-slide-hud';
       hud.className = 'nk-live-slide-hud';
       hud.innerHTML =
-        '<button type="button" id="nk-live-prev" title="Bước trước (PgUp / ←)">◀</button>' +
+        '<button type="button" id="nk-live-prev" title="Bước trước (PgUp / ← / ↑)">◀</button>' +
         '<span id="nk-live-counter">🎬 1/1</span>' +
-        '<button type="button" id="nk-live-next" title="Bước tiếp (PgDn / →)">▶</button>' +
-        '<button type="button" id="nk-live-toggle-mode" title="Bật/Tắt chế độ 1 Slide khít màn hình (Shift+L)">1 Slide</button>';
+        '<button type="button" id="nk-live-next" title="Bước tiếp (PgDn / → / ↓)">▶</button>' +
+        '<button type="button" id="nk-live-toggle-mode" title="Bật/Tắt chế độ 1 Slide khít màn hình (Shift+L)">1 Slide</button>' +
+        '<button type="button" id="nk-live-toggle-remote" title="Bật/Tắt chế độ Remote GoChek SS100 (nhận vuốt & nút Media, vẫn viết Apple Pencil bình thường)">📡 GoChek</button>' +
+        '<button type="button" id="nk-live-toggle-debug" title="Kiểm tra tín hiệu Remote GoChek & Đảo chiều vuốt">🔍</button>';
       document.body.appendChild(hud);
-      hud.querySelector('#nk-live-prev').addEventListener('click', () => jumpToPage(state.currentPage - 1));
-      hud.querySelector('#nk-live-next').addEventListener('click', () => jumpToPage(state.currentPage + 1));
-      hud.querySelector('#nk-live-toggle-mode').addEventListener('click', async () => {
+      hud.querySelector('#nk-live-prev').addEventListener('click', (ev) => {
+        if (ev.currentTarget && ev.currentTarget.blur) ev.currentTarget.blur();
+        jumpToPage(state.currentPage - 1);
+      });
+      hud.querySelector('#nk-live-next').addEventListener('click', (ev) => {
+        if (ev.currentTarget && ev.currentTarget.blur) ev.currentTarget.blur();
+        jumpToPage(state.currentPage + 1);
+      });
+      hud.querySelector('#nk-live-toggle-mode').addEventListener('click', async (ev) => {
+        if (ev.currentTarget && ev.currentTarget.blur) ev.currentTarget.blur();
         state.liveSlideMode = !state.liveSlideMode;
         applyLiveSlideVisibility();
-        if (state.liveSlideMode) await fitLiveSlide();
+        if (state.liveSlideMode) {
+          await fitLiveSlide();
+          if (state.liveRemoteSwipeMode) startLiveRemoteMediaAnchor();
+        } else {
+          stopLiveRemoteMediaAnchor();
+        }
+        updateLiveSlideHud();
+      });
+      hud.querySelector('#nk-live-toggle-remote').addEventListener('click', (ev) => {
+        if (ev.currentTarget && ev.currentTarget.blur) ev.currentTarget.blur();
+        state.liveRemoteSwipeMode = !state.liveRemoteSwipeMode;
+        if (state.liveRemoteSwipeMode) {
+          if (!state.liveSlideMode) {
+            state.liveSlideMode = true;
+            fitLiveSlide().catch(() => {});
+          }
+          startLiveRemoteMediaAnchor();
+          notify('📡 Đã BẬT chế độ Remote GoChek SS100 (Dùng 4 nút mũi tên / ▶⏸ để chuyển dòng; Apple Pencil vẫn viết bình thường!)');
+        } else {
+          stopLiveRemoteMediaAnchor();
+          notify('📡 Đã TẮT chế độ Remote GoChek SS100 (Chuột & ngón tay hoạt động lại như cũ)');
+        }
+        applyLiveSlideVisibility();
+        updateLiveSlideHud();
+        if (state.liveRemoteDebug) renderLiveRemoteDebugPanel();
+      });
+      hud.querySelector('#nk-live-toggle-debug').addEventListener('click', (ev) => {
+        if (ev.currentTarget && ev.currentTarget.blur) ev.currentTarget.blur();
+        state.liveRemoteDebug = !state.liveRemoteDebug;
+        if (state.liveRemoteDebug && state.liveRemoteSwipeMode) startLiveRemoteMediaAnchor();
+        renderLiveRemoteDebugPanel();
         updateLiveSlideHud();
       });
     }
@@ -14362,12 +14791,21 @@
       btnM.textContent = state.liveSlideMode ? '📺 1 Slide' : '📜 Cuộn';
       btnM.classList.toggle('active', Boolean(state.liveSlideMode));
     }
+    const btnR = hud.querySelector('#nk-live-toggle-remote');
+    if (btnR) {
+      btnR.classList.toggle('remote-on', Boolean(state.liveSlideMode && state.liveRemoteSwipeMode));
+      btnR.textContent = (state.liveSlideMode && state.liveRemoteSwipeMode) ? '📡 GoChek ✓' : '📡 GoChek';
+    }
+    const btnD = hud.querySelector('#nk-live-toggle-debug');
+    if (btnD) btnD.classList.toggle('active', Boolean(state.liveRemoteDebug));
+    renderLiveRemoteDebugPanel();
   }
 
   function applyLiveSlideVisibility() {
     if (!pdfHolder || !pdfScroll) return;
     pdfHolder.classList.toggle('nk-live-slide-mode', Boolean(state.liveSlideMode));
     pdfScroll.classList.toggle('nk-live-slide-scroll', Boolean(state.liveSlideMode));
+    pdfScroll.classList.toggle('nk-live-remote-active', Boolean(state.liveSlideMode && state.liveRemoteSwipeMode));
     if (!state.liveSlideMode) {
       Object.values(surfaces).forEach((s) => {
         if (s && s.wrap) s.wrap.classList.remove('live-active');
@@ -15163,15 +15601,63 @@
       redrawSurface(sid);
       return;
     }
-    if (e.key === 'PageDown' || (e.key === 'ArrowRight' && state.selectedIndices.length === 0 && state.mode === 'pdf')) {
+    if (k === 'l' && e.shiftKey && state.isLivePdf && state.mode === 'pdf') {
       e.preventDefault();
-      jumpToPage(state.currentPage + 1);
+      state.liveSlideMode = !state.liveSlideMode;
+      applyLiveSlideVisibility();
+      if (state.liveSlideMode) fitLiveSlide().catch(() => {});
+      updateLiveSlideHud();
       return;
     }
-    if (e.key === 'PageUp' || (e.key === 'ArrowLeft' && state.selectedIndices.length === 0 && state.mode === 'pdf')) {
+    const kc = e.keyCode || 0;
+    const isLiveNextKey = (
+      e.key === 'PageDown' || kc === 34 ||
+      (state.selectedIndices.length === 0 && state.mode === 'pdf' && (
+        e.key === 'ArrowRight' || kc === 39 ||
+        (state.liveSlideMode && !e.ctrlKey && !e.metaKey && !e.altKey && (
+          e.key === 'ArrowDown' || kc === 40 ||
+          e.key === 'Enter' || e.code === 'NumpadEnter' || kc === 13 ||
+          e.key === ' ' || e.code === 'Space' || kc === 32 ||
+          e.key === 'MediaTrackNext' || kc === 176 ||
+          e.key === 'AudioVolumeDown' || e.key === 'VolumeDown' || kc === 174 ||
+          e.key === 'MediaPlayPause' || kc === 179 ||
+          e.key === 'BrowserForward'
+        ))
+      ))
+    );
+    if (isLiveNextKey) {
       e.preventDefault();
-      jumpToPage(state.currentPage - 1);
+      if (state.liveSlideMode) {
+        triggerLiveRemoteStep(1, `KEY ${e.key || kc}`, { allowInvert: false, cooldown: 120 });
+      } else {
+        jumpToPage(state.currentPage + 1);
+      }
       return;
+    }
+    const isLivePrevKey = (
+      e.key === 'PageUp' || kc === 33 ||
+      (state.selectedIndices.length === 0 && state.mode === 'pdf' && (
+        e.key === 'ArrowLeft' || kc === 37 ||
+        (state.liveSlideMode && !e.ctrlKey && !e.metaKey && !e.altKey && (
+          e.key === 'ArrowUp' || kc === 38 ||
+          e.key === 'Backspace' || kc === 8 ||
+          e.key === 'MediaTrackPrevious' || kc === 177 ||
+          e.key === 'AudioVolumeUp' || e.key === 'VolumeUp' || kc === 175 ||
+          e.key === 'BrowserBack'
+        ))
+      ))
+    );
+    if (isLivePrevKey) {
+      e.preventDefault();
+      if (state.liveSlideMode) {
+        triggerLiveRemoteStep(-1, `KEY ${e.key || kc}`, { allowInvert: false, cooldown: 120 });
+      } else {
+        jumpToPage(state.currentPage - 1);
+      }
+      return;
+    }
+    if (state.liveRemoteDebug && state.mode === 'pdf') {
+      logLiveRemoteEvent('KEY', `${e.key || '?'} (${e.code || e.keyCode || ''})`, 'chưa gán');
     }
 
     if (k === 'g' && e.shiftKey) {
@@ -17488,7 +17974,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261230.202521';
+        rubikFrameEl.src = './rubik/index.html?v=20261230.205204';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
