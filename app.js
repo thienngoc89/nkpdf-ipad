@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261229.144906').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261230.202521').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -13684,9 +13684,51 @@
       state.activeSurfaceId = 1;
       state.selectedIndices = [];
 
+      // Nhận diện bản PDF Quay Live Beamer 16:9 (metadata NKPDF_LIVE_GROUPS hoặc tên *_Live.pdf)
+      state.livePageGroups = {};
+      state.isLivePdf = /_live\.pdf$/i.test(state.pdfFileName || '');
+      try {
+        const metaRes = await state.pdfDoc.getMetadata();
+        const kw = String((metaRes && metaRes.info && metaRes.info.Keywords) || '');
+        const subj = String((metaRes && metaRes.info && metaRes.info.Subject) || '');
+        if (kw.includes('NKPDF_LIVE_GROUPS:') || kw.includes('NKPDF_LIVE_MODE') || subj.includes('NKPDF Live Beamer')) {
+          state.isLivePdf = true;
+          const idxM = kw.indexOf('NKPDF_LIVE_GROUPS:');
+          if (idxM >= 0) {
+            const rawList = kw.slice(idxM + 'NKPDF_LIVE_GROUPS:'.length).split(';');
+            rawList.forEach((pair) => {
+              const eq = pair.indexOf('=');
+              if (eq > 0) {
+                const pNum = parseInt(pair.slice(0, eq).trim(), 10);
+                const gId = pair.slice(eq + 1).trim();
+                if (pNum >= 1 && gId) state.livePageGroups[pNum] = gId;
+              }
+            });
+          }
+        }
+      } catch (_) {}
+
+      // Chia sẻ chung mảng nét bút cho các bước \pause thuộc cùng 1 frame câu hỏi
+      const liveGroupArrays = {};
+      Object.keys(state.livePageGroups).forEach((pKey) => {
+        const pNum = parseInt(pKey, 10);
+        const gId = state.livePageGroups[pNum];
+        if (!liveGroupArrays[gId]) liveGroupArrays[gId] = [];
+        state.annots[pNum] = liveGroupArrays[gId];
+      });
+      state.liveSlideMode = Boolean(state.isLivePdf);
+
       await buildPagePlaceholders();
+      if (state.liveSlideMode) {
+        await fitLiveSlide();
+        applyLiveSlideVisibility();
+        updateLiveSlideHud();
+        notify(`🎬 Chế độ Quay Live 16:9 (${state.totalPages} bước) — Dùng Remote PgDn/PgUp hoặc →/← để hiện từng dòng!`, false);
+      } else {
+        updateLiveSlideHud();
+        notify(`Đã mở nhẹ nhàng ${state.pdfFileName} — ${state.totalPages} trang.`, false);
+      }
       updateStatusPage();
-      notify(`Đã mở nhẹ nhàng ${state.pdfFileName} — ${state.totalPages} trang.`, false);
       if (typeof tvOnPdfLoaded === 'function') tvOnPdfLoaded();
     } catch (err) {
       notify('⚠️ Lỗi đọc tệp PDF: ' + err.message);
@@ -13902,10 +13944,14 @@
     }
     pdfHolder.appendChild(frag);
 
-    if (prevScrollRatio > 0) {
+    if (prevScrollRatio > 0 && !state.liveSlideMode) {
       pdfScroll.scrollTop = prevScrollRatio * pdfScroll.scrollHeight;
     }
-    syncVisiblePdfPages();
+    if (state.liveSlideMode) {
+      applyLiveSlideVisibility();
+    } else {
+      syncVisiblePdfPages();
+    }
   }
 
   // Tự động thêm trang trống mới ở đầu hoặc cuối PDF khi Thầy kéo mạnh ở trang đầu / trang cuối!
@@ -14283,12 +14329,107 @@
     pullReady = null;
   }, { passive: true });
 
+  function updateLiveSlideHud() {
+    let hud = document.getElementById('nk-live-slide-hud');
+    if (!state.isLivePdf || state.mode !== 'pdf') {
+      if (hud) hud.style.display = 'none';
+      return;
+    }
+    if (!hud) {
+      hud = document.createElement('div');
+      hud.id = 'nk-live-slide-hud';
+      hud.className = 'nk-live-slide-hud';
+      hud.innerHTML =
+        '<button type="button" id="nk-live-prev" title="Bước trước (PgUp / ←)">◀</button>' +
+        '<span id="nk-live-counter">🎬 1/1</span>' +
+        '<button type="button" id="nk-live-next" title="Bước tiếp (PgDn / →)">▶</button>' +
+        '<button type="button" id="nk-live-toggle-mode" title="Bật/Tắt chế độ 1 Slide khít màn hình (Shift+L)">1 Slide</button>';
+      document.body.appendChild(hud);
+      hud.querySelector('#nk-live-prev').addEventListener('click', () => jumpToPage(state.currentPage - 1));
+      hud.querySelector('#nk-live-next').addEventListener('click', () => jumpToPage(state.currentPage + 1));
+      hud.querySelector('#nk-live-toggle-mode').addEventListener('click', async () => {
+        state.liveSlideMode = !state.liveSlideMode;
+        applyLiveSlideVisibility();
+        if (state.liveSlideMode) await fitLiveSlide();
+        updateLiveSlideHud();
+      });
+    }
+    hud.style.display = 'flex';
+    const cnt = hud.querySelector('#nk-live-counter');
+    if (cnt) cnt.textContent = `🎬 ${state.currentPage}/${state.totalPages}`;
+    const btnM = hud.querySelector('#nk-live-toggle-mode');
+    if (btnM) {
+      btnM.textContent = state.liveSlideMode ? '📺 1 Slide' : '📜 Cuộn';
+      btnM.classList.toggle('active', Boolean(state.liveSlideMode));
+    }
+  }
+
+  function applyLiveSlideVisibility() {
+    if (!pdfHolder || !pdfScroll) return;
+    pdfHolder.classList.toggle('nk-live-slide-mode', Boolean(state.liveSlideMode));
+    pdfScroll.classList.toggle('nk-live-slide-scroll', Boolean(state.liveSlideMode));
+    if (!state.liveSlideMode) {
+      Object.values(surfaces).forEach((s) => {
+        if (s && s.wrap) s.wrap.classList.remove('live-active');
+      });
+      syncVisiblePdfPages();
+      return;
+    }
+    const cur = Math.max(1, Math.min(state.totalPages, state.currentPage || 1));
+    Object.keys(surfaces).forEach((k) => {
+      if (k === 'board') return;
+      const pNum = parseInt(k, 10);
+      const s = surfaces[pNum];
+      if (s && s.wrap) s.wrap.classList.toggle('live-active', pNum === cur);
+    });
+    pdfScroll.scrollTop = 0;
+    mountPdfPageCanvases(cur).then(() => {
+      redrawSurface(cur);
+      // Pre-render sẵn slide kế tiếp (cur + 1) ở nền để bấm Remote tiến có độ trễ 0ms
+      if (cur + 1 <= state.totalPages && surfaces[cur + 1] && !surfaces[cur + 1].mounted) {
+        mountPdfPageCanvases(cur + 1).catch(() => {});
+      }
+    }).catch(() => {});
+  }
+
+  async function fitLiveSlide() {
+    if (!state.pdfDoc) return;
+    const pno = state.currentPage || 1;
+    const slot = state.pageSlots[pno - 1] || { kind: 'pdf', pdfPageNo: 1 };
+    let baseW = 453.54, baseH = 255.12;
+    if (slot.kind !== 'blank') {
+      const p1 = await state.pdfDoc.getPage(slot.pdfPageNo);
+      const rot = (p1.rotate + (state.pageRotations[pno] || 0)) % 360;
+      const vp = p1.getViewport({ scale: 1.0, rotation: rot });
+      baseW = vp.width;
+      baseH = vp.height;
+    }
+    const availW = Math.max(320, pdfScroll.clientWidth - 20);
+    const availH = Math.max(200, pdfScroll.clientHeight - 20);
+    const scale = Math.min(availW / baseW, availH / baseH);
+    changeZoom(scale);
+  }
+
   function jumpToPage(pno) {
     if (!state.pdfDoc) return;
-    state.currentPage = Math.max(1, Math.min(state.totalPages, pno));
-    state.activeSurfaceId = state.currentPage;
+    const prevPage = state.currentPage || 1;
+    const nextPage = Math.max(1, Math.min(state.totalPages, pno));
+    state.currentPage = nextPage;
+    state.activeSurfaceId = nextPage;
+    if (state.liveSlideMode) {
+      // Giữ nguyên nét bút cùng câu khi bấm Remote chuyển bước \pause
+      if (state.livePageGroups && state.livePageGroups[prevPage] && state.livePageGroups[prevPage] === state.livePageGroups[nextPage]) {
+        if (!state.annots[prevPage]) state.annots[prevPage] = [];
+        state.annots[nextPage] = state.annots[prevPage];
+      }
+      applyLiveSlideVisibility();
+      updateLiveSlideHud();
+      updateStatusPage();
+      return;
+    }
     const el = document.querySelector(`.pdf-page-wrapper[data-page="${state.currentPage}"]`);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    updateLiveSlideHud();
     updateStatusPage();
   }
 
@@ -17347,7 +17488,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261229.144906';
+        rubikFrameEl.src = './rubik/index.html?v=20261230.202521';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
