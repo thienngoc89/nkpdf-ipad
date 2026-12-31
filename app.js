@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261230.205204').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261231.090031').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -14240,7 +14240,8 @@
               redrawSurface('board');
             }
           } else if (pdfHolder) {
-            const nextZ = Math.max(0.45, Math.min(3.5, gStartZoom * ratio));
+            const maxPinchZ = state.liveSlideMode ? 8.5 : 4.5;
+            const nextZ = Math.max(0.45, Math.min(maxPinchZ, gStartZoom * ratio));
             gPendingPdfZoom = nextZ;
             gPdfLastMid = curMid;
             const scaleCss = nextZ / Math.max(0.1, state.zoom);
@@ -14545,6 +14546,101 @@
         updateLiveSlideHud();
       });
     }
+    if (!panel.dataset.dragBound) {
+      panel.dataset.dragBound = '1';
+      makeLivePanelDraggable(panel, 'nkpdf_live_dbg_pos', { handleSelector: '.nk-rd-head' });
+    }
+  }
+
+  // Cho phép kéo thả tự do bảng điều khiển Live HUD (Chuột PC, ngón tay & Apple Pencil), nhớ vị trí và tự giữ gọn trong màn hình
+  function clampFloatingPanelToViewport(el) {
+    if (!el || el.style.display === 'none') return;
+    if (!el.style.left || el.style.left === 'auto') return;
+    const rect = el.getBoundingClientRect();
+    const maxL = Math.max(6, window.innerWidth - rect.width - 6);
+    const maxT = Math.max(6, window.innerHeight - rect.height - 6);
+    const curL = parseFloat(el.style.left) || 0;
+    const curT = parseFloat(el.style.top) || 0;
+    el.style.left = Math.round(Math.max(6, Math.min(maxL, curL))) + 'px';
+    el.style.top = Math.round(Math.max(6, Math.min(maxT, curT))) + 'px';
+  }
+
+  function makeLivePanelDraggable(el, storageKey, opts = {}) {
+    if (!el) return;
+    // Khôi phục vị trí đã lưu (nếu có)
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+        el.style.left = saved.left + 'px';
+        el.style.top = saved.top + 'px';
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+      }
+    } catch (_) {}
+
+    let drag = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (opts.handleSelector) {
+        const h = e.target.closest(opts.handleSelector);
+        if (!h || e.target.closest('button')) return;
+      } else if (e.target.closest('button')) {
+        // Nếu bấm trực tiếp vào nút bấm, vẫn ưu tiên bấm nút gọn gàng
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      drag = {
+        id: e.pointerId,
+        sx: e.clientX,
+        sy: e.clientY,
+        startL: rect.left,
+        startT: rect.top,
+        w: rect.width,
+        h: rect.height,
+        moved: false
+      };
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      e.stopPropagation();
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.sx;
+      const dy = e.clientY - drag.sy;
+      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        el.classList.add('dragging');
+      }
+      const maxL = Math.max(6, window.innerWidth - drag.w - 6);
+      const maxT = Math.max(6, window.innerHeight - drag.h - 6);
+      const nl = Math.round(Math.max(6, Math.min(maxL, drag.startL + dx)));
+      const nt = Math.round(Math.max(6, Math.min(maxT, drag.startT + dy)));
+      el.style.left = nl + 'px';
+      el.style.top = nt + 'px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    const endDrag = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const wasMoved = drag.moved;
+      drag = null;
+      el.classList.remove('dragging');
+      try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (wasMoved) {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            left: Math.round(parseFloat(el.style.left) || 0),
+            top: Math.round(parseFloat(el.style.top) || 0)
+          }));
+        } catch (_) {}
+      }
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
   }
 
   // Bắt tín hiệu GoChek SS100: Pointer/AssistiveTouch swipe & tap + Touch fallback + Wheel
@@ -14730,13 +14826,26 @@
       hud.id = 'nk-live-slide-hud';
       hud.className = 'nk-live-slide-hud';
       hud.innerHTML =
+        '<span class="nk-live-grip" id="nk-live-grip" title="Kéo tự do bảng điều khiển tới bất kỳ vị trí nào (Nhấp đúp để về góc dưới phải)">⋮⋮</span>' +
         '<button type="button" id="nk-live-prev" title="Bước trước (PgUp / ← / ↑)">◀</button>' +
-        '<span id="nk-live-counter">🎬 1/1</span>' +
+        '<span id="nk-live-counter" title="Kéo để di chuyển bảng điều khiển">🎬 1/1</span>' +
         '<button type="button" id="nk-live-next" title="Bước tiếp (PgDn / → / ↓)">▶</button>' +
         '<button type="button" id="nk-live-toggle-mode" title="Bật/Tắt chế độ 1 Slide khít màn hình (Shift+L)">1 Slide</button>' +
         '<button type="button" id="nk-live-toggle-remote" title="Bật/Tắt chế độ Remote GoChek SS100 (nhận vuốt & nút Media, vẫn viết Apple Pencil bình thường)">📡 GoChek</button>' +
         '<button type="button" id="nk-live-toggle-debug" title="Kiểm tra tín hiệu Remote GoChek & Đảo chiều vuốt">🔍</button>';
       document.body.appendChild(hud);
+      makeLivePanelDraggable(hud, 'nkpdf_live_hud_pos');
+      const grip = hud.querySelector('#nk-live-grip');
+      if (grip) {
+        grip.addEventListener('dblclick', () => {
+          hud.style.left = '';
+          hud.style.top = '';
+          hud.style.right = '14px';
+          hud.style.bottom = '12px';
+          try { localStorage.removeItem('nkpdf_live_hud_pos'); } catch (_) {}
+          notify('📍 Đã đưa thanh điều khiển Quay Live về góc dưới phải');
+        });
+      }
       hud.querySelector('#nk-live-prev').addEventListener('click', (ev) => {
         if (ev.currentTarget && ev.currentTarget.blur) ev.currentTarget.blur();
         jumpToPage(state.currentPage - 1);
@@ -14799,6 +14908,7 @@
     const btnD = hud.querySelector('#nk-live-toggle-debug');
     if (btnD) btnD.classList.toggle('active', Boolean(state.liveRemoteDebug));
     renderLiveRemoteDebugPanel();
+    requestAnimationFrame(() => clampFloatingPanelToViewport(hud));
   }
 
   function applyLiveSlideVisibility() {
@@ -14842,11 +14952,37 @@
       baseW = vp.width;
       baseH = vp.height;
     }
-    const availW = Math.max(320, pdfScroll.clientWidth - 20);
-    const availH = Math.max(200, pdfScroll.clientHeight - 20);
+    const availW = Math.max(320, pdfScroll.clientWidth - 6);
+    const availH = Math.max(200, pdfScroll.clientHeight - 6);
     const scale = Math.min(availW / baseW, availH / baseH);
     changeZoom(scale);
   }
+
+  // Tự động co giãn khít 100% khung hiển thị khi đổi cỡ cửa sổ, bật Toàn MH, ẩn/hiện Ribbon hoặc xoay iPad
+  (function bindLiveSlideAutoRefit() {
+    let refitTimer = null;
+    const scheduleRefit = () => {
+      const hud = document.getElementById('nk-live-slide-hud');
+      if (hud) clampFloatingPanelToViewport(hud);
+      const dbg = document.getElementById('nk-remote-debug-pill');
+      if (dbg) clampFloatingPanelToViewport(dbg);
+      if (!state.liveSlideMode || state.mode !== 'pdf' || !state.pdfDoc) return;
+      if (refitTimer) clearTimeout(refitTimer);
+      refitTimer = setTimeout(() => {
+        refitTimer = null;
+        if (state.liveSlideMode && state.mode === 'pdf' && state.pdfDoc) {
+          fitLiveSlide().catch(() => {});
+        }
+      }, 90);
+    };
+    window.addEventListener('resize', scheduleRefit);
+    document.addEventListener('fullscreenchange', scheduleRefit);
+    document.addEventListener('webkitfullscreenchange', scheduleRefit);
+    if (typeof ResizeObserver !== 'undefined' && pdfScroll) {
+      const ro = new ResizeObserver(scheduleRefit);
+      ro.observe(pdfScroll);
+    }
+  })();
 
   function jumpToPage(pno) {
     if (!state.pdfDoc) return;
@@ -15082,7 +15218,8 @@
 
   function changeZoom(newZ, focal = null) {
     const oldZ = state.zoom;
-    state.zoom = Math.max(0.25, Math.min(3.5, +newZ.toFixed(3)));
+    const maxZ = state.liveSlideMode ? 8.5 : 4.5;
+    state.zoom = Math.max(0.25, Math.min(maxZ, +newZ.toFixed(3)));
     const ratio = state.zoom / Math.max(0.1, oldZ);
     if (Math.abs(ratio - 1.0) < 0.001) return;
 
@@ -15098,9 +15235,13 @@
       pageAnchor = capturePdfFocalAnchor(undefined, undefined);
     }
 
+    const seenAnnotArrs = new Set();
     Object.keys(state.annots).forEach((k) => {
       if (k === 'board') return;
-      (state.annots[k] || []).forEach((obj) => {
+      const arr = state.annots[k];
+      if (!Array.isArray(arr) || seenAnnotArrs.has(arr)) return;
+      seenAnnotArrs.add(arr);
+      arr.forEach((obj) => {
         if (obj.points) obj.points.forEach((p) => { p.x *= ratio; p.y *= ratio; });
         if (obj.curveControls) obj.curveControls.forEach((c) => { c.x *= ratio; c.y *= ratio; });
         if (obj.bezierCtrlPts) obj.bezierCtrlPts.forEach((c) => { c.x *= ratio; c.y *= ratio; });
@@ -15166,7 +15307,11 @@
       } else if (prevRatio > 0) {
         pdfScroll.scrollTop = prevRatio * pdfScroll.scrollHeight;
       }
-      syncVisiblePdfPages();
+      if (state.liveSlideMode) {
+        applyLiveSlideVisibility();
+      } else {
+        syncVisiblePdfPages();
+      }
     } else {
       buildPagePlaceholders();
     }
@@ -15188,7 +15333,8 @@
       const rot = (p1.rotate + (state.pageRotations[pno] || 0)) % 360;
       baseW = p1.getViewport({ scale: 1.0, rotation: rot }).width;
     }
-    const targetZ = Math.max(0.5, Math.min(3.5, (pdfScroll.clientWidth - 16) / baseW));
+    const maxFitZ = state.liveSlideMode ? 8.5 : 4.5;
+    const targetZ = Math.max(0.5, Math.min(maxFitZ, (pdfScroll.clientWidth - 12) / baseW));
     changeZoom(targetZ);
     pdfScroll.scrollLeft = 0;
     notify('↔️ Đã tự căn full bề rộng trang PDF');
@@ -17974,7 +18120,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261230.205204';
+        rubikFrameEl.src = './rubik/index.html?v=20261231.090031';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
