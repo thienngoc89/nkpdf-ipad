@@ -76,7 +76,7 @@
       showSwUpdateBanner();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20261231.090031').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20270102.161920').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -5378,7 +5378,15 @@
   const bxTopCustomColorEl = document.getElementById('bx-top-custom-color');
   if (bxTopCustomColorEl) bxTopCustomColorEl.addEventListener('input', (e) => applyBoardCustomColor(e.target.value));
 
-  document.getElementById('bx-btn-dashed').addEventListener('click', (e) => {
+  function syncDashedButtons() {
+    const on = Boolean(state.dashed);
+    document.getElementById('bx-btn-dashed')?.classList.toggle('active', on);
+    document.getElementById('bx-top-dashed-btn')?.classList.toggle('active', on);
+    document.getElementById('rb-net-dut')?.classList.toggle('active', on);
+    document.querySelectorAll('[data-qaction="toggle_dashed"]').forEach((el) => el.classList.toggle('active', on));
+  }
+
+  document.getElementById('bx-btn-dashed').addEventListener('click', () => {
     const sid = activeSid(), list = state.annots[sid] || [];
     if (state.selectedIndices.length > 0) {
       pushUndo(sid);
@@ -5391,10 +5399,16 @@
       return;
     }
     state.dashed = !state.dashed;
-    e.currentTarget.classList.toggle('active', state.dashed);
-    const qDashed = document.querySelector('[data-qaction="toggle_dashed"]');
-    if (qDashed) qDashed.classList.toggle('active', state.dashed);
+    syncDashedButtons();
   });
+
+  const bxTopDashedBtn = document.getElementById('bx-top-dashed-btn');
+  if (bxTopDashedBtn) {
+    bxTopDashedBtn.addEventListener('click', () => {
+      document.getElementById('bx-btn-dashed')?.click();
+    });
+  }
+  syncDashedButtons();
 
   document.getElementById('bx-btn-grid').addEventListener('click', (e) => {
     state.showBoardGrid = !state.showBoardGrid;
@@ -10998,7 +11012,6 @@
     const used = new Set();
     curList.forEach((o) => {
       if (!o || o.hidden) return;
-      if (o.text) used.add(String(o.text).trim());
       if (Array.isArray(o.vertexLabels)) {
         o.vertexLabels.forEach((vl) => {
           if (vl && String(vl).trim()) used.add(String(vl).trim());
@@ -15971,11 +15984,9 @@
   if (vbarDupBtn) vbarDupBtn.addEventListener('click', duplicateSelected);
   const bxDupBtn = document.getElementById('bx-btn-duplicate');
   if (bxDupBtn) bxDupBtn.addEventListener('click', duplicateSelected);
-  document.getElementById('rb-net-dut').addEventListener('click', (e) => {
+  document.getElementById('rb-net-dut').addEventListener('click', () => {
     state.dashed = !state.dashed;
-    e.currentTarget.classList.toggle('active', state.dashed);
-    const qDashed = document.querySelector('[data-qaction="toggle_dashed"]');
-    if (qDashed) qDashed.classList.toggle('active', state.dashed);
+    syncDashedButtons();
   });
 
   document.getElementById('rb-rotate-page').addEventListener('click', () => {
@@ -18120,7 +18131,7 @@
 
       if (!rubikLoaded) {
         rubikLoaded = true;
-        rubikFrameEl.src = './rubik/index.html?v=20261231.090031';
+        rubikFrameEl.src = './rubik/index.html?v=20270102.161920';
       } else if (rubikReady) {
         postToRubik('nkpdf:v1:activate', { fromMode: docSnapshot.mode });
       }
